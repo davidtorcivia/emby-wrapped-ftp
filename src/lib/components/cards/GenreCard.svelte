@@ -41,6 +41,7 @@
 	}
 
 	$: displayGenres = genres.slice(0, 5);
+	$: maxOtherPercentage = Math.max(1, displayGenres[1]?.percentage || 1);
 	$: topGenre = genres[0];
 	$: primaryGenre = genres[0]?.name || "Eclectic";
 	$: secondaryGenre = genres[1]?.name || null;
@@ -104,7 +105,7 @@
 	}
 
 	function getGenreColor(index: number): string {
-		const colors = ["#1db954", "#22d3ee", "#7c3aed", "#f97316", "#ef4444"];
+		const colors = ["#00e5ff", "#7dd3fc", "#a855f7", "#ffd166", "#ff4d8d"];
 		return colors[index % colors.length];
 	}
 </script>
@@ -151,14 +152,14 @@
 						<div
 							class="genre-bar"
 							class:animate={phase >= 3 + i}
-							style="--target-width: {genre.percentage}%; --color: {getGenreColor(
+							style="--target-width: {Math.max(12, (genre.percentage / maxOtherPercentage) * 100)}%; --color: {getGenreColor(
 								i + 1,
 							)}"
 						></div>
 					</div>
 					<span class="genre-name">{genre.name}</span>
 					<span class="genre-percent font-mono"
-						>{genre.percentage}%</span
+						>{genre.percentage}% · {Math.round(genre.minutes / 60)}h</span
 					>
 				</div>
 			{/each}
@@ -202,12 +203,18 @@
 	}
 
 	.card-content {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: minmax(190px, 0.82fr) minmax(280px, 1.18fr);
 		align-items: center;
-		gap: 1.75rem;
+		gap: 1.4rem 2rem;
 		width: 100%;
-		max-width: 360px;
+		max-width: 720px;
+	}
+
+	.title-section,
+	.personality {
+		grid-column: 1 / -1;
+		justify-self: center;
 	}
 
 	/* Title */
@@ -228,11 +235,11 @@
 	.unicode {
 		font-family: "JetBrains Mono", monospace;
 		font-size: 1.25rem;
-		color: #1db954;
+		color: #00e5ff;
 	}
 
 	.section-title {
-		font-size: 1.5rem;
+		font-size: clamp(1.55rem, 4vw, 2.2rem);
 		font-weight: 700;
 		color: white;
 		margin: 0;
@@ -255,8 +262,8 @@
 	}
 
 	.hero-ring {
-		width: 120px;
-		height: 120px;
+		width: clamp(142px, 24vw, 190px);
+		height: clamp(142px, 24vw, 190px);
 		border-radius: 50%;
 		background: conic-gradient(
 			var(--color) 0deg,
@@ -266,7 +273,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		box-shadow: 0 0 40px rgba(29, 185, 84, 0.3);
+		box-shadow: 0 0 40px rgba(0, 229, 255, 0.3);
 		transition: background 1s cubic-bezier(0.16, 1, 0.3, 1);
 	}
 
@@ -279,8 +286,8 @@
 	}
 
 	.hero-inner {
-		width: 90px;
-		height: 90px;
+		width: calc(100% - 34px);
+		height: calc(100% - 34px);
 		border-radius: 50%;
 		background: #0a0a0a;
 		display: flex;
@@ -295,11 +302,12 @@
 	}
 
 	.hero-name {
-		font-size: 1.75rem;
+		font-size: clamp(1.75rem, 5vw, 2.65rem);
 		font-weight: 700;
 		color: white;
 		margin: 0;
 		text-align: center;
+		letter-spacing: -0.04em;
 	}
 
 	.hero-subtitle {
@@ -315,13 +323,23 @@
 		width: 100%;
 		display: flex;
 		flex-direction: column;
-		gap: 0.875rem;
+		gap: 0.65rem;
+		padding: 0.8rem;
+		border-radius: 22px;
+		background: linear-gradient(135deg, rgba(255,255,255,0.075), rgba(255,255,255,0.025));
+		border: 1px solid rgba(255,255,255,0.09);
+		box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 70px rgba(0,0,0,0.24);
+		backdrop-filter: blur(18px) saturate(1.2);
 	}
 
 	.genre-row {
-		display: flex;
+		display: grid;
+		grid-template-columns: 30px minmax(70px, 1fr) minmax(70px, 0.9fr) 78px;
 		align-items: center;
-		gap: 0.75rem;
+		gap: 0.65rem;
+		padding: 0.65rem 0.7rem;
+		border-radius: 14px;
+		background: rgba(255,255,255,0.035);
 		opacity: 0;
 		transform: translateX(-20px);
 		transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -340,7 +358,7 @@
 
 	.genre-bar-wrap {
 		flex: 1;
-		height: 6px;
+		height: 9px;
 		background: rgba(255, 255, 255, 0.1);
 		border-radius: 3px;
 		overflow: hidden;
@@ -362,13 +380,17 @@
 		font-size: 0.875rem;
 		font-weight: 500;
 		color: white;
-		min-width: 80px;
+		min-width: 0;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.genre-percent {
 		font-size: 0.75rem;
 		color: rgba(255, 255, 255, 0.5);
-		width: 36px;
+		width: auto;
+		font-size: 0.68rem;
 		text-align: right;
 	}
 
@@ -377,10 +399,11 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		padding: 0.875rem 1.25rem;
-		background: rgba(124, 58, 237, 0.1);
-		border-radius: 10px;
-		border: 1px solid rgba(124, 58, 237, 0.2);
+		padding: 0.8rem 1.15rem;
+		background: linear-gradient(90deg, rgba(0,229,255,0.1), rgba(168, 85, 247, 0.12), rgba(255,77,141,0.09));
+		border-radius: 999px;
+		border: 1px solid rgba(255,255,255,0.13);
+		box-shadow: 0 12px 34px rgba(0,0,0,0.22);
 		opacity: 0;
 		transform: translateY(20px);
 		transition: all 0.5s ease;
@@ -401,5 +424,15 @@
 		color: rgba(255, 255, 255, 0.7);
 		margin: 0;
 		font-style: italic;
+	}
+	@media (max-width: 640px) {
+		.card-content {
+			display: flex;
+			flex-direction: column;
+			max-width: 390px;
+			gap: 1.15rem;
+		}
+		.genre-row { grid-template-columns: 26px minmax(58px, 0.8fr) minmax(60px, 1fr) 62px; gap: 0.45rem; padding: 0.55rem; }
+		.genre-percent { font-size: 0.6rem; }
 	}
 </style>

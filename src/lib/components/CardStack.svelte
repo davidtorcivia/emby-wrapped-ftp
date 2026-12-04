@@ -103,16 +103,15 @@
 	});
 </script>
 
+<svelte:window on:keydown={handleKeydown} on:click={handleClick} />
+
 <div
 	class="card-stack"
 	bind:this={containerEl}
-	tabindex="0"
 	role="region"
 	aria-label="Wrapped story cards"
-	on:keydown={handleKeydown}
 	on:touchstart={handleTouchStart}
 	on:touchend={handleTouchEnd}
-	on:click={handleClick}
 >
 	<!-- Cards -->
 	<div class="cards-container">
@@ -136,7 +135,7 @@
 	<div class="nav-overlay">
 		<!-- Progress dots -->
 		<div class="progress-container">
-			<ProgressDots total={totalCards} current={currentCard} />
+			<ProgressDots total={totalCards} current={currentCard} on:select={(event) => goToCard(event.detail.index)} />
 		</div>
 
 		<!-- Navigation hints -->
@@ -169,14 +168,15 @@
 		height: 100dvh;
 		overflow: hidden;
 		outline: none;
-		background: #0a0a0a;
+		background: transparent;
 	}
 
 	.cards-container {
 		position: relative;
 		width: 100%;
 		height: 100%;
-		perspective: 1200px;
+		perspective: 1400px;
+		transform-style: preserve-3d;
 	}
 
 	.card-wrapper {
@@ -184,7 +184,7 @@
 		inset: 0;
 		opacity: 0;
 		/* Default state (hidden) */
-		transform: scale(0.9) translateY(20px);
+		transform: scale(0.9) translateY(28px) rotateX(5deg);
 		filter: blur(10px);
 		pointer-events: none;
 		transition:
@@ -205,7 +205,7 @@
 
 	.card-wrapper.prev {
 		opacity: 0;
-		transform: scale(1.1) translateY(-50px);
+		transform: scale(1.08) translateY(-58px) rotateX(-8deg);
 		filter: blur(20px);
 		z-index: 5;
 	}
@@ -213,7 +213,7 @@
 	.card-wrapper.next {
 		/* Adjusted for coming from below */
 		opacity: 0;
-		transform: scale(0.95) translateY(50px);
+		transform: scale(0.94) translateY(58px) rotateX(8deg);
 		filter: blur(10px);
 		z-index: 5;
 	}
@@ -261,9 +261,9 @@
 	}
 
 	.nav-btn:hover {
-		background: rgba(29, 185, 84, 0.2);
-		border-color: rgba(29, 185, 84, 0.3);
-		color: #1db954;
+		background: rgba(0, 229, 255, 0.2);
+		border-color: rgba(0, 229, 255, 0.3);
+		color: #00e5ff;
 	}
 
 	/* Mobile: position at bottom inline with audio controls */

@@ -263,7 +263,7 @@
 		background: linear-gradient(
 			90deg,
 			transparent,
-			rgba(29, 185, 84, 0.5),
+			rgba(0, 229, 255, 0.5),
 			transparent
 		);
 		transform: scaleX(0);
@@ -293,7 +293,7 @@
 
 	.unicode {
 		font-family: "JetBrains Mono", monospace;
-		color: #1db954;
+		color: #00e5ff;
 	}
 
 	/* Poster Section */
@@ -357,7 +357,7 @@
 		border-radius: 50px;
 		background: radial-gradient(
 			circle,
-			rgba(29, 185, 84, 0.3) 0%,
+			rgba(0, 229, 255, 0.3) 0%,
 			transparent 70%
 		);
 		z-index: 0;

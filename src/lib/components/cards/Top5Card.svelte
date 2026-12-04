@@ -248,7 +248,7 @@
 		height: 200px;
 		background: radial-gradient(
 			circle,
-			rgba(29, 185, 84, 0.15) 0%,
+			rgba(0, 229, 255, 0.15) 0%,
 			transparent 70%
 		);
 		border-radius: 50%;
@@ -308,7 +308,7 @@
 		gap: 0.75rem;
 		font-family: "JetBrains Mono", monospace;
 		font-size: 0.75rem;
-		color: #1db954;
+		color: #00e5ff;
 		letter-spacing: 0.2em;
 		margin-bottom: 0.5rem;
 	}
@@ -399,7 +399,7 @@
 		inset: -30px;
 		background: radial-gradient(
 			circle,
-			rgba(29, 185, 84, 0.5) 0%,
+			rgba(0, 229, 255, 0.5) 0%,
 			transparent 70%
 		);
 		z-index: -1;

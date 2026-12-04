@@ -4,6 +4,7 @@ import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { env } from '$env/dynamic/private';
+import { dev } from '$app/environment';
 
 // Use /tmp for cache to work with read-only filesystem in Docker
 const CACHE_DIR = process.env.NODE_ENV === 'production' ? '/tmp/image-cache' : '.cache/images';
@@ -22,6 +23,11 @@ function isAllowedUrl(urlString: string): boolean {
 
         // Check static whitelist
         if (ALLOWED_DOMAINS.some(d => hostname === d || hostname.endsWith('.' + d))) {
+            return true;
+        }
+
+        // Demo artwork in local development
+        if (dev && hostname === 'picsum.photos') {
             return true;
         }
 

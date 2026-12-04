@@ -264,8 +264,8 @@
 
 	.audio-btn:hover {
 		color: white;
-		background: rgba(29, 185, 84, 0.3);
-		border-color: rgba(29, 185, 84, 0.5);
+		background: rgba(0, 229, 255, 0.3);
+		border-color: rgba(0, 229, 255, 0.5);
 	}
 
 	/* More subtle on mobile */
@@ -295,7 +295,7 @@
 		align-items: center;
 		gap: 0.5rem;
 		padding: 0.75rem 1.25rem;
-		background: rgba(29, 185, 84, 0.9);
+		background: rgba(0, 229, 255, 0.9);
 		border-radius: 20px;
 		color: white;
 		font-size: 0.875rem;

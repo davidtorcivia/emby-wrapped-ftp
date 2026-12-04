@@ -162,7 +162,7 @@
 		inset: 0;
 		background: radial-gradient(
 			ellipse at center,
-			rgba(29, 185, 84, 0.12) 0%,
+			rgba(0, 229, 255, 0.12) 0%,
 			transparent 60%
 		);
 		pointer-events: none;
@@ -235,9 +235,9 @@
 		line-height: 1;
 		background: linear-gradient(
 			135deg,
-			#1db954 0%,
-			#1ed760 50%,
-			#3b82f6 100%
+			#00e5ff 0%,
+			#67e8f9 50%,
+			#6366f1 100%
 		);
 		-webkit-background-clip: text;
 		-webkit-text-fill-color: transparent;
@@ -308,9 +308,9 @@
 		align-items: flex-start;
 		gap: 0.75rem;
 		padding: 0.75rem 1.25rem;
-		background: rgba(124, 58, 237, 0.1);
+		background: rgba(168, 85, 247, 0.1);
 		border-radius: 8px;
-		border: 1px solid rgba(124, 58, 237, 0.2);
+		border: 1px solid rgba(168, 85, 247, 0.2);
 		max-width: 320px;
 	}
 

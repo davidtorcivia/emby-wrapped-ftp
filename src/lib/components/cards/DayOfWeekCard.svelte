@@ -176,7 +176,7 @@
 	.unicode {
 		font-family: "JetBrains Mono", monospace;
 		font-size: 1.25rem;
-		color: #7c3aed;
+		color: #a855f7;
 	}
 
 	.section-title {
@@ -257,15 +257,15 @@
 	}
 
 	.bar.weekday {
-		background: linear-gradient(to top, #1db954, #22d3ee);
+		background: linear-gradient(to top, #00e5ff, #7dd3fc);
 	}
 
 	.bar.weekend {
-		background: linear-gradient(to top, #7c3aed, #a855f7);
+		background: linear-gradient(to top, #a855f7, #a855f7);
 	}
 
 	.bar.peak {
-		box-shadow: 0 0 16px rgba(124, 58, 237, 0.5);
+		box-shadow: 0 0 16px rgba(168, 85, 247, 0.5);
 	}
 
 	.day-label {
@@ -277,7 +277,7 @@
 	}
 
 	.day-label.peak {
-		color: #7c3aed;
+		color: #a855f7;
 		font-weight: 600;
 	}
 
@@ -303,11 +303,11 @@
 	}
 
 	.legend-dot.weekday {
-		background: linear-gradient(135deg, #1db954, #22d3ee);
+		background: linear-gradient(135deg, #00e5ff, #7dd3fc);
 	}
 
 	.legend-dot.weekend {
-		background: linear-gradient(135deg, #7c3aed, #a855f7);
+		background: linear-gradient(135deg, #a855f7, #a855f7);
 	}
 
 	/* Personality Badge */
@@ -319,11 +319,11 @@
 		padding: 1.25rem 2rem;
 		background: linear-gradient(
 			135deg,
-			rgba(124, 58, 237, 0.15) 0%,
-			rgba(29, 185, 84, 0.15) 100%
+			rgba(168, 85, 247, 0.15) 0%,
+			rgba(0, 229, 255, 0.15) 100%
 		);
 		border-radius: 16px;
-		border: 1px solid rgba(124, 58, 237, 0.25);
+		border: 1px solid rgba(168, 85, 247, 0.25);
 		opacity: 0;
 		transform: scale(0.9);
 		transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -346,7 +346,7 @@
 		font-weight: 700;
 		color: white;
 		margin: 0;
-		background: linear-gradient(135deg, #7c3aed 0%, #1db954 100%);
+		background: linear-gradient(135deg, #a855f7 0%, #00e5ff 100%);
 		-webkit-background-clip: text;
 		-webkit-text-fill-color: transparent;
 		background-clip: text;

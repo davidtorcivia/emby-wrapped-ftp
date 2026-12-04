@@ -58,7 +58,7 @@
 		<!-- Title -->
 		<div class="title-section" class:show={phase >= 1}>
 			<span class="unicode">{UNICODE.arrow}</span>
-			<h2 class="section-title font-display">Your 2025 Journey</h2>
+			<h2 class="section-title font-display">Your {stats.year} Journey</h2>
 		</div>
 
 		<!-- Timeline -->
@@ -168,7 +168,7 @@
 	.unicode {
 		font-family: "JetBrains Mono", monospace;
 		font-size: 1.25rem;
-		color: #1db954;
+		color: #00e5ff;
 	}
 
 	.section-title {
@@ -204,11 +204,11 @@
 	}
 
 	.timeline-card.first {
-		border-left: 3px solid #1db954;
+		border-left: 3px solid #00e5ff;
 	}
 
 	.timeline-card.last {
-		border-left: 3px solid #7c3aed;
+		border-left: 3px solid #a855f7;
 		transform: translateX(30px);
 	}
 
@@ -234,11 +234,11 @@
 	}
 
 	.icon-circle.start {
-		background: rgba(29, 185, 84, 0.15);
+		background: rgba(0, 229, 255, 0.15);
 	}
 
 	.icon-circle.end {
-		background: rgba(124, 58, 237, 0.15);
+		background: rgba(168, 85, 247, 0.15);
 	}
 
 	.icon {
@@ -247,10 +247,10 @@
 	}
 
 	.icon-circle.start .icon {
-		color: #1db954;
+		color: #00e5ff;
 	}
 	.icon-circle.end .icon {
-		color: #7c3aed;
+		color: #a855f7;
 	}
 
 	.header-text {
@@ -304,7 +304,7 @@
 	.connector-line {
 		width: 40px;
 		height: 2px;
-		background: linear-gradient(90deg, #1db954, #7c3aed);
+		background: linear-gradient(90deg, #00e5ff, #a855f7);
 		border-radius: 1px;
 	}
 

@@ -89,7 +89,7 @@
 
 					<path
 						d="M{x1},{y1} L{x2},{y2} L{x3},{y3} L{x4},{y4} Z"
-						fill="rgba(29, 185, 84, {0.2 + intensity * 0.8})"
+						fill="rgba(0, 229, 255, {0.2 + intensity * 0.8})"
 						class="segment"
 						class:animate={phase >= 2}
 						style="--delay: {i * 40}ms"
@@ -209,7 +209,7 @@
 	.unicode {
 		font-family: "JetBrains Mono", monospace;
 		font-size: 1.25rem;
-		color: #1db954;
+		color: #00e5ff;
 	}
 
 	.section-title {
@@ -300,9 +300,9 @@
 		align-items: center;
 		gap: 0.75rem;
 		padding: 0.75rem 1.25rem;
-		background: rgba(124, 58, 237, 0.15);
+		background: rgba(168, 85, 247, 0.15);
 		border-radius: 10px;
-		border: 1px solid rgba(124, 58, 237, 0.3);
+		border: 1px solid rgba(168, 85, 247, 0.3);
 		opacity: 0;
 		transform: translateY(20px);
 		transition: all 0.5s ease;
@@ -316,7 +316,7 @@
 	.personality-unicode {
 		font-family: "JetBrains Mono", monospace;
 		font-size: 1.25rem;
-		color: #7c3aed;
+		color: #a855f7;
 	}
 
 	.personality-label {

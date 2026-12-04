@@ -168,10 +168,10 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
-		background: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+		background: linear-gradient(135deg, #ff4d8d 0%, #ffd166 100%);
 		padding: 0.5rem 1rem;
 		border-radius: 20px;
-		box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4);
+		box-shadow: 0 4px 20px rgba(255, 77, 141, 0.4);
 	}
 
 	.badge-icon {
@@ -215,7 +215,7 @@
 
 	.show-underline {
 		height: 3px;
-		background: linear-gradient(90deg, transparent, #1db954, transparent);
+		background: linear-gradient(90deg, transparent, #00e5ff, transparent);
 		margin-top: 0.5rem;
 		animation: expandLine 0.6s ease-out 0.3s both;
 	}
@@ -247,15 +247,15 @@
 		font-weight: 800;
 		background: linear-gradient(
 			135deg,
-			#1db954 0%,
-			#22d3ee 50%,
+			#00e5ff 0%,
+			#7dd3fc 50%,
 			#a855f7 100%
 		);
 		-webkit-background-clip: text;
 		-webkit-text-fill-color: transparent;
 		background-clip: text;
 		line-height: 1;
-		text-shadow: 0 0 60px rgba(29, 185, 84, 0.3);
+		text-shadow: 0 0 60px rgba(0, 229, 255, 0.3);
 	}
 
 	.episode-label {
@@ -297,7 +297,7 @@
 	}
 
 	.stat-icon {
-		color: #1db954;
+		color: #00e5ff;
 		font-family: "JetBrains Mono", monospace;
 	}
 
@@ -326,9 +326,9 @@
 	.datetime-card {
 		text-align: center;
 		padding: 1rem 1.5rem;
-		background: rgba(29, 185, 84, 0.1);
+		background: rgba(0, 229, 255, 0.1);
 		border-radius: 12px;
-		border: 1px solid rgba(29, 185, 84, 0.2);
+		border: 1px solid rgba(0, 229, 255, 0.2);
 	}
 
 	.date {
@@ -347,7 +347,7 @@
 	.time {
 		font-family: "JetBrains Mono", monospace;
 		font-size: 0.875rem;
-		color: #1db954;
+		color: #00e5ff;
 	}
 
 	.time-arrow {

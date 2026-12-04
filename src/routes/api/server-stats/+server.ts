@@ -3,6 +3,7 @@ import { emby } from '$lib/server/emby';
 import { tmdb } from '$lib/server/tmdb';
 import type { RequestHandler } from './$types';
 import type { TopItem } from '$lib/server/stats';
+import { WRAPPED_YEAR } from '$lib/config';
 
 export interface ServerStats {
     totalUsers: number;
@@ -49,7 +50,7 @@ export const GET: RequestHandler = async () => {
             const batchResults = await Promise.allSettled(
                 batch.map(async (user) => {
                     try {
-                        const activity = await emby.getUserPlaybackActivity(user.Id, 365);
+                        const activity = await emby.getUserPlaybackActivity(user.Id, 400);
                         return { user, activity };
                     } catch {
                         return null;
@@ -62,12 +63,13 @@ export const GET: RequestHandler = async () => {
                     const { activity } = result.value;
 
                     for (const item of activity) {
+                        if (!item.date?.startsWith(String(WRAPPED_YEAR))) continue;
                         const durationSeconds = parseInt(item.duration, 10) || 0;
                         const minutes = Math.round(durationSeconds / 60);
 
                         // Skip music
                         const itemType = item.item_type?.toLowerCase();
-                        if (itemType === 'audio' || itemType === 'musicalbum') {
+                        if (itemType === 'audio' || itemType === 'musicalbum' || itemType === 'musicvideo') {
                             continue;
                         }
 

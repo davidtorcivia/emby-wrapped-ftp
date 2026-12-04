@@ -1,9 +1,10 @@
 <script lang="ts">
     import html2canvas from "html2canvas";
     import { UNICODE } from "$lib/utils/format";
+    import { WRAPPED_YEAR } from "$lib/config";
 
     export let targetId: string;
-    export let fileName: string = "emby-wrapped-2025.png";
+    export let fileName: string = `emby-wrapped-${WRAPPED_YEAR}.png`;
     export let label: string = "Share";
 
     let isGenerating = false;
@@ -45,7 +46,7 @@
                 ) {
                     await navigator.share({
                         files: [file],
-                        title: "My Emby Wrapped 2025",
+                        title: `My Emby Wrapped ${WRAPPED_YEAR}`,
                         text: "Check out my year in Review!",
                     });
                 } else {
@@ -131,8 +132,8 @@
     }
 
     .share-btn:hover:not(:disabled) {
-        background: rgba(29, 185, 84, 0.3);
-        border-color: rgba(29, 185, 84, 0.5);
+        background: rgba(0, 229, 255, 0.3);
+        border-color: rgba(0, 229, 255, 0.5);
         transform: scale(1.05);
     }
 

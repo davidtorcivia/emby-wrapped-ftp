@@ -156,7 +156,7 @@
 	.unicode {
 		font-family: "JetBrains Mono", monospace;
 		font-size: 1.25rem;
-		color: #1db954;
+		color: #00e5ff;
 	}
 
 	.section-title {
@@ -200,7 +200,7 @@
 		width: 100%;
 		max-width: 24px;
 		height: 0%;
-		background: linear-gradient(to top, #1db954, #3b82f6);
+		background: linear-gradient(to top, #00e5ff, #6366f1);
 		border-radius: 4px 4px 0 0;
 		margin-top: auto;
 		position: relative;
@@ -214,8 +214,8 @@
 	}
 
 	.bar.peak {
-		background: linear-gradient(to top, #f97316, #ef4444);
-		box-shadow: 0 0 12px rgba(249, 115, 22, 0.4);
+		background: linear-gradient(to top, #ffd166, #ff4d8d);
+		box-shadow: 0 0 12px rgba(255, 209, 102, 0.4);
 	}
 
 	.bar-value {
@@ -261,7 +261,7 @@
 	.peak-name {
 		font-size: 2rem;
 		font-weight: 700;
-		background: linear-gradient(135deg, #f97316, #ef4444);
+		background: linear-gradient(135deg, #ffd166, #ff4d8d);
 		-webkit-background-clip: text;
 		-webkit-text-fill-color: transparent;
 		background-clip: text;
@@ -273,9 +273,9 @@
 		align-items: center;
 		gap: 0.75rem;
 		padding: 0.75rem 1.25rem;
-		background: rgba(249, 115, 22, 0.1);
+		background: rgba(255, 209, 102, 0.1);
 		border-radius: 10px;
-		border: 1px solid rgba(249, 115, 22, 0.2);
+		border: 1px solid rgba(255, 209, 102, 0.2);
 		opacity: 0;
 		transform: translateY(20px);
 		transition: all 0.5s ease;
@@ -288,7 +288,7 @@
 
 	.insight-icon {
 		font-family: "JetBrains Mono", monospace;
-		color: #f97316;
+		color: #ffd166;
 	}
 
 	.insight p {

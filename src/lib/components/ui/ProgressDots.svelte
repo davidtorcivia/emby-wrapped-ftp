@@ -1,68 +1,79 @@
 <script lang="ts">
+	import { createEventDispatcher } from "svelte";
+
 	export let total: number;
 	export let current: number;
+
+	const dispatch = createEventDispatcher<{ select: { index: number } }>();
 </script>
 
-<div class="progress-dots">
+<div class="progress-rail" aria-label="Story progress">
 	{#each Array(total) as _, i}
 		<button
-			class="dot"
+			class="segment"
 			class:active={i === current}
 			class:past={i < current}
-			on:click={() => {}}
+			on:click|stopPropagation={() => dispatch("select", { index: i })}
 			aria-label="Go to card {i + 1}"
+			aria-current={i === current ? "step" : undefined}
 		>
-			<span class="dot-inner"></span>
+			<span></span>
 		</button>
 	{/each}
 </div>
 
 <style>
-	.progress-dots {
+	.progress-rail {
 		display: flex;
-		gap: 6px;
-		padding: 8px 12px;
-		background: rgba(10, 10, 10, 0.6);
-		backdrop-filter: blur(10px);
-		border-radius: 20px;
+		align-items: center;
+		gap: 4px;
+		padding: 7px 9px;
+		background: rgba(4, 6, 14, 0.58);
+		backdrop-filter: blur(16px) saturate(1.2);
+		border-radius: 999px;
 		border: 1px solid rgba(255, 255, 255, 0.1);
+		box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 8px 24px rgba(0,0,0,0.24);
 	}
-	
-	.dot {
-		width: 8px;
-		height: 8px;
+
+	.segment {
+		width: 13px;
+		height: 10px;
 		padding: 0;
 		border: none;
 		background: transparent;
 		cursor: pointer;
 		display: flex;
 		align-items: center;
-		justify-content: center;
+		transition: width 0.35s var(--ease-cinema);
 	}
-	
-	.dot-inner {
+
+	.segment span {
 		width: 100%;
-		height: 100%;
-		border-radius: 50%;
-		background: rgba(255, 255, 255, 0.2);
-		transition: all 0.3s ease;
+		height: 3px;
+		border-radius: 99px;
+		background: rgba(255, 255, 255, 0.18);
+		transition: all 0.35s var(--ease-cinema);
 	}
-	
-	.dot.past .dot-inner {
-		background: rgba(29, 185, 84, 0.5);
+
+	.segment.past span {
+		background: linear-gradient(90deg, rgba(0,229,255,0.7), rgba(168,85,247,0.55));
 	}
-	
-	.dot.active .dot-inner {
-		background: #1db954;
-		transform: scale(1.3);
-		box-shadow: 0 0 8px rgba(29, 185, 84, 0.5);
+
+	.segment.active {
+		width: 26px;
 	}
-	
-	.dot:hover .dot-inner {
-		background: rgba(255, 255, 255, 0.4);
+
+	.segment.active span {
+		background: linear-gradient(90deg, var(--accent-primary), var(--accent-violet), var(--accent-rose));
+		box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
 	}
-	
-	.dot.active:hover .dot-inner {
-		background: #1db954;
+
+	.segment:hover span {
+		background: rgba(255, 255, 255, 0.42);
+	}
+
+	.segment.active:hover span,
+	.segment.past:hover span {
+		background: linear-gradient(90deg, var(--accent-primary), var(--accent-violet), var(--accent-rose));
 	}
 </style>
