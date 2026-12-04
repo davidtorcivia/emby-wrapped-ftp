@@ -238,9 +238,22 @@
 		color: rgba(255,255,255,0.48);
 	}
 
-	:global(.snapshot-mode) .final-stats { grid-template-columns: repeat(2, 1fr); }
-	:global(.snapshot-mode) .title { font-size: clamp(2.5rem, 10vw, 4.9rem); }
-	:global(.snapshot-mode) .content { gap: 0.85rem; }
+	:global(.snapshot-mode) .poster-nebula { opacity: 0.72; }
+	:global(.snapshot-mode) .nebula-poster { filter: blur(1px) brightness(0.92); }
+	:global(.snapshot-mode) .nebula-vignette {
+		background:
+			radial-gradient(circle at 50% 42%, rgba(3,4,9,0.08) 0%, rgba(3,4,9,0.48) 58%, rgba(3,4,9,0.8) 100%),
+			linear-gradient(180deg, rgba(3,4,9,0.08), rgba(3,4,9,0.56));
+	}
+	:global(.snapshot-mode) .content { gap: 1.15rem; }
+	:global(.snapshot-mode) .title,
+	:global(.snapshot-mode) .final-stats,
+	:global(.snapshot-mode) .thanks {
+		opacity: 1 !important;
+		transform: none !important;
+	}
+	:global(.snapshot-mode) .title { font-size: 3.55rem; line-height: 0.92; }
+	:global(.snapshot-mode) .final-stats { grid-template-columns: repeat(2, 1fr); margin-top: 0.35rem; }
 
 	@media (max-width: 520px) {
 		.content { gap: 0.85rem; }

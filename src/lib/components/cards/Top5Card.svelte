@@ -648,4 +648,6 @@
 	:global(.snapshot-mode) .hero-rank {
 		color: rgba(255, 255, 255, 0.1) !important;
 	}
+	:global(.snapshot-mode) .grid-title { font-size: 0.72rem; }
+	:global(.snapshot-mode) .grid-stats { font-size: 0.66rem; }
 </style>
