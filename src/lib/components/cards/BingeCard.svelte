@@ -74,6 +74,11 @@
 		<div class="episode-reveal" class:show={phase >= 3}>
 			<div class="episode-number font-mono">{binge.episodeCount}</div>
 			<div class="episode-label">episodes</div>
+			<div class="episode-ticks" aria-hidden="true">
+				{#each Array(binge.episodeCount) as _, i}
+					<span style="transition-delay:{i * 55}ms"></span>
+				{/each}
+			</div>
 		</div>
 
 		<!-- Phase 4: Duration -->
@@ -86,7 +91,6 @@
 		<!-- Phase 5: Date & Time -->
 		<div class="datetime-section" class:show={phase >= 5}>
 			<div class="datetime-card">
-				<div class="date">{dateString}</div>
 				<div class="time-range">
 					<span class="time">{startDateShort}, {startTimeString}</span>
 					<span class="time-arrow">{UNICODE.arrow}</span>
@@ -274,11 +278,6 @@
 		border: 1px solid rgba(0, 229, 255, 0.2);
 	}
 
-	.date {
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.7);
-		margin-bottom: 0.25rem;
-	}
 
 	.time-range {
 		display: flex;
@@ -289,8 +288,9 @@
 
 	.time {
 		font-family: "JetBrains Mono", monospace;
-		font-size: 0.875rem;
+		font-size: 0.78rem;
 		color: #00e5ff;
+		white-space: nowrap;
 	}
 
 	.time-arrow {

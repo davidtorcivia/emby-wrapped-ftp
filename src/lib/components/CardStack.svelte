@@ -193,9 +193,11 @@
 		/* Default state (hidden) */
 		transform: scale(0.9) translateY(28px) rotateX(5deg);
 		pointer-events: none;
+		filter: blur(8px);
 		transition:
-			opacity 0.55s cubic-bezier(0.19, 1, 0.22, 1),
-			transform 0.55s cubic-bezier(0.19, 1, 0.22, 1),;
+			opacity 0.72s cubic-bezier(0.19, 1, 0.22, 1),
+			transform 0.72s cubic-bezier(0.19, 1, 0.22, 1),
+			filter 0.72s cubic-bezier(0.19, 1, 0.22, 1);
 		z-index: 1;
 		will-change: transform, opacity, filter;
 	}
@@ -207,6 +209,7 @@
 	.card-wrapper.active {
 		opacity: 1;
 		transform: scale(1) translateY(0);
+		filter: blur(0);
 		pointer-events: auto;
 		z-index: 10;
 	}
@@ -214,6 +217,7 @@
 	.card-wrapper.prev {
 		opacity: 0;
 		transform: scale(1.08) translateY(-58px) rotateX(-8deg);
+		filter: blur(16px);
 		z-index: 5;
 	}
 
@@ -221,6 +225,7 @@
 		/* Adjusted for coming from below */
 		opacity: 0;
 		transform: scale(0.94) translateY(58px) rotateX(8deg);
+		filter: blur(8px);
 		z-index: 5;
 	}
 

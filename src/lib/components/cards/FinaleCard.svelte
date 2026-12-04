@@ -97,7 +97,7 @@
 
 <style>
 	.finale-card {
-		padding: 2rem 1.25rem;
+		padding: 2rem 1.25rem 5.5rem;
 		opacity: 0;
 		transform: translateY(18px);
 		transition: opacity 0.6s ease, transform 0.6s ease;
@@ -235,9 +235,7 @@
 		margin: 0;
 		font-family: "JetBrains Mono", monospace;
 		font-size: 0.62rem;
-		letter-spacing: 0.2em;
-		text-transform: uppercase;
-		color: rgba(255,255,255,0.38);
+		color: rgba(255,255,255,0.48);
 	}
 
 	@media (max-width: 520px) {

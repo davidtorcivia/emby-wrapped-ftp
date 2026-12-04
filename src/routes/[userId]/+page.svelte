@@ -2,13 +2,15 @@
 	import CardStack from "$lib/components/CardStack.svelte";
 	import IntroCard from "$lib/components/cards/IntroCard.svelte";
 	import TotalTimeCard from "$lib/components/cards/TotalTimeCard.svelte";
-	import UniverseCard from "$lib/components/cards/UniverseCard.svelte";
-	import AwardsCard from "$lib/components/cards/AwardsCard.svelte";
+	import TopContentCard from "$lib/components/cards/TopContentCard.svelte";
 	import GenreCard from "$lib/components/cards/GenreCard.svelte";
-	import TopShelfCard from "$lib/components/cards/TopShelfCard.svelte";
-	import RhythmCard from "$lib/components/cards/RhythmCard.svelte";
+	import Top5Card from "$lib/components/cards/Top5Card.svelte";
+	import AwardsCard from "$lib/components/cards/AwardsCard.svelte";
+	import WatchingClockCard from "$lib/components/cards/WatchingClockCard.svelte";
+	import DayOfWeekCard from "$lib/components/cards/DayOfWeekCard.svelte";
+	import MonthlyJourneyCard from "$lib/components/cards/MonthlyJourneyCard.svelte";
 	import BingeCard from "$lib/components/cards/BingeCard.svelte";
-	import TimeCapsuleCard from "$lib/components/cards/TimeCapsuleCard.svelte";
+	import FirstLastWatchCard from "$lib/components/cards/FirstLastWatchCard.svelte";
 	import FinaleCard from "$lib/components/cards/FinaleCard.svelte";
 	import type { PageData } from "./$types";
 
@@ -38,19 +40,54 @@
 			},
 		];
 
-		if (stats.topShows.length > 0 || stats.topMovies.length > 0) {
+		if (stats.topShows.length > 0) {
 			cards.push({
-				type: "universe",
-				component: UniverseCard,
-				props: { stats },
+				type: "top_show",
+				component: TopContentCard,
+				props: { topItem: stats.topShows[0], type: "show", rank: 1, share: stats.totalMinutes > 0 ? Math.round((stats.topShows[0].minutes / stats.totalMinutes) * 100) : 0 },
 			});
 		}
 
-		if (stats.topShows.length > 0 || stats.topMovies.length > 0) {
+		if (stats.topMovies.length > 0) {
 			cards.push({
-				type: "top_shelf",
-				component: TopShelfCard,
-				props: { stats },
+				type: "top_movie",
+				component: TopContentCard,
+				props: { topItem: stats.topMovies[0], type: "movie", rank: 1, share: stats.totalMinutes > 0 ? Math.round((stats.topMovies[0].minutes / stats.totalMinutes) * 100) : 0 },
+			});
+		}
+
+
+		if (stats.topGenres.length > 0) {
+			cards.push({
+				type: "genres",
+				component: GenreCard,
+				props: { genres: stats.topGenres, totalGenres: stats.totalGenresExplored },
+			});
+		}
+
+		if (stats.topShows.length >= 3) {
+			cards.push({
+				type: "top_shows",
+				component: Top5Card,
+				props: {
+					items: stats.topShows,
+					title: "Most-watched series",
+					type: "shows",
+					totalCount: stats.uniqueShows,
+				},
+			});
+		}
+
+		if (stats.topMovies.length >= 3) {
+			cards.push({
+				type: "top_movies",
+				component: Top5Card,
+				props: {
+					items: stats.topMovies,
+					title: "Most-watched films",
+					type: "movies",
+					totalCount: stats.uniqueMovies,
+				},
 			});
 		}
 
@@ -62,19 +99,26 @@
 			});
 		}
 
-		if (stats.topGenres.length > 0) {
+		if (stats.totalMinutes > 0) {
 			cards.push({
-				type: "genres",
-				component: GenreCard,
-				props: { genres: stats.topGenres, totalGenres: stats.totalGenresExplored },
+				type: "clock",
+				component: WatchingClockCard,
+				props: { stats },
 			});
 		}
 
-
-		if (stats.totalMinutes > 0) {
+		if (stats.heatmap.days.some((day) => day > 0)) {
 			cards.push({
-				type: "rhythm",
-				component: RhythmCard,
+				type: "day_of_week",
+				component: DayOfWeekCard,
+				props: { stats },
+			});
+		}
+
+		if (stats.heatmap.months.some((month) => month > 0)) {
+			cards.push({
+				type: "monthly",
+				component: MonthlyJourneyCard,
 				props: { stats },
 			});
 		}
@@ -90,10 +134,10 @@
 			});
 		}
 
-		if (stats.activeDays > 0) {
+		if (stats.firstWatch && stats.lastWatch) {
 			cards.push({
-				type: "time_capsule",
-				component: TimeCapsuleCard,
+				type: "first_last",
+				component: FirstLastWatchCard,
 				props: { stats },
 			});
 		}
@@ -107,7 +151,7 @@
 </script>
 
 <svelte:head>
-	<title>{stats.username}'s {stats.year} Wrapped ◈ {serverName}</title>
+	<title>{stats.username}'s {stats.year} Wrapped — {serverName}</title>
 	<meta
 		name="description"
 		content="{stats.username} watched {Math.round(
