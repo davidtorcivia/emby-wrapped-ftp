@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import ShareButton from "../ui/ShareButton.svelte";
 	import type { UserStats } from "$lib/server/stats";
 
@@ -67,25 +66,25 @@
 		<div class="final-stats" class:show={phase >= 3}>
 			<div>
 				<strong class="font-mono">
-					{#if phase >= 3}<AnimatedNumber value={Math.round(stats.totalMinutes / 60)} duration={1500} />{:else}0{/if}
+					{Math.round(stats.totalMinutes / 60).toLocaleString()}
 				</strong>
 				<span>hours</span>
 			</div>
 			<div>
 				<strong class="font-mono">
-					{#if phase >= 3}<AnimatedNumber value={stats.totalPlays} duration={1600} />{:else}0{/if}
+					{stats.totalPlays.toLocaleString()}
 				</strong>
 				<span>plays</span>
 			</div>
 			<div>
 				<strong class="font-mono">
-					{#if phase >= 3}<AnimatedNumber value={stats.activeDays} duration={1400} />{:else}0{/if}
+					{stats.activeDays.toLocaleString()}
 				</strong>
 				<span>active days</span>
 			</div>
 			<div>
 				<strong class="font-mono">
-					{#if phase >= 3}<AnimatedNumber value={stats.totalGenresExplored} duration={1100} />{:else}0{/if}
+					{stats.totalGenresExplored.toLocaleString()}
 				</strong>
 				<span>genres</span>
 			</div>
