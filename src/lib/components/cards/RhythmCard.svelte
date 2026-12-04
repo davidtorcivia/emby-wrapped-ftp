@@ -63,11 +63,11 @@
 	<div class="content">
 		<div class="kicker" class:show={phase >= 1}>
 			<span>{UNICODE.halfMoonLeft}</span>
-			<span>your rhythm</span>
+			<span>time pattern</span>
 			<span>{UNICODE.halfMoonRight}</span>
 		</div>
 
-		<h2 class="title font-display" class:show={phase >= 1}>When the year came alive</h2>
+		<h2 class="title font-display" class:show={phase >= 1}>When you watched</h2>
 
 		<div class="rhythm-panel" class:show={phase >= 2}>
 			<div class="clock-wrap">
@@ -91,17 +91,17 @@
 				<div class="ritual featured">
 					<span class="label">peak hour</span>
 					<strong>{formatHour(stats.peakHour)}</strong>
-					<span class="detail">{Math.round(stats.peakHourMinutes / 60)}h there</span>
+					<span class="detail">{Math.round(stats.peakHourMinutes / 60)}h</span>
 				</div>
 				<div class="ritual">
 					<span class="label">best day</span>
 					<strong>{formatDayShort(stats.peakDay)}</strong>
-					<span class="detail">{Math.round(stats.peakDayMinutes / 60)}h total</span>
+					<span class="detail">{Math.round(stats.peakDayMinutes / 60)}h</span>
 				</div>
 				<div class="ritual">
 					<span class="label">after midnight</span>
 					<strong>{stats.lateNightPercentage}%</strong>
-					<span class="detail">of your year</span>
+					<span class="detail">of viewing</span>
 				</div>
 			</div>
 		</div>
@@ -147,7 +147,7 @@
 
 		<div class="insight" class:show={phase >= 5}>
 			<span>{UNICODE.sparkle}</span>
-			{stats.isWeekendWarrior ? `${stats.weekendPercentage}% of your viewing belonged to the weekend.` : stats.isNightOwl ? "Your prime time started when most people logged off." : "Your viewing rhythm was beautifully distributed."}
+			{stats.isWeekendWarrior ? `${stats.weekendPercentage}% of your viewing happened on weekends.` : stats.isNightOwl ? "Most of your viewing started after dark." : "No single hour owned your year."}
 		</div>
 	</div>
 </div>

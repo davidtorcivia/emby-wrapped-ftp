@@ -34,11 +34,11 @@
 	<div class="content">
 		<div class="kicker" class:show={phase >= 1}>
 			<span>{UNICODE.triangleUp}</span>
-			<span>time capsule</span>
+			<span>the record</span>
 			<span>{UNICODE.triangleDown}</span>
 		</div>
 
-		<h2 class="title font-display" class:show={phase >= 1}>The shape of your year</h2>
+		<h2 class="title font-display" class:show={phase >= 1}>The year in days</h2>
 
 		<div class="hero-metrics" class:show={phase >= 2}>
 			<div class="hero-metric primary">
@@ -46,14 +46,14 @@
 					{#if phase >= 2}<AnimatedNumber value={stats.activeDays} duration={1400} />{:else}0{/if}
 				</span>
 				<span class="metric-label">active days</span>
-				<p>You showed up for stories on {stats.activeDays} different days.</p>
+				<p>You watched on {stats.activeDays} different days.</p>
 			</div>
 			<div class="hero-metric">
 				<span class="metric-value font-display">
 					{#if phase >= 2}<AnimatedNumber value={stats.longestStreak} duration={1200} />{:else}0{/if}
 				</span>
 				<span class="metric-label">day streak</span>
-				<p>Your longest unbroken ritual.</p>
+				<p>Consecutive days with at least one play.</p>
 			</div>
 		</div>
 
@@ -66,7 +66,7 @@
 			<div class="detail-card">
 				<span class="detail-label">average active day</span>
 				<strong>{Math.round(stats.averageMinutesPerActiveDay / 60 * 10) / 10}h</strong>
-				<span class="detail-copy">when you pressed play</span>
+				<span class="detail-copy">per day you watched</span>
 			</div>
 			<div class="detail-card">
 				<span class="detail-label">weekend share</span>
@@ -77,7 +77,7 @@
 
 		<div class="timeline" class:show={phase >= 4}>
 			<div class="timeline-node first">
-				<span class="node-label">first signal</span>
+				<span class="node-label">first play</span>
 				<strong>{firstName}</strong>
 				<span class="node-date">{stats.firstWatch ? formatDate(stats.firstWatch.date) : ""}</span>
 			</div>
@@ -85,14 +85,14 @@
 				<span>{stats.totalPlays.toLocaleString()} plays</span>
 			</div>
 			<div class="timeline-node last">
-				<span class="node-label">final frame</span>
+				<span class="node-label">last play</span>
 				<strong>{lastName}</strong>
 				<span class="node-date">{stats.lastWatch ? formatDate(stats.lastWatch.date) : ""}</span>
 			</div>
 		</div>
 
 		<div class="capsule-note" class:show={phase >= 5}>
-			{UNICODE.diamond} proof that a year is not just time passing — it is attention choosing a shape
+			{UNICODE.diamond} A year is what you return to.
 		</div>
 	</div>
 </div>

@@ -61,13 +61,13 @@
 				</div>
 			</div>
 			<div class="name-block">
-				<span class="prepared">prepared for</span>
+				<span class="prepared">for</span>
 				<h2 class="username font-display">{stats.username}</h2>
 			</div>
 		</div>
 
 		<div class="ready" class:show={phase >= 4}>
-			<span>{Math.round(stats.totalMinutes / 60).toLocaleString()} hours distilled into one story</span>
+			<span>{Math.round(stats.totalMinutes / 60).toLocaleString()} hours. Every one accounted for.</span>
 			<div class="scroll-cue">{UNICODE.triangleDown}</div>
 		</div>
 	</div>

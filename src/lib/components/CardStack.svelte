@@ -15,6 +15,7 @@
 	// Touch handling
 	let touchStartY = 0;
 	let touchStartX = 0;
+	let lastTouchNavigation = 0;
 
 	function goToCard(index: number) {
 		if (isTransitioning || index < 0 || index >= totalCards) return;
@@ -39,6 +40,7 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
+		if ((event.target as HTMLElement | null)?.closest?.("button, a, input, textarea, select")) return;
 		switch (event.key) {
 			case "ArrowRight":
 			case "ArrowDown":
@@ -81,6 +83,7 @@
 
 	function handleClick(event: MouseEvent) {
 		// Ignore clicks on buttons or interactive elements
+		if (Date.now() - lastTouchNavigation < 700) return;
 		if ((event.target as HTMLElement).closest("button, a, input")) return;
 
 		const rect = containerEl.getBoundingClientRect();
@@ -195,6 +198,10 @@
 		will-change: transform, opacity, filter;
 	}
 
+	.card-wrapper:not(.active) :global(button) {
+		visibility: hidden;
+	}
+
 	.card-wrapper.active {
 		opacity: 1;
 		transform: scale(1) translateY(0);
@@ -231,6 +238,8 @@
 
 	.progress-container {
 		display: flex;
+		width: fit-content;
+		margin: 0 auto;
 		justify-content: center;
 		pointer-events: auto;
 	}

@@ -46,7 +46,7 @@ export function getTimeComparison(minutes: number): string {
         pool.push(
             `Time well spent ∴ that's the entire Lord of the Rings Extended Edition ${lotrCount}× over`,
             `You could have watched the entire Friends saga ${friendsCount} times`,
-            `You could have flown to the Moon and back ${Math.floor(moonTrips / 2)} times`,
+            `You could have flown to the Moon and back ${Math.floor(moonTrips / 2)} time${Math.floor(moonTrips / 2) === 1 ? '' : 's'}`,
             `Equivalent to driving from NYC to LA ${crossCountry} times non-stop`
         );
     }
@@ -74,7 +74,7 @@ export function getTimeComparison(minutes: number): string {
             `That's ${roadTrips} long road trips worth of entertainment`,
             `${nycLaFlights} coast-to-coast flights`,
             `Equivalent to working a full-time job for ${Math.floor(hours / 40)} weeks`,
-            `You could listen to The Beatles' entire discography ${beatlesDiscography} times`
+            `Enough time for ${Math.floor(hours / 2)} feature-length double bills`
         );
     }
     // Moderate (1,000-2,000 min = 16-33 hours)
@@ -109,7 +109,7 @@ export function getTimeComparison(minutes: number): string {
         pool.push(
             `${sitcomEpisodes} sitcom episodes worth of time`,
             `About ${movies || 1} feature film${movies > 1 ? 's' : ''}`,
-            `${albumListens} album listens back-to-back`
+            `${Math.max(1, Math.floor(minutes / 45))} complete viewing sessions`
         );
     }
     // Return a random selection from the pool
@@ -164,7 +164,7 @@ export function formatMonthShort(month: number): string {
  * Format date nicely
  */
 export function formatDate(dateStr: string): string {
-    const date = new Date(dateStr);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? new Date(`${dateStr}T00:00:00`) : new Date(dateStr);
     return date.toLocaleDateString('en-US', {
         month: 'long',
         day: 'numeric',
@@ -218,129 +218,129 @@ export function getViewingPersonality(stats: {
 
     // The ultra-specific combos (4+ factors)
     if (stats.isNightOwl && isPeakLateNight && hasLotOfBinges && (genre.includes('horror') || genre.includes('thriller'))) {
-        return { label: 'Keeper of the Witching Hour', unicode: '☽', tagline: 'Some rituals require complete darkness.' };
+        return { label: 'After Midnight', unicode: '☽', tagline: 'After midnight, you kept watching.' };
     }
 
     if (stats.isWeekendWarrior && isHeavyViewer && isGenreDiverse && hasLotOfBinges) {
-        return { label: 'The Sovereign of Saturdays', unicode: '⚜', tagline: 'A throne built from streaming queues.' };
+        return { label: 'Saturday Loyalist', unicode: '⚜', tagline: 'Saturday carried the schedule.' };
     }
 
     if (stats.isEarlyBird && isPeakMorning && prefersMovies && isLightViewer) {
-        return { label: 'The Golden Hour', unicode: '☀', tagline: 'Stories taste better with sunrise.' };
+        return { label: 'The Golden Hour', unicode: '☀', tagline: 'You watched before the day started.' };
     }
 
     // Genre + behavior combos
     if ((genre.includes('documentary') || genre.includes('history')) && isHeavyViewer && isGenreFocused) {
-        return { label: 'The Obsidian Scholar', unicode: '◈', tagline: 'Knowledge carved deep, rewatched deeper.' };
+        return { label: 'The Documentarian', unicode: '◈', tagline: 'Facts held your attention longest.' };
     }
 
     if ((genre.includes('sci-fi') || genre.includes('science fiction') || genre.includes('fantasy')) && hasStrongGenre && isBinger) {
-        return { label: 'Cartographer of Elsewhere', unicode: '✧', tagline: "Mapping worlds that don't exist. Yet." };
+        return { label: 'The Escapist', unicode: '✧', tagline: "Other worlds won your time." };
     }
 
     if (genre.includes('drama') && hasLotOfBinges && prefersTv) {
-        return { label: 'The Unraveler', unicode: '∞', tagline: 'Every thread must be followed to its end.' };
+        return { label: 'The Unraveler', unicode: '∞', tagline: 'You stayed until the ending.' };
     }
 
     if (genre.includes('comedy') && stats.isWeekendWarrior && isModerateViewer) {
-        return { label: 'The Decompression Chamber', unicode: '◯', tagline: 'Laughter prescribed. Side effects: weekends gone.' };
+        return { label: 'The Comedy Relief', unicode: '◯', tagline: 'Comedy did the decompressing.' };
     }
 
     if ((genre.includes('horror') || genre.includes('thriller')) && stats.isNightOwl) {
-        return { label: 'The Abyss Gazer', unicode: '◐', tagline: 'When you stare long enough, it stares back.' };
+        return { label: 'The Thriller Devotee', unicode: '◐', tagline: 'You chose tension after dark.' };
     }
 
     if (genre.includes('action') && hasDominantGenre && isHeavyViewer) {
-        return { label: 'The Kinetic Constant', unicode: '⊕', tagline: 'Static is not an option.' };
+        return { label: 'The Action Regular', unicode: '⊕', tagline: 'You preferred momentum.' };
     }
 
     if (genre.includes('animation') && hasStrongGenre && (prefersTv || isBinger)) {
-        return { label: 'Keeper of Drawn Worlds', unicode: '✦', tagline: 'Where frames become feelings.' };
+        return { label: 'The Animation Devotee', unicode: '✦', tagline: 'Animation earned real time.' };
     }
 
     if (genre.includes('romance') && hasStrongGenre) {
-        return { label: 'The Eternal Optimist', unicode: '∿', tagline: 'Every ending is just a beginning in disguise.' };
+        return { label: 'The Romantic', unicode: '∿', tagline: 'You kept choosing hope.' };
     }
 
     // Time-pattern + viewing style combos
     if (stats.isNightOwl && stats.isWeekendWarrior && hasLotOfBinges) {
-        return { label: 'The Nocturnal Order', unicode: '⁂', tagline: 'Membership requires forsaking sunlight.' };
+        return { label: 'After Hours', unicode: '⁂', tagline: 'Late nights. Weekends. Repeatedly.' };
     }
 
     if (stats.isNightOwl && isPeakLateNight && isHeavyViewer) {
-        return { label: 'The Liminal Watcher', unicode: '◎', tagline: 'The hours between days belong to you.' };
+        return { label: 'The Midnight Regular', unicode: '◎', tagline: 'Your peak began after midnight.' };
     }
 
     if (stats.isNightOwl && hasLotOfBinges) {
-        return { label: 'Goblin Mode Activated', unicode: '◬', tagline: 'Thriving in the darkness, one season at a time.' };
+        return { label: 'The Midnight Binger', unicode: '◬', tagline: 'Night after night, another episode.' };
     }
 
     if (stats.isNightOwl && stats.isWeekendWarrior) {
-        return { label: 'The Saturday Specter', unicode: '◐', tagline: 'Haunting living rooms after midnight.' };
+        return { label: 'The Saturday Night Regular', unicode: '◐', tagline: 'Saturday nights ran long.' };
     }
 
     if (prefersMovies && isHeavyViewer && isGenreDiverse) {
-        return { label: 'The Celluloid Pilgrim', unicode: '◇', tagline: 'Every film a destination, never a detour.' };
+        return { label: 'The Film Purist', unicode: '◇', tagline: 'You showed up for films.' };
     }
 
     if (prefersTv && hasLotOfBinges && isGenreFocused) {
-        return { label: 'The Deep Diver', unicode: '∴', tagline: 'Surface-level is for tourists.' };
+        return { label: 'The Completionist', unicode: '∴', tagline: 'You finished what you started.' };
     }
 
     if (isGenreDiverse && isModerateViewer && isBalanced) {
-        return { label: 'The Polyphile', unicode: '⊹', tagline: 'Commitment to anything but one thing.' };
+        return { label: 'The Polyphile', unicode: '⊹', tagline: 'Your taste refused a single lane.' };
     }
 
     if (stats.isEarlyBird && isLightViewer) {
-        return { label: 'The Measured Dose', unicode: '◇', tagline: 'Precise. Intentional. Gone by noon.' };
+        return { label: 'The Matinee', unicode: '◇', tagline: 'Short sessions. Early hours.' };
     }
 
     if (stats.isEarlyBird && isPeakMorning) {
-        return { label: "Dawn's First Light", unicode: '◑', tagline: 'Morning rituals require a protagonist.' };
+        return { label: "Dawn's First Light", unicode: '◑', tagline: 'Morning was your peak.' };
     }
 
     if (stats.isEarlyBird) {
-        return { label: 'The Anti-Algorithm', unicode: '☼', tagline: "Watching when no one's tracking." };
+        return { label: 'Off-Peak', unicode: '☼', tagline: "You watched outside prime time." };
     }
 
     if (stats.isWeekendWarrior && hasLotOfBinges) {
-        return { label: 'The Hibernator', unicode: '◉', tagline: 'Five days of waiting. Two days of living.' };
+        return { label: 'The Weekend Hibernator', unicode: '◉', tagline: 'The weekend did the heavy lifting.' };
     }
 
     if (stats.isWeekendWarrior && isHeavyViewer) {
-        return { label: 'The Contained Chaos', unicode: '◈', tagline: 'Structured freedom, scheduled abandon.' };
+        return { label: 'The Weekend Outlier', unicode: '◈', tagline: 'Weekdays held. Weekends spiked.' };
     }
 
     if (stats.isWeekendWarrior) {
-        return { label: 'The 48-Hour Window', unicode: '⚔', tagline: 'Efficiency measured in episodes per weekend.' };
+        return { label: 'The Weekend Viewer', unicode: '⚔', tagline: 'Your week ended in episodes.' };
     }
 
     if (stats.isNightOwl) {
-        return { label: 'The After-Hours', unicode: '◐', tagline: 'When the algorithm sleeps, you begin.' };
+        return { label: 'The After-Hours', unicode: '◐', tagline: 'You watched after hours.' };
     }
 
     if (isHeavyViewer && hasLotOfBinges) {
-        return { label: 'The Event Horizon', unicode: '✧', tagline: 'Past the point of no return, contentedly.' };
+        return { label: 'The Completionist', unicode: '✧', tagline: 'You kept going.' };
     }
 
     if (isHeavyViewer) {
-        return { label: 'The Living Archive', unicode: '∴', tagline: 'Some collect stamps. You collect narratives.' };
+        return { label: 'The Archivist', unicode: '∴', tagline: 'You built a deep catalog.' };
     }
 
     if (isVeryLightViewer) {
-        return { label: 'The Apparition', unicode: '∿', tagline: 'Glimpsed once, gone twice, remembered always.' };
+        return { label: 'The Occasional', unicode: '∿', tagline: 'Brief appearances. Exact choices.' };
     }
 
     if (isLightViewer) {
-        return { label: 'The Phantom', unicode: '∿', tagline: 'Appears briefly, watches intensely, vanishes.' };
+        return { label: 'The Drop-In', unicode: '∿', tagline: 'Short visits. Clear intent.' };
     }
 
     if (isPeakAfternoon && isBalanced) {
-        return { label: 'The Daylight Dweller', unicode: '◯', tagline: 'Peak hours. Peak choices.' };
+        return { label: 'The Afternoon Regular', unicode: '◯', tagline: 'Afternoons worked for you.' };
     }
 
     // Default: steady viewer with no extreme patterns
-    return { label: 'The Quiet Collector', unicode: '◇', tagline: 'Building something only you understand.' };
+    return { label: 'The Independent', unicode: '◇', tagline: 'A steady catalog, entirely your own.' };
 }
 
 
@@ -349,13 +349,13 @@ export function getViewingPersonality(stats: {
  */
 export function getDayPersonality(peakDay: number): { label: string; tagline: string } {
     const personalities: Record<number, { label: string; tagline: string }> = {
-        0: { label: 'Sunday Scroller', tagline: 'The perfect end to the week' },
-        1: { label: 'Monday Motivator', tagline: 'Starting the week right' },
-        2: { label: 'Tuesday Traveler', tagline: 'Escaping the midweek blues' },
-        3: { label: 'Wednesday Warrior', tagline: 'Hump day hero' },
-        4: { label: 'Thursday Thinker', tagline: 'Almost there...' },
-        5: { label: 'Friday Fanatic', tagline: 'Weekend mode: activated' },
-        6: { label: 'Saturday Binger', tagline: 'This is what Saturdays are for' }
+        0: { label: 'Sunday Regular', tagline: 'Your quietest weekend habit' },
+        1: { label: 'Monday Regular', tagline: 'You started the week watching' },
+        2: { label: 'Tuesday Regular', tagline: 'Tuesday carried the habit' },
+        3: { label: 'Wednesday Regular', tagline: 'Midweek was prime time' },
+        4: { label: 'Thursday Regular', tagline: 'Thursday stayed busy' },
+        5: { label: 'Friday Regular', tagline: 'Friday night won' },
+        6: { label: 'Saturday Regular', tagline: 'Saturday did the heavy lifting' }
     };
     return personalities[peakDay] || personalities[0];
 }

@@ -45,12 +45,12 @@
 	<div class="content">
 		<div class="kicker" class:show={phase >= 1}>
 			<span>{UNICODE.diamond}</span>
-			<span>the canon</span>
+			<span>the shortlist</span>
 			<span>{UNICODE.diamond}</span>
 		</div>
 
 		<h2 class="title font-display" class:show={phase >= 1}>Your top shelf</h2>
-		<p class="subtitle" class:show={phase >= 1}>Ranked by the only metric that matters: time given.</p>
+		<p class="subtitle" class:show={phase >= 1}>Ranked by minutes, not memory.</p>
 
 		<div class="shelf-grid">
 			<section class="shelf-column shows" class:show={phase >= 2}>
@@ -58,7 +58,7 @@
 					<span class="column-marker"></span>
 					<div>
 						<h3>Series</h3>
-						<p>{stats.uniqueShows} explored</p>
+						<p>{stats.uniqueShows} series</p>
 					</div>
 				</header>
 				<div class="rows">
@@ -87,7 +87,7 @@
 					<span class="column-marker"></span>
 					<div>
 						<h3>Films</h3>
-						<p>{stats.uniqueMovies} discovered</p>
+						<p>{stats.uniqueMovies} films</p>
 					</div>
 				</header>
 				<div class="rows">
@@ -113,8 +113,8 @@
 		</div>
 
 		<div class="shelf-footer" class:show={phase >= 5}>
-			<span>{stats.rewatchedItems} titles earned a repeat visit</span>
-			<span>{stats.totalGenresExplored} genres explored</span>
+			<span>{stats.rewatchedItems} rewatched</span>
+			<span>{stats.totalGenresExplored} genres series</span>
 		</div>
 	</div>
 </div>
@@ -249,13 +249,14 @@
 
 	@media (max-width: 560px) {
 		.content { gap: 0.55rem; }
-		.shelf-grid { gap: 0.5rem; }
+		.shelf-grid { grid-template-columns: 1fr; gap: 0.5rem; }
 		.shelf-column { padding: 0.55rem; border-radius: 18px; }
 		header { margin-bottom: 0.48rem; }
 		header h3 { font-size: 0.78rem; }
 		header p { font-size: 0.48rem; }
 		.rows { gap: 0.3rem; }
 		.shelf-row { grid-template-columns: 15px 28px minmax(0, 1fr); gap: 0.35rem; padding: 0.3rem; border-radius: 11px; }
+		.shelf-row:nth-of-type(n+4) { display: none; }
 		.rank { font-size: 0.48rem; }
 		.thumb { width: 28px; border-radius: 6px; }
 		.row-copy strong { font-size: 0.58rem; }

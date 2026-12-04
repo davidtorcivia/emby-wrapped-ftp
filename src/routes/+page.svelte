@@ -67,7 +67,7 @@
 		<div class="ambient two"></div>
 
 		<main class="entry-panel">
-			<button class="back-link" on:click={() => (showUserForm = false)}>{UNICODE.triangleUp} community story</button>
+			<button class="back-link" on:click={() => (showUserForm = false)}>{UNICODE.triangleUp} community</button>
 
 			<div class="brand-mark">
 				<span>{UNICODE.diamond}</span>
@@ -75,8 +75,8 @@
 				<span>{UNICODE.diamond}</span>
 			</div>
 
-			<h1 class="entry-title font-display">Step into<br />your year</h1>
-			<p class="entry-copy">Your hours, rituals, favorites, binges, and beautifully specific habits — reconstructed as a cinematic story.</p>
+			<h1 class="entry-title font-display">Your year,<br />on record</h1>
+			<p class="entry-copy">Every hour you gave the screen, reconstructed.</p>
 
 			<form on:submit|preventDefault={handleSubmit}>
 				<label for="username">Emby username</label>
@@ -95,9 +95,9 @@
 				{#if error}<p class="error">{UNICODE.sparkle} {error}</p>{/if}
 				<button class="submit" type="submit" disabled={isLoading}>
 					{#if isLoading}
-						<span class="loading">distilling your year</span>
+						<span class="loading">building your recap</span>
 					{:else}
-						<span>Reveal my Wrapped</span>
+						<span>Open my Wrapped</span>
 						<span>{UNICODE.arrow}</span>
 					{/if}
 				</button>
@@ -121,7 +121,7 @@
 
 		{#if cardIndex === 1 && (isActive || cardIndex === currentIndex - 1)}
 			<section class="landing-card stats-card">
-				<div class="kicker">{UNICODE.asterism} community pulse</div>
+				<div class="kicker">{UNICODE.asterism} the server, in numbers</div>
 				{#if statsLoading}
 					<div class="loading-state">gathering the collective year…</div>
 				{:else if serverStats}
@@ -140,8 +140,8 @@
 
 		{#if cardIndex === 2 && (isActive || cardIndex === currentIndex - 1)}
 			<section class="landing-card favorites-card">
-				<div class="kicker">{UNICODE.diamond} the shared canon</div>
-				<h2 class="section-title font-display">What held the room</h2>
+				<div class="kicker">{UNICODE.diamond} server favorites</div>
+				<h2 class="section-title font-display">What everyone watched</h2>
 				<div class="poster-fan">
 					{#each posterStrip as item, index}
 						{#if item.tmdbImageUrl || item.imageUrl}
@@ -166,8 +166,8 @@
 			<section class="landing-card cta-card">
 				<div class="cta-orb"></div>
 				<div class="kicker">{UNICODE.sparkle} your turn</div>
-				<h2 class="cta-title font-display">Your year is already written.</h2>
-				<p>Now watch it unfold.</p>
+				<h2 class="cta-title font-display">Your year is on record.</h2>
+				<p>Open it.</p>
 				<button class="cta-button" on:click={() => (showUserForm = true)}>
 					<span>Open my Wrapped</span>
 					<span>{UNICODE.arrow}</span>

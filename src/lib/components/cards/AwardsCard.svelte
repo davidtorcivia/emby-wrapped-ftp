@@ -171,9 +171,9 @@
 		padding: 1rem;
 		border-radius: 28px;
 		background:
-			linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent), rgba(255,255,255,0.035)),
+			linear-gradient(135deg, rgba(0,229,255,0.08), rgba(255,255,255,0.035)),
 			rgba(255,255,255,0.04);
-		border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+		border: 1px solid rgba(255,255,255,0.13);
 		box-shadow: 0 22px 52px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.1);
 		opacity: 0;
 		transform: translateY(24px) scale(0.96);
@@ -213,7 +213,7 @@
 	.category { display: block; margin-bottom: 0.28rem; font-family: "JetBrains Mono", monospace; font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
 	.award-title { display: block; color: white; font-size: clamp(1rem, 4vw, 1.35rem); line-height: 1.15; }
 	.award-copy p { margin: 0.35rem 0 0; font-size: 0.77rem; line-height: 1.35; color: rgba(255,255,255,0.56); }
-	.award-value { padding-right: 0.2rem; font-size: clamp(1.7rem, 7vw, 2.7rem); color: var(--accent); text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 45%, transparent); }
+	.award-value { padding-right: 0.2rem; font-size: clamp(1.7rem, 7vw, 2.7rem); color: var(--accent); text-shadow: 0 0 28px rgba(0,229,255,0.18); }
 
 	.award-grid {
 		width: 100%;

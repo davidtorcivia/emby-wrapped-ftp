@@ -105,10 +105,10 @@ export function createMockStats(): UserStats {
         crowdPleaser: { name: 'Dune: Part Two', imageUrl: topMovies[0].imageUrl, minutes: 510, count: 3, rating: 8.2 },
         mostRewatched: { name: 'Dune: Part Two', imageUrl: topMovies[0].imageUrl, minutes: 510, count: 3 },
         awards: [
-            { key: 'rewatch', category: 'Repeat Obsession', title: 'Dune: Part Two', value: '3×', subtitle: 'watched again because once was not enough', imageUrl: topMovies[0].imageUrl, accent: 'rose' },
-            { key: 'hidden-gem', category: 'Hidden Gem', title: 'Past Lives', value: '8.1★', subtitle: 'critically adored, quietly discovered', imageUrl: topMovies[3].imageUrl, accent: 'gold' },
-            { key: 'actor', category: 'Screen Presence', title: 'Adam Scott', value: '22h', subtitle: 'across 9 titles in your year', accent: 'cyan' },
-            { key: 'director', category: 'Auteur Energy', title: 'Denis Villeneuve', value: '4', subtitle: 'titles shaped your taste', accent: 'violet' },
+            { key: 'rewatch', category: 'Repeat Obsession', title: 'Dune: Part Two', value: '3×', subtitle: 'rewatched more than anything else', imageUrl: topMovies[0].imageUrl, accent: 'rose' },
+            { key: 'hidden-gem', category: 'Hidden Gem', title: 'Past Lives', value: '8.1★', subtitle: 'highly rated, lightly watched', imageUrl: topMovies[3].imageUrl, accent: 'gold' },
+            { key: 'actor', category: 'Screen Presence', title: 'Adam Scott', value: '22h', subtitle: 'across 9 titles', accent: 'cyan' },
+            { key: 'director', category: 'Auteur Energy', title: 'Denis Villeneuve', value: '4', subtitle: 'titles in your rotation', accent: 'violet' },
             { key: 'decade', category: 'Time Traveler', title: '2020s', value: '55%', subtitle: 'of your year came from this era', accent: 'gold' }
         ],
         obsessionIndex: 15

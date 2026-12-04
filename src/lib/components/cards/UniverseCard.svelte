@@ -23,6 +23,7 @@
 	$: show = stats.topShows[0];
 	$: movie = stats.topMovies[0];
 	$: orbiting = [...stats.topShows.slice(1, 4), ...stats.topMovies.slice(1, 4)].filter(Boolean);
+	$: dominantTitle = (show?.minutes || 0) >= (movie?.minutes || 0) ? show?.name : movie?.name;
 	$: orbitItems = orbiting.map((item, index) => {
 		const angle = (index / Math.max(1, orbiting.length)) * 360 + 24;
 		const radius = index % 2 === 0 ? 43 : 34;
@@ -70,7 +71,7 @@
 	<div class="content">
 		<div class="kicker" class:show={phase >= 1}>
 			<span>{UNICODE.sparkle}</span>
-			<span>Your media universe</span>
+			<span>What pulled you in</span>
 			<span>{UNICODE.sparkle}</span>
 		</div>
 
@@ -100,7 +101,7 @@
 						{/if}
 					</div>
 					<div class="champion-copy">
-						<span class="eyebrow">Series gravity</span>
+						<span class="eyebrow">top series</span>
 						<strong>{show.name}</strong>
 						<span>{Math.round(show.minutes / 60)} hours</span>
 					</div>
@@ -117,7 +118,7 @@
 						{/if}
 					</div>
 					<div class="champion-copy right">
-						<span class="eyebrow">Cinema gravity</span>
+						<span class="eyebrow">top film</span>
 						<strong>{movie.name}</strong>
 						<span>{Math.round(movie.minutes / 60)} hours</span>
 					</div>
@@ -130,10 +131,10 @@
 				<span class="obsession-value font-display">
 					{#if phase >= 3}<AnimatedNumber value={stats.obsessionIndex} duration={1600} />{:else}0{/if}%
 				</span>
-				<span class="obsession-label">obsession index</span>
+				<span class="obsession-label">share of year</span>
 			</div>
 			<p>
-				Your strongest single title claimed {stats.obsessionIndex}% of your entire year.
+				{stats.obsessionIndex}% of your viewing belonged to {dominantTitle}.
 			</p>
 			<div class="micro-stats">
 				<span><b>{stats.totalPlays.toLocaleString()}</b> plays</span>

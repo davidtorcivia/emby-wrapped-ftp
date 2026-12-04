@@ -33,10 +33,12 @@ function getCachedStats(userId: string): UserStats | null {
     if (!existsSync(cachePath)) return null;
 
     try {
-        const cached: CachedStats = JSON.parse(readFileSync(cachePath, 'utf-8'));
+        const raw = readFileSync(cachePath, 'utf-8');
+        if (raw.includes('api_key=')) return null;
+        const cached: CachedStats = JSON.parse(raw);
         const age = Date.now() - cached.timestamp;
 
-        if (age < STATS_CACHE_TTL_MS) {
+        if (age < STATS_CACHE_TTL_MS && cached.stats.year === WRAPPED_YEAR && Array.isArray(cached.stats.awards)) {
             return cached.stats;
         }
     } catch {

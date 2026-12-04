@@ -114,7 +114,17 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
     }
 
     try {
-        const response = await fetch(imageUrl);
+        let fetchUrl = imageUrl;
+        const embyUrl = env.EMBY_URL || env.EMBY_SERVER_URL;
+        if (embyUrl) {
+            const target = new URL(fetchUrl);
+            const embyHost = new URL(embyUrl).hostname.toLowerCase();
+            if (target.hostname.toLowerCase() === embyHost && !target.searchParams.get('api_key') && env.EMBY_API_KEY) {
+                target.searchParams.set('api_key', env.EMBY_API_KEY);
+                fetchUrl = target.toString();
+            }
+        }
+        const response = await fetch(fetchUrl);
 
         if (!response.ok) {
             return new Response('Failed to fetch image', { status: response.status });

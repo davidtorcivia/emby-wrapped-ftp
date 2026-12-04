@@ -25,7 +25,7 @@
 		? `${stats.awards[0].category}: ${stats.awards[0].title}`
 		: stats.primaryGenre
 			? `${stats.primaryGenre} defined the atmosphere`
-			: "Every hour left a trace";
+			: "The record is complete";
 
 	const sparks = Array(28).fill(null).map((_, i) => ({
 		left: (i * 37) % 100,
@@ -111,7 +111,7 @@
 		</div>
 
 		<p class="signature" class:show={phase >= 4}>{signature}</p>
-		<p class="thanks" class:show={phase >= 4}>Thanks for watching with us</p>
+		<p class="thanks" class:show={phase >= 4}>End of record</p>
 	</div>
 </div>
 

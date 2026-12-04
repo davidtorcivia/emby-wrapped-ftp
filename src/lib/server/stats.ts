@@ -209,7 +209,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const itemIdList = [...allItemIds];
 
     try {
-        for (let i = 0; i < Math.min(itemIdList.length, 200); i += 50) {
+        for (let i = 0; i < itemIdList.length; i += 50) {
             const batch = itemIdList.slice(i, i + 50);
             const items = await emby.getItems(userId, batch);
             items.forEach(item => itemDetails.set(item.Id, item));
@@ -398,7 +398,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
     for (const ep of episodes) {
         const item = itemDetails.get(String(ep.item_id));
         const showName = displayNameForActivity(ep, item);
-        const showId = item?.SeriesId || showName.toLowerCase().replace(/\s+/g, '_');
+        const showId = showName.toLowerCase().replace(/\s+/g, '_');
         const dateKey = `${ep.date}|${showId}`;
 
         if (!episodesByDateAndShow.has(dateKey)) episodesByDateAndShow.set(dateKey, []);
@@ -475,7 +475,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         };
     }
 
-    const totalDecadeMinutes = [...decadeMinutes.values()].reduce((a, b) => a + b, 0) || 1;
+    const totalDecadeMinutes = totalMinutes || 1;
     const decades: DecadeStat[] = [...decadeMinutes.entries()]
         .sort((a, b) => b[1] - a[1])
         .slice(0, 5)
@@ -546,7 +546,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             category: 'Repeat Obsession',
             title: mostRewatched.name,
             value: `${mostRewatched.count}×`,
-            subtitle: 'watched again because once was not enough',
+            subtitle: 'rewatched more than anything else',
             imageUrl: mostRewatched.imageUrl,
             accent: 'rose'
         });
@@ -557,7 +557,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             category: 'Hidden Gem',
             title: hiddenGem.name,
             value: `${hiddenGem.rating?.toFixed(1)}★`,
-            subtitle: 'critically adored, quietly discovered',
+            subtitle: 'highly rated, lightly watched',
             imageUrl: hiddenGem.imageUrl,
             accent: 'gold'
         });
@@ -568,7 +568,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             category: 'Screen Presence',
             title: topActors[0].name,
             value: `${Math.round(topActors[0].minutes / 60)}h`,
-            subtitle: `across ${topActors[0].titles} title${topActors[0].titles === 1 ? '' : 's'} in your year`,
+            subtitle: `across ${topActors[0].titles} title${topActors[0].titles === 1 ? '' : 's'}`,
             accent: 'cyan'
         });
     }
@@ -578,7 +578,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             category: 'Auteur Energy',
             title: topDirectors[0].name,
             value: `${topDirectors[0].titles}`,
-            subtitle: `title${topDirectors[0].titles === 1 ? '' : 's'} shaped your taste`,
+            subtitle: `title${topDirectors[0].titles === 1 ? '' : 's'} in your rotation`,
             accent: 'violet'
         });
     }

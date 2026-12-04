@@ -19,7 +19,7 @@
 
 	function startNarrative() {
 		const timeline = [
-			{ phase: 1, delay: 0 }, // "Binge Mode: ON" + "Your longest session"
+			{ phase: 1, delay: 0 }, // "Binge Mode: ON" + "One sitting. No exits."
 			{ phase: 2, delay: 800 }, // Show name appears
 			{ phase: 3, delay: 1600 }, // Episode count with dramatic reveal
 			{ phase: 4, delay: 2400 }, // Duration
@@ -63,9 +63,9 @@
 		<div class="header" class:show={phase >= 1}>
 			<div class="badge">
 				<span class="badge-icon">{UNICODE.sparkle}</span>
-				<span class="badge-text">BINGE MODE</span>
+				<span class="badge-text">LONGEST SESSION</span>
 			</div>
-			<p class="subtitle">Your longest session</p>
+			<p class="subtitle">One sitting. No exits.</p>
 		</div>
 
 		<!-- Phase 2: Show name with dramatic entrance -->
@@ -86,7 +86,7 @@
 			<div class="stat-pill">
 				<span class="stat-icon">{UNICODE.circle}</span>
 				<span class="stat-value">{duration.formatted}</span>
-				<span class="stat-label">of pure commitment</span>
+				<span class="stat-label">total runtime</span>
 			</div>
 		</div>
 
