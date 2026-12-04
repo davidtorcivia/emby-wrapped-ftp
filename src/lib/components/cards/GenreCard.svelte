@@ -7,7 +7,7 @@
 	export let genres: GenreStat[];
 
 	let visible = false;
-	let phase = 0; // 0=hidden, 1=title, 2=top genre, 3-6=other genres, 7=personality
+	let phase = 0; // 0=hidden, 1=title, 2=top genre, 3-6=other genres, 7=summary
 
 	onMount(() => {
 		setTimeout(() => {
@@ -18,20 +18,20 @@
 
 	function startNarrative() {
 		const numGenres = Math.min(genres.length, 5);
-		// Dramatic reveal: title → top genre (hero) → other genres cascade → personality
+		// Dramatic reveal: title → top genre (hero) → other genres cascade → summary
 		let delay = 0;
 		const timeline: { phase: number; delay: number }[] = [];
 
 		timeline.push({ phase: 1, delay: 0 }); // Title
-		timeline.push({ phase: 2, delay: 500 }); // Top genre (featured)
+		timeline.push({ phase: 2, delay: 300 }); // Top genre (featured)
 
 		// Other genres cascade in
 		for (let i = 1; i < numGenres; i++) {
-			timeline.push({ phase: 2 + i, delay: 1100 + (i - 1) * 200 });
+			timeline.push({ phase: 2 + i, delay: 700 + (i - 1) * 150 });
 		}
 
-		// Personality
-		timeline.push({ phase: 10, delay: 1100 + (numGenres - 1) * 200 + 600 });
+		// Genre count
+		timeline.push({ phase: 10, delay: 700 + (numGenres - 1) * 150 + 350 });
 
 		timeline.forEach(({ phase: p, delay }) => {
 			setTimeout(() => {
@@ -44,65 +44,6 @@
 	$: maxOtherPercentage = Math.max(1, displayGenres[1]?.percentage || 1);
 	$: topGenre = genres[0];
 	$: primaryGenre = genres[0]?.name || "Eclectic";
-	$: secondaryGenre = genres[1]?.name || null;
-
-	function getPersonality(): string {
-		const numGenres = genres.length;
-		const topPercent = genres[0]?.percentage || 0;
-		const top = primaryGenre;
-		const second = secondaryGenre;
-
-		// Genre-specific titles
-		const genreTitles: Record<string, string> = {
-			Comedy: "The Laugh Seeker",
-			Drama: "The Emotional Voyager",
-			Action: "The Adrenaline Junkie",
-			Thriller: "The Edge Dweller",
-			Horror: "The Fear Connoisseur",
-			"Sci-Fi": "The Frontier Explorer",
-			Fantasy: "The Dream Weaver",
-			Documentary: "The Truth Seeker",
-			Romance: "The Heart Follower",
-			Animation: "The Artful Eye",
-			Crime: "The Case Cracker",
-			Mystery: "The Puzzle Master",
-			Adventure: "The Thrill Chaser",
-			Family: "The Heartwarmer",
-			War: "The History Witness",
-			Western: "The Frontier Spirit",
-			Musical: "The Melody Lover",
-			"Science Fiction": "The Frontier Explorer",
-		};
-
-		const title = genreTitles[top] || `The ${top} Fan`;
-
-		// Tagline based on viewing distribution
-		if (topPercent > 60) {
-			return `${title} - unshakably devoted`;
-		}
-		if (topPercent > 45) {
-			return `${title} - with clear conviction`;
-		}
-		if (topPercent > 30) {
-			if (second) {
-				return `${title} - with a ${second} streak`;
-			}
-			return `${title} - leading the pack`;
-		}
-		if (topPercent > 20) {
-			if (numGenres >= 5) {
-				return `${title} - among many passions`;
-			}
-			return `${title} - first among equals`;
-		}
-
-		// Very balanced viewing - still use top genre but acknowledge breadth
-		if (numGenres >= 6) {
-			return `${title} - curator of all genres`;
-		}
-
-		return `${title} - with eclectic taste`;
-	}
 
 	function getGenreColor(index: number): string {
 		const colors = ["#00e5ff", "#7dd3fc", "#a855f7", "#ffd166", "#ff4d8d"];
@@ -119,7 +60,7 @@
 		<!-- Title -->
 		<div class="title-section" class:show={phase >= 1}>
 			<span class="unicode">{UNICODE.sparkle}</span>
-			<h2 class="section-title font-display">Your Taste</h2>
+			<h2 class="section-title font-display">Genres</h2>
 		</div>
 
 		<!-- Top Genre - Hero section -->
@@ -139,7 +80,7 @@
 					</div>
 				</div>
 				<h3 class="hero-name font-display">{topGenre.name}</h3>
-				<p class="hero-subtitle">Your #1 Genre</p>
+				<p class="hero-subtitle">largest share</p>
 			</div>
 		{/if}
 
@@ -165,10 +106,8 @@
 			{/each}
 		</div>
 
-		<!-- Personality -->
-		<div class="personality" class:show={phase >= 10}>
-			<span class="personality-icon">{UNICODE.asterism}</span>
-			<p>{getPersonality()}</p>
+		<div class="genre-count" class:show={phase >= 10}>
+			<p>{genres.length} genres tracked</p>
 		</div>
 	</div>
 </div>
@@ -212,7 +151,7 @@
 	}
 
 	.title-section,
-	.personality {
+	.genre-count {
 		grid-column: 1 / -1;
 		justify-self: center;
 	}
@@ -395,7 +334,7 @@
 	}
 
 	/* Personality */
-	.personality {
+	.genre-count {
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
@@ -409,17 +348,12 @@
 		transition: all 0.5s ease;
 	}
 
-	.personality.show {
+	.genre-count.show {
 		opacity: 1;
 		transform: translateY(0);
 	}
 
-	.personality-icon {
-		font-family: "JetBrains Mono", monospace;
-		color: rgba(255, 255, 255, 0.3);
-	}
-
-	.personality p {
+	.genre-count p {
 		font-size: 0.875rem;
 		color: rgba(255, 255, 255, 0.7);
 		margin: 0;

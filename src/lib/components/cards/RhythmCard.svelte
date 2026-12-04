@@ -12,7 +12,7 @@
 	onMount(() => {
 		setTimeout(() => {
 			visible = true;
-			[0, 350, 950, 1450, 1950].forEach((delay, index) => {
+			[0, 250, 650, 1000, 1350].forEach((delay, index) => {
 				setTimeout(() => (phase = index + 1), delay);
 			});
 		}, 100);
@@ -61,13 +61,8 @@
 	</div>
 
 	<div class="content">
-		<div class="kicker" class:show={phase >= 1}>
-			<span>{UNICODE.halfMoonLeft}</span>
-			<span>time pattern</span>
-			<span>{UNICODE.halfMoonRight}</span>
-		</div>
 
-		<h2 class="title font-display" class:show={phase >= 1}>When you watched</h2>
+		<h2 class="title font-display" class:show={phase >= 1}>Your viewing schedule</h2>
 
 		<div class="rhythm-panel" class:show={phase >= 2}>
 			<div class="clock-wrap">
@@ -94,7 +89,7 @@
 					<span class="detail">{Math.round(stats.peakHourMinutes / 60)}h</span>
 				</div>
 				<div class="ritual">
-					<span class="label">best day</span>
+					<span class="label">peak day</span>
 					<strong>{formatDayShort(stats.peakDay)}</strong>
 					<span class="detail">{Math.round(stats.peakDayMinutes / 60)}h</span>
 				</div>
@@ -120,7 +115,7 @@
 
 		<div class="month-panel" class:show={phase >= 4}>
 			<div class="month-header">
-				<span>{formatMonth(stats.peakMonth)} was the peak</span>
+				<span>Peak month: {formatMonth(stats.peakMonth)}</span>
 				<strong>{Math.round(stats.peakMonthMinutes / 60)} hours</strong>
 			</div>
 			<svg viewBox="0 0 200 72" class="month-chart" preserveAspectRatio="none">
@@ -147,7 +142,7 @@
 
 		<div class="insight" class:show={phase >= 5}>
 			<span>{UNICODE.sparkle}</span>
-			{stats.isWeekendWarrior ? `${stats.weekendPercentage}% of your viewing happened on weekends.` : stats.isNightOwl ? "Most of your viewing started after dark." : "No single hour owned your year."}
+			{stats.isWeekendWarrior ? `${stats.weekendPercentage}% of your viewing happened on weekends.` : stats.isNightOwl ? `${stats.lateNightPercentage}% of your viewing started after midnight.` : "Your viewing was distributed across the day."}
 		</div>
 	</div>
 </div>
@@ -173,26 +168,14 @@
 		align-items: center;
 		gap: 0.9rem;
 	}
-
-	.kicker, .title, .rhythm-panel, .week-panel, .month-panel, .insight {
+	.title, .rhythm-panel, .week-panel, .month-panel, .insight {
 		opacity: 0;
 		transform: translateY(18px);
 		transition: all 0.62s var(--ease-cinema);
 	}
-
-	.kicker.show, .title.show, .rhythm-panel.show, .week-panel.show, .month-panel.show, .insight.show {
+	.title.show, .rhythm-panel.show, .week-panel.show, .month-panel.show, .insight.show {
 		opacity: 1;
 		transform: translateY(0);
-	}
-
-	.kicker {
-		display: flex;
-		gap: 0.7rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.68rem;
-		letter-spacing: 0.22em;
-		text-transform: uppercase;
-		color: var(--accent-primary);
 	}
 
 	.title {

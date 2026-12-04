@@ -12,7 +12,7 @@
 	onMount(() => {
 		setTimeout(() => {
 			visible = true;
-			[0, 350, 750, 1100, 1450, 1800].forEach((delay, index) => {
+			[0, 220, 500, 750, 1000, 1250].forEach((delay, index) => {
 				setTimeout(() => (phase = index + 1), delay);
 			});
 		}, 100);
@@ -41,13 +41,8 @@
 	<div class="spotlight two"></div>
 
 	<div class="content">
-		<div class="kicker" class:show={phase >= 1}>
-			<span>{UNICODE.asterism}</span>
-			<span>the personal awards</span>
-			<span>{UNICODE.asterism}</span>
-		</div>
 
-		<h2 class="title font-display" class:show={phase >= 1}>No algorithm.<br />Just evidence.</h2>
+		<h2 class="title font-display" class:show={phase >= 1}>Your {stats.year} awards</h2>
 
 		{#if featured}
 			<section class="featured-award" class:show={phase >= 2} style="--accent:{accentColor(featured.accent)}">
@@ -131,22 +126,6 @@
 		align-items: center;
 		gap: 1.1rem;
 	}
-
-	.kicker {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.68rem;
-		letter-spacing: 0.24em;
-		text-transform: uppercase;
-		color: var(--accent-gold);
-		opacity: 0;
-		transform: translateY(-12px);
-		transition: all 0.55s var(--ease-cinema);
-	}
-
-	.kicker.show { opacity: 1; transform: translateY(0); }
 
 	.title {
 		margin: 0 0 0.35rem;

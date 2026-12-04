@@ -553,10 +553,10 @@ export async function aggregateUserStats(userId: string, username: string, year:
     if (mostRewatched) {
         awards.push({
             key: 'rewatch',
-            category: 'Repeat Obsession',
+            category: 'Most rewatched',
             title: mostRewatched.name,
             value: `${mostRewatched.count}×`,
-            subtitle: 'rewatched more than anything else',
+            subtitle: `${mostRewatched.minutes} minutes total`,
             imageUrl: mostRewatched.imageUrl,
             accent: 'rose'
         });
@@ -564,10 +564,10 @@ export async function aggregateUserStats(userId: string, username: string, year:
     if (hiddenGem) {
         awards.push({
             key: 'hidden-gem',
-            category: 'Hidden Gem',
+            category: 'Highest-rated discovery',
             title: hiddenGem.name,
             value: `${hiddenGem.rating?.toFixed(1)}★`,
-            subtitle: 'highly rated, lightly watched',
+            subtitle: `${hiddenGem.count} play${hiddenGem.count === 1 ? '' : 's'} · ${hiddenGem.minutes} minutes`,
             imageUrl: hiddenGem.imageUrl,
             accent: 'gold'
         });
@@ -575,30 +575,30 @@ export async function aggregateUserStats(userId: string, username: string, year:
     if (topActors[0]) {
         awards.push({
             key: 'actor',
-            category: 'Screen Presence',
+            category: 'Most-watched actor',
             title: topActors[0].name,
             value: `${Math.round(topActors[0].minutes / 60)}h`,
-            subtitle: `across ${topActors[0].titles} title${topActors[0].titles === 1 ? '' : 's'}`,
+            subtitle: `in ${topActors[0].titles} title${topActors[0].titles === 1 ? '' : 's'}`,
             accent: 'cyan'
         });
     }
     if (topDirectors[0]) {
         awards.push({
             key: 'director',
-            category: 'Auteur Energy',
+            category: 'Most-watched director',
             title: topDirectors[0].name,
             value: `${topDirectors[0].titles}`,
-            subtitle: `title${topDirectors[0].titles === 1 ? '' : 's'} in your rotation`,
+            subtitle: `across ${topDirectors[0].titles} title${topDirectors[0].titles === 1 ? '' : 's'}`,
             accent: 'violet'
         });
     }
     if (decades[0]) {
         awards.push({
             key: 'decade',
-            category: 'Time Traveler',
+            category: 'Most-watched decade',
             title: decades[0].label,
             value: `${decades[0].percentage}%`,
-            subtitle: 'of your year came from this era',
+            subtitle: 'of total viewing',
             accent: 'gold'
         });
     }

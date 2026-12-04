@@ -75,8 +75,8 @@
 				<span>{UNICODE.diamond}</span>
 			</div>
 
-			<h1 class="entry-title font-display">Your year,<br />on record</h1>
-			<p class="entry-copy">Every hour you gave the screen, reconstructed.</p>
+			<h1 class="entry-title font-display">Your 2026<br />Wrapped</h1>
+			<p class="entry-copy">View your watching statistics for 2026.</p>
 
 			<form on:submit|preventDefault={handleSubmit}>
 				<label for="username">Emby username</label>
@@ -95,7 +95,7 @@
 				{#if error}<p class="error">{UNICODE.sparkle} {error}</p>{/if}
 				<button class="submit" type="submit" disabled={isLoading}>
 					{#if isLoading}
-						<span class="loading">building your recap</span>
+						<span class="Loading">Loading</span>
 					{:else}
 						<span>Open my Wrapped</span>
 						<span>{UNICODE.arrow}</span>
@@ -121,9 +121,8 @@
 
 		{#if cardIndex === 1 && (isActive || cardIndex === currentIndex - 1)}
 			<section class="landing-card stats-card">
-				<div class="kicker">{UNICODE.asterism} the server, in numbers</div>
 				{#if statsLoading}
-					<div class="loading-state">gathering the collective year…</div>
+					<div class="Loading-state">Loading server statistics…</div>
 				{:else if serverStats}
 					<h2><AnimatedNumber value={totalDays} duration={1800} /><span>days</span></h2>
 					<p class="lead">watched together in {WRAPPED_YEAR}</p>
@@ -133,14 +132,13 @@
 						<div><strong>{(serverStats.totalMovies + serverStats.totalEpisodes).toLocaleString()}</strong><span>plays</span></div>
 					</div>
 				{:else}
-					<div class="loading-state">community stats are unavailable</div>
+					<div class="Loading-state">Community statistics are unavailable.</div>
 				{/if}
 			</section>
 		{/if}
 
 		{#if cardIndex === 2 && (isActive || cardIndex === currentIndex - 1)}
 			<section class="landing-card favorites-card">
-				<div class="kicker">{UNICODE.diamond} server favorites</div>
 				<h2 class="section-title font-display">What everyone watched</h2>
 				<div class="poster-fan">
 					{#each posterStrip as item, index}
@@ -165,9 +163,8 @@
 		{#if cardIndex === 3 && (isActive || cardIndex === currentIndex - 1)}
 			<section class="landing-card cta-card">
 				<div class="cta-orb"></div>
-				<div class="kicker">{UNICODE.sparkle} your turn</div>
-				<h2 class="cta-title font-display">Your year is on record.</h2>
-				<p>Open it.</p>
+				<h2 class="cta-title font-display">Your 2026 Wrapped</h2>
+				<p>Enter your username to begin.</p>
 				<button class="cta-button" on:click={() => (showUserForm = true)}>
 					<span>Open my Wrapped</span>
 					<span>{UNICODE.arrow}</span>
@@ -189,15 +186,6 @@
 		padding: 2rem 1.25rem;
 		text-align: center;
 		overflow: hidden;
-	}
-
-	.kicker {
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.68rem;
-		letter-spacing: 0.24em;
-		text-transform: uppercase;
-		color: var(--accent-primary);
-		animation: riseIn 0.8s var(--ease-cinema) both;
 	}
 
 	@keyframes riseIn {
@@ -255,7 +243,7 @@
 	.stat-row div { min-width: 86px; padding: 0.8rem; border-radius: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
 	.stat-row strong { display: block; font-family: "JetBrains Mono", monospace; font-size: 1.05rem; color: white; }
 	.stat-row span { display: block; margin-top: 0.25rem; font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.13em; color: rgba(255,255,255,0.43); }
-	.loading-state { margin-top: 2rem; color: rgba(255,255,255,0.52); font-family: "JetBrains Mono", monospace; font-size: 0.75rem; animation: riseIn 0.8s var(--ease-cinema) 0.2s both; }
+	.Loading-state { margin-top: 2rem; color: rgba(255,255,255,0.52); font-family: "JetBrains Mono", monospace; font-size: 0.75rem; animation: riseIn 0.8s var(--ease-cinema) 0.2s both; }
 
 	.section-title { margin: 0.7rem 0 1.5rem; font-size: clamp(2rem, 8vw, 4rem); line-height: 0.9; animation: riseIn 0.8s var(--ease-cinema) 0.2s both; }
 	.poster-fan { position: relative; width: min(88vw, 460px); height: clamp(230px, 43vh, 330px); animation: riseIn 0.9s var(--ease-cinema) 0.35s both; }
@@ -330,7 +318,7 @@
 	.error { margin: 0.6rem 0 0; color: #ff8abd; font-size: 0.78rem; }
 	.submit { width: 100%; margin-top: 1rem; animation: none; }
 	.submit:disabled { opacity: 0.7; cursor: wait; }
-	.loading { font-family: "JetBrains Mono", monospace; font-size: 0.76rem; letter-spacing: 0.08em; }
+	.Loading { font-family: "JetBrains Mono", monospace; font-size: 0.76rem; letter-spacing: 0.08em; }
 
 	@media (max-width: 520px) {
 		.stat-row { width: 100%; gap: 0.45rem; }

@@ -2,7 +2,7 @@
 	import { onMount } from "svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import ShareButton from "../ui/ShareButton.svelte";
-	import { UNICODE, formatDate } from "$lib/utils/format";
+	import { formatDate } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
@@ -13,7 +13,7 @@
 	onMount(() => {
 		setTimeout(() => {
 			visible = true;
-			[0, 400, 950, 1500, 2150].forEach((delay, index) => {
+			[0, 250, 650, 1050, 1450].forEach((delay, index) => {
 				setTimeout(() => (phase = index + 1), delay);
 			});
 		}, 100);
@@ -32,13 +32,8 @@
 	<div class="capsule-beam" aria-hidden="true"></div>
 
 	<div class="content">
-		<div class="kicker" class:show={phase >= 1}>
-			<span>{UNICODE.triangleUp}</span>
-			<span>the record</span>
-			<span>{UNICODE.triangleDown}</span>
-		</div>
 
-		<h2 class="title font-display" class:show={phase >= 1}>The year in days</h2>
+		<h2 class="title font-display" class:show={phase >= 1}>Days watched</h2>
 
 		<div class="hero-metrics" class:show={phase >= 2}>
 			<div class="hero-metric primary">
@@ -59,17 +54,16 @@
 
 		<div class="detail-grid" class:show={phase >= 3}>
 			<div class="detail-card biggest">
-				<span class="detail-label">biggest single day</span>
+				<span class="detail-label">most-watched day</span>
 				<strong>{stats.biggestDay ? Math.round(stats.biggestDay.minutes / 60) : 0} hours</strong>
 				<span class="detail-copy">{biggestDayLabel}</span>
 			</div>
 			<div class="detail-card">
-				<span class="detail-label">average active day</span>
+				<span class="detail-label">average per active day</span>
 				<strong>{Math.round(stats.averageMinutesPerActiveDay / 60 * 10) / 10}h</strong>
-				<span class="detail-copy">per day you watched</span>
 			</div>
 			<div class="detail-card">
-				<span class="detail-label">weekend share</span>
+				<span class="detail-label">weekend viewing</span>
 				<strong>{stats.weekendPercentage}%</strong>
 				<span class="detail-copy">of total viewing</span>
 			</div>
@@ -91,9 +85,6 @@
 			</div>
 		</div>
 
-		<div class="capsule-note" class:show={phase >= 5}>
-			{UNICODE.diamond} A year is what you return to.
-		</div>
 	</div>
 </div>
 
@@ -129,26 +120,14 @@
 		align-items: center;
 		gap: 1rem;
 	}
-
-	.kicker, .title, .hero-metrics, .detail-grid, .timeline, .capsule-note {
+	.title, .hero-metrics, .detail-grid, .timeline {
 		opacity: 0;
 		transform: translateY(18px);
 		transition: all 0.62s var(--ease-cinema);
 	}
-
-	.kicker.show, .title.show, .hero-metrics.show, .detail-grid.show, .timeline.show, .capsule-note.show {
+	.title.show, .hero-metrics.show, .detail-grid.show, .timeline.show {
 		opacity: 1;
 		transform: translateY(0);
-	}
-
-	.kicker {
-		display: flex;
-		gap: 0.7rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.68rem;
-		letter-spacing: 0.22em;
-		text-transform: uppercase;
-		color: var(--accent-primary);
 	}
 
 	.title {
@@ -275,14 +254,6 @@
 		color: rgba(255,255,255,0.44);
 	}
 
-	.capsule-note {
-		max-width: 340px;
-		font-size: 0.76rem;
-		line-height: 1.45;
-		text-align: center;
-		color: rgba(255,255,255,0.52);
-	}
-
 	@media (max-width: 470px) {
 		.content { gap: 0.72rem; }
 		.hero-metrics { grid-template-columns: 1fr 1fr; gap: 0.55rem; }
@@ -296,6 +267,5 @@
 		.timeline { grid-template-columns: 1fr; text-align: center; gap: 0.75rem; }
 		.timeline-node, .timeline-node.last { text-align: center; }
 		.timeline-line { width: 120px; justify-self: center; }
-		.capsule-note { font-size: 0.68rem; }
 	}
 </style>

@@ -14,7 +14,7 @@
 	onMount(() => {
 		setTimeout(() => {
 			visible = true;
-			[0, 450, 1100, 1800, 2500].forEach((delay, index) => {
+			[0, 250, 650, 1100, 1550].forEach((delay, index) => {
 				setTimeout(() => (phase = index + 1), delay);
 			});
 		}, 100);
@@ -69,11 +69,6 @@
 	</div>
 
 	<div class="content">
-		<div class="kicker" class:show={phase >= 1}>
-			<span>{UNICODE.sparkle}</span>
-			<span>What pulled you in</span>
-			<span>{UNICODE.sparkle}</span>
-		</div>
 
 		<div class="universe-stage" class:show={phase >= 2}>
 			<div class="orbit-layer" aria-hidden="true">
@@ -101,9 +96,8 @@
 						{/if}
 					</div>
 					<div class="champion-copy">
-						<span class="eyebrow">top series</span>
 						<strong>{show.name}</strong>
-						<span>{Math.round(show.minutes / 60)} hours</span>
+						<span>series · {Math.round(show.minutes / 60)} hours</span>
 					</div>
 				</div>
 			{/if}
@@ -118,9 +112,8 @@
 						{/if}
 					</div>
 					<div class="champion-copy right">
-						<span class="eyebrow">top film</span>
 						<strong>{movie.name}</strong>
-						<span>{Math.round(movie.minutes / 60)} hours</span>
+						<span>film · {Math.round(movie.minutes / 60)} hours</span>
 					</div>
 				</div>
 			{/if}
@@ -131,7 +124,7 @@
 				<span class="obsession-value font-display">
 					{#if phase >= 3}<AnimatedNumber value={stats.obsessionIndex} duration={1600} />{:else}0{/if}%
 				</span>
-				<span class="obsession-label">share of year</span>
+				<span class="obsession-label">of total viewing</span>
 			</div>
 			<p>
 				{stats.obsessionIndex}% of your viewing belonged to {dominantTitle}.
@@ -211,23 +204,6 @@
 		align-items: center;
 		gap: 1.25rem;
 	}
-
-	.kicker {
-		display: flex;
-		align-items: center;
-		gap: 0.8rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.72rem;
-		letter-spacing: 0.24em;
-		text-transform: uppercase;
-		color: rgba(255,255,255,0.55);
-		opacity: 0;
-		transform: translateY(-14px);
-		transition: all 0.65s var(--ease-cinema);
-	}
-
-	.kicker.show { opacity: 1; transform: translateY(0); }
-	.kicker span:first-child, .kicker span:last-child { color: var(--accent-primary); }
 
 	.universe-stage {
 		position: relative;
@@ -328,7 +304,6 @@
 	}
 
 	.champion-copy.right { text-align: center; }
-	.champion-copy .eyebrow { font-size: 0.57rem; text-transform: uppercase; letter-spacing: 0.16em; color: var(--accent-primary); }
 	.champion-copy strong { font-size: 0.88rem; line-height: 1.16; color: white; }
 	.champion-copy span:last-child { font-size: 0.7rem; color: rgba(255,255,255,0.52); }
 

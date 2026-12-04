@@ -73,6 +73,7 @@
 
 		// Prioritize vertical swipes
 		if (Math.abs(diffY) > Math.abs(diffX) && Math.abs(diffY) > minSwipe) {
+			lastTouchNavigation = Date.now();
 			if (diffY > 0) {
 				nextCard();
 			} else {
@@ -148,7 +149,7 @@
 					class="nav-btn prev"
 					on:click|stopPropagation={prevCard}
 				>
-					<span>{UNICODE.triangleUp}</span>
+					<span class="triangle triangle-up" aria-hidden="true"></span>
 				</button>
 			{/if}
 			{#if currentCard < totalCards - 1}
@@ -156,7 +157,7 @@
 					class="nav-btn next"
 					on:click|stopPropagation={nextCard}
 				>
-					<span>{UNICODE.triangleDown}</span>
+					<span class="triangle triangle-down" aria-hidden="true"></span>
 				</button>
 			{/if}
 		</div>
@@ -268,6 +269,16 @@
 		pointer-events: auto;
 		transition: all 0.2s ease;
 	}
+
+	.triangle {
+		width: 0;
+		height: 0;
+		border-left: 7px solid transparent;
+		border-right: 7px solid transparent;
+	}
+
+	.triangle-up { border-bottom: 10px solid currentColor; }
+	.triangle-down { border-top: 10px solid currentColor; }
 
 	.nav-btn:hover {
 		background: rgba(0, 229, 255, 0.2);

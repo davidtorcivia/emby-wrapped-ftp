@@ -2,7 +2,7 @@
 	import { onMount } from "svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import ShareButton from "../ui/ShareButton.svelte";
-	import { UNICODE, getViewingPersonality } from "$lib/utils/format";
+	import { UNICODE } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
@@ -13,18 +13,17 @@
 	onMount(() => {
 		setTimeout(() => {
 			visible = true;
-			[100, 650, 1300, 2000].forEach((delay, index) => {
+			[80, 400, 800, 1200].forEach((delay, index) => {
 				setTimeout(() => (phase = index + 1), delay);
 			});
 		}, 100);
 	});
 
 	$: collageItems = [...stats.topShows.slice(0, 3), ...stats.topMovies.slice(0, 3)];
-	$: personality = getViewingPersonality(stats);
 	$: signature = stats.awards[0]
 		? `${stats.awards[0].category}: ${stats.awards[0].title}`
 		: stats.primaryGenre
-			? `${stats.primaryGenre} defined the atmosphere`
+			? `Most-watched genre: ${stats.primaryGenre}`
 			: "The record is complete";
 
 	const sparks = Array(28).fill(null).map((_, i) => ({
@@ -64,24 +63,11 @@
 	</div>
 
 	<div class="content">
-		<div class="kicker" class:show={phase >= 1}>
-			<span>{UNICODE.asterism}</span>
-			<span>final frame</span>
-			<span>{UNICODE.asterism}</span>
-		</div>
 
 		<h1 class="title font-display" class:show={phase >= 1}>
-			<span>That's a wrap</span>
-			<span>on {stats.year}</span>
+			<span>{stats.year}</span>
+			<span>Wrapped</span>
 		</h1>
-
-		<div class="personality-seal" class:show={phase >= 2}>
-			<span class="seal-icon">{personality.unicode}</span>
-			<div>
-				<span>signed as</span>
-				<strong>{personality.label}</strong>
-			</div>
-		</div>
 
 		<div class="final-stats" class:show={phase >= 3}>
 			<div>
@@ -111,7 +97,7 @@
 		</div>
 
 		<p class="signature" class:show={phase >= 4}>{signature}</p>
-		<p class="thanks" class:show={phase >= 4}>End of record</p>
+		<p class="thanks" class:show={phase >= 4}>Generated from your playback history.</p>
 	</div>
 </div>
 
@@ -202,28 +188,15 @@
 		text-align: center;
 		gap: 1.15rem;
 	}
-
-	.kicker, .title, .personality-seal, .final-stats, .signature, .thanks {
+	.title, .final-stats, .signature, .thanks {
 		opacity: 0;
 		transform: translateY(20px);
 		transition: all 0.7s var(--ease-cinema);
 	}
-
-	.kicker.show, .title.show, .personality-seal.show, .final-stats.show, .signature.show, .thanks.show {
+	.title.show, .final-stats.show, .signature.show, .thanks.show {
 		opacity: 1;
 		transform: translateY(0);
 	}
-
-	.kicker {
-		display: flex;
-		gap: 0.8rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.68rem;
-		letter-spacing: 0.25em;
-		text-transform: uppercase;
-		color: rgba(255,255,255,0.52);
-	}
-	.kicker span:first-child, .kicker span:last-child { color: var(--accent-primary); }
 
 	.title {
 		margin: 0;
@@ -241,22 +214,6 @@
 		background-clip: text;
 		filter: drop-shadow(0 0 28px rgba(0,229,255,0.18));
 	}
-
-	.personality-seal {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.72rem 1rem;
-		border-radius: 999px;
-		background: rgba(255,255,255,0.065);
-		border: 1px solid rgba(255,255,255,0.1);
-		backdrop-filter: blur(16px);
-		box-shadow: inset 0 1px 0 rgba(255,255,255,0.09), 0 14px 36px rgba(0,0,0,0.24);
-	}
-	.seal-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, rgba(0,229,255,0.22), rgba(168,85,247,0.22)); color: white; font-size: 1.25rem; }
-	.personality-seal div { text-align: left; }
-	.personality-seal span:not(.seal-icon) { display: block; font-family: "JetBrains Mono", monospace; font-size: 0.52rem; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255,255,255,0.43); }
-	.personality-seal strong { display: block; margin-top: 0.1rem; font-size: 0.86rem; color: white; }
 
 	.final-stats {
 		width: 100%;
@@ -292,7 +249,5 @@
 	@media (max-width: 520px) {
 		.content { gap: 0.85rem; }
 		.final-stats { grid-template-columns: repeat(2, 1fr); gap: 0.2rem; }
-		.personality-seal { max-width: 92vw; }
-		.personality-seal strong { font-size: 0.78rem; }
 	}
 </style>

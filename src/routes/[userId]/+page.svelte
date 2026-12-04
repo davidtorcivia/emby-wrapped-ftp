@@ -6,7 +6,6 @@
 	import AwardsCard from "$lib/components/cards/AwardsCard.svelte";
 	import GenreCard from "$lib/components/cards/GenreCard.svelte";
 	import TopShelfCard from "$lib/components/cards/TopShelfCard.svelte";
-	import PersonalityCard from "$lib/components/cards/PersonalityCard.svelte";
 	import RhythmCard from "$lib/components/cards/RhythmCard.svelte";
 	import BingeCard from "$lib/components/cards/BingeCard.svelte";
 	import TimeCapsuleCard from "$lib/components/cards/TimeCapsuleCard.svelte";
@@ -30,7 +29,7 @@
 			{
 				type: "intro",
 				component: IntroCard,
-				props: { stats, serverName, userImageUrl },
+				props: { stats, userImageUrl },
 			},
 			{
 				type: "total_time",
@@ -71,11 +70,6 @@
 			});
 		}
 
-		cards.push({
-			type: "personality",
-			component: PersonalityCard,
-			props: { stats },
-		});
 
 		if (stats.totalMinutes > 0) {
 			cards.push({

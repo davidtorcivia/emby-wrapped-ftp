@@ -19,12 +19,12 @@
 
 	function startNarrative() {
 		const timeline = [
-			{ phase: 1, delay: 0 }, // "Binge Mode: ON" + "One sitting. No exits."
-			{ phase: 2, delay: 800 }, // Show name appears
-			{ phase: 3, delay: 1600 }, // Episode count with dramatic reveal
-			{ phase: 4, delay: 2400 }, // Duration
-			{ phase: 5, delay: 3200 }, // Date/time
-			{ phase: 6, delay: 4000 }, // Total binges this year
+			{ phase: 1, delay: 0 }, // "Binge Mode: ON" + "Longest binge session"
+			{ phase: 2, delay: 400 }, // Show name appears
+			{ phase: 3, delay: 800 }, // Episode count with dramatic reveal
+			{ phase: 4, delay: 1200 }, // Duration
+			{ phase: 5, delay: 1600 }, // Date/time
+			{ phase: 6, delay: 2000 }, // Total binges this year
 		];
 
 		timeline.forEach(({ phase: p, delay }) => {
@@ -65,7 +65,6 @@
 				<span class="badge-icon">{UNICODE.sparkle}</span>
 				<span class="badge-text">LONGEST SESSION</span>
 			</div>
-			<p class="subtitle">One sitting. No exits.</p>
 		</div>
 
 		<!-- Phase 2: Show name with dramatic entrance -->
@@ -78,7 +77,7 @@
 		<div class="episode-reveal" class:show={phase >= 3}>
 			<div class="episode-number font-mono">{binge.episodeCount}</div>
 			<div class="episode-label">episodes</div>
-			<div class="episode-context">in one sitting</div>
+			<div class="episode-context">in one day</div>
 		</div>
 
 		<!-- Phase 4: Duration -->
@@ -86,7 +85,7 @@
 			<div class="stat-pill">
 				<span class="stat-icon">{UNICODE.circle}</span>
 				<span class="stat-value">{duration.formatted}</span>
-				<span class="stat-label">total runtime</span>
+				<span class="stat-label">total watch time</span>
 			</div>
 		</div>
 
@@ -184,12 +183,6 @@
 		font-weight: 700;
 		color: white;
 		letter-spacing: 0.1em;
-	}
-
-	.subtitle {
-		color: rgba(255, 255, 255, 0.5);
-		font-size: 0.875rem;
-		margin: 0.75rem 0 0 0;
 	}
 
 	/* Show Reveal */

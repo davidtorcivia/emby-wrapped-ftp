@@ -6,7 +6,6 @@
 	import ShareButton from "../ui/ShareButton.svelte";
 
 	export let stats: UserStats;
-	export let serverName: string;
 	export let userImageUrl: string | null;
 
 	let visible = false;
@@ -15,7 +14,7 @@
 	onMount(() => {
 		setTimeout(() => {
 			visible = true;
-			[100, 850, 1650, 2450].forEach((delay, index) => {
+			[80, 450, 950, 1450].forEach((delay, index) => {
 				setTimeout(() => (phase = index + 1), delay);
 			});
 		}, 100);
@@ -32,11 +31,6 @@
 	<div class="horizon"></div>
 
 	<div class="intro-content">
-		<div class="kicker" class:show={phase >= 1}>
-			<span>{UNICODE.diamond}</span>
-			<span>{serverName}</span>
-			<span>{UNICODE.diamond}</span>
-		</div>
 
 		<div class="year-lockup" class:show={phase >= 1}>
 			<div class="year-shadow" aria-hidden="true">{stats.year}</div>
@@ -61,13 +55,12 @@
 				</div>
 			</div>
 			<div class="name-block">
-				<span class="prepared">for</span>
 				<h2 class="username font-display">{stats.username}</h2>
 			</div>
 		</div>
 
 		<div class="ready" class:show={phase >= 4}>
-			<span>{Math.round(stats.totalMinutes / 60).toLocaleString()} hours. Every one accounted for.</span>
+			<span>{Math.round(stats.totalMinutes / 60).toLocaleString()} hours watched</span>
 			<div class="scroll-cue">{UNICODE.triangleDown}</div>
 		</div>
 	</div>
@@ -144,26 +137,6 @@
 		width: min(100%, 560px);
 		text-align: center;
 	}
-
-	.kicker {
-		display: flex;
-		align-items: center;
-		gap: 0.9rem;
-		margin-bottom: 1rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.68rem;
-		letter-spacing: 0.28em;
-		text-transform: uppercase;
-		color: rgba(255,255,255,0.52);
-		opacity: 0;
-		transform: translateY(-14px);
-		transition: all 0.7s var(--ease-cinema);
-	}
-
-	.kicker span:first-child,
-	.kicker span:last-child { color: var(--accent-primary); }
-
-	.kicker.show { opacity: 1; transform: translateY(0); }
 
 	.year-lockup {
 		position: relative;
@@ -304,7 +277,6 @@
 	}
 
 	.name-block { text-align: left; }
-	.prepared { display: block; font-family: "JetBrains Mono", monospace; font-size: 0.58rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255,255,255,0.42); }
 	.username { margin: 0.12rem 0 0; font-size: clamp(1.2rem, 5vw, 1.85rem); line-height: 1; color: white; }
 
 	.ready {

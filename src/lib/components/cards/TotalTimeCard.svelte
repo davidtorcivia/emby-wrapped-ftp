@@ -28,10 +28,10 @@
 	function startNarrative() {
 		const timeline = [
 			{ phase: 1, delay: 0 }, // "You watched"
-			{ phase: 2, delay: 400 }, // Big number
-			{ phase: 3, delay: 1500 }, // Hours/minutes breakdown
-			{ phase: 4, delay: 2200 }, // Comparison
-			{ phase: 5, delay: 2900 }, // Movies/episodes/shows
+			{ phase: 2, delay: 250 }, // Big number
+			{ phase: 3, delay: 750 }, // Hours/minutes breakdown
+			{ phase: 4, delay: 1200 }, // Comparison
+			{ phase: 5, delay: 1650 }, // Movies/episodes/shows
 		];
 
 		timeline.forEach(({ phase: p, delay }) => {
@@ -77,7 +77,7 @@
 			{/if}
 		</div>
 
-		<p class="subtitle" class:show={phase >= 2}>of content</p>
+		<p class="subtitle" class:show={phase >= 2}>total viewing</p>
 
 		<!-- Phase 3: Breakdown -->
 		<div class="breakdown" class:show={phase >= 3}>

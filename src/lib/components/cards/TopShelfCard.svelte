@@ -13,7 +13,7 @@
 	onMount(() => {
 		setTimeout(() => {
 			visible = true;
-			[0, 400, 800, 1200, 1600, 2000].forEach((delay, index) => {
+			[0, 250, 500, 750, 1000, 1250].forEach((delay, index) => {
 				setTimeout(() => (phase = index + 1), delay);
 			});
 		}, 100);
@@ -43,14 +43,9 @@
 	</div>
 
 	<div class="content">
-		<div class="kicker" class:show={phase >= 1}>
-			<span>{UNICODE.diamond}</span>
-			<span>the shortlist</span>
-			<span>{UNICODE.diamond}</span>
-		</div>
 
-		<h2 class="title font-display" class:show={phase >= 1}>Your top shelf</h2>
-		<p class="subtitle" class:show={phase >= 1}>Ranked by minutes, not memory.</p>
+		<h2 class="title font-display" class:show={phase >= 1}>Most-watched titles</h2>
+		<p class="subtitle" class:show={phase >= 1}>Ranked by minutes watched.</p>
 
 		<div class="shelf-grid">
 			<section class="shelf-column shows" class:show={phase >= 2}>
@@ -114,7 +109,7 @@
 
 		<div class="shelf-footer" class:show={phase >= 5}>
 			<span>{stats.rewatchedItems} rewatched</span>
-			<span>{stats.totalGenresExplored} genres series</span>
+			<span>{stats.totalGenresExplored} genres</span>
 		</div>
 	</div>
 </div>
@@ -139,24 +134,12 @@
 		align-items: center;
 		gap: 0.8rem;
 	}
-
-	.kicker, .title, .subtitle, .shelf-footer {
+	.title, .subtitle, .shelf-footer {
 		opacity: 0;
 		transform: translateY(14px);
 		transition: all 0.55s var(--ease-cinema);
 	}
-
-	.kicker.show, .title.show, .subtitle.show, .shelf-footer.show { opacity: 1; transform: translateY(0); }
-
-	.kicker {
-		display: flex;
-		gap: 0.7rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.68rem;
-		letter-spacing: 0.22em;
-		text-transform: uppercase;
-		color: var(--accent-primary);
-	}
+	.title.show, .subtitle.show, .shelf-footer.show { opacity: 1; transform: translateY(0); }
 
 	.title { margin: 0; font-size: clamp(1.7rem, 7vw, 3.2rem); line-height: 0.96; text-align: center; }
 	.subtitle { margin: -0.2rem 0 0.35rem; font-size: 0.82rem; color: rgba(255,255,255,0.52); }

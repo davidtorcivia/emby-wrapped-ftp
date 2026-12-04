@@ -118,9 +118,13 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
         const embyUrl = env.EMBY_URL || env.EMBY_SERVER_URL;
         if (embyUrl) {
             const target = new URL(fetchUrl);
-            const embyHost = new URL(embyUrl).hostname.toLowerCase();
-            if (target.hostname.toLowerCase() === embyHost) {
-                if (!/^\/(Items|Users)\/[^/]+\/Images\//.test(target.pathname)) {
+            const emby = new URL(embyUrl);
+            const prefix = emby.pathname.replace(/\/$/, '');
+            if (target.hostname.toLowerCase() === emby.hostname.toLowerCase()) {
+                const pathWithoutPrefix = prefix && target.pathname.startsWith(prefix)
+                    ? target.pathname.slice(prefix.length)
+                    : target.pathname;
+                if (!/^\/(Items|Users)\/[^/]+\/Images\//.test(pathWithoutPrefix)) {
                     return new Response('Forbidden: not an image endpoint', { status: 403 });
                 }
                 if (!target.searchParams.get('api_key') && env.EMBY_API_KEY) {
