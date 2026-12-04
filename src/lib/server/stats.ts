@@ -143,6 +143,31 @@ function parseDateTime(date: string, time: string): Date {
     return new Date(`${date}T${time}`);
 }
 
+/**
+ * A stuck/paused session is logged as back-to-back (or overlapping) rows for the same item.
+ * Fold those into one play so it counts once; the runtime cap later trims its length.
+ */
+export function mergeContiguousPlays(activity: PlaybackActivity[]): PlaybackActivity[] {
+    const GAP_MS = 5 * 60 * 1000;
+    const start = (a: PlaybackActivity) => parseDateTime(a.date, a.time).getTime();
+    const sorted = activity.map(a => ({ ...a })).sort((a, b) => start(a) - start(b));
+    const open = new Map<number, { row: PlaybackActivity; end: number }>();
+    const merged: PlaybackActivity[] = [];
+    for (const row of sorted) {
+        const s = start(row);
+        const e = s + parseInt(row.duration || '0', 10) * 1000;
+        const prev = open.get(row.item_id);
+        if (prev && s <= prev.end + GAP_MS) {
+            prev.row.duration = String(parseInt(prev.row.duration || '0', 10) + parseInt(row.duration || '0', 10));
+            prev.end = Math.max(prev.end, e);
+            continue;
+        }
+        open.set(row.item_id, { row, end: e });
+        merged.push(row);
+    }
+    return merged;
+}
+
 function getItemYear(item?: EmbyItem): number | null {
     if (item?.ProductionYear) return item.ProductionYear;
     if (item?.PremiereDate) {
@@ -173,20 +198,17 @@ function imageForActivity(activity: PlaybackActivity, item?: EmbyItem): string {
 export async function aggregateUserStats(userId: string, username: string, year: number = WRAPPED_YEAR): Promise<UserStats> {
     const allActivity = await emby.getUserPlaybackActivity(userId, 400);
 
-    const videoActivity = allActivity.filter(a => {
+    const videoActivity = mergeContiguousPlays(allActivity.filter(a => {
         if (!a.date.startsWith(String(year))) return false;
         const itemType = a.item_type.toLowerCase();
         return itemType !== 'audio' && itemType !== 'musicvideo';
-    });
+    }));
 
     const audioActivity = allActivity.filter(a => {
         if (!a.date.startsWith(String(year))) return false;
         return a.item_type.toLowerCase() === 'audio';
     });
 
-    const totalMinutesExact = videoActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60;
-    const totalMinutes = Math.round(totalMinutesExact);
-    const totalDays = Math.round(totalMinutes / 1440 * 100) / 100;
     const totalPlays = videoActivity.length;
 
     const movies = videoActivity.filter(a => a.item_type.toLowerCase() === 'movie');
@@ -218,6 +240,18 @@ export async function aggregateUserStats(userId: string, username: string, year:
     } catch (e) {
         console.warn('Failed to fetch item details:', e);
     }
+
+    // Playback Reporting logs stuck/paused sessions as ~24h per day; a single play can't outlast the item.
+    for (const activity of videoActivity) {
+        const ticks = itemDetails.get(String(activity.item_id))?.RunTimeTicks;
+        if (!ticks) continue;
+        const runtimeSeconds = Math.ceil(ticks / 10_000_000);
+        if (parseInt(activity.duration || '0', 10) > runtimeSeconds) activity.duration = String(runtimeSeconds);
+    }
+
+    const totalMinutesExact = videoActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60;
+    const totalMinutes = Math.round(totalMinutesExact);
+    const totalDays = Math.round(totalMinutes / 1440 * 100) / 100;
 
     for (const activity of videoActivity) {
         const itemId = String(activity.item_id);
