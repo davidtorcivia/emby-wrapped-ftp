@@ -125,6 +125,7 @@
 				class:active={i === currentCard}
 				class:prev={i < currentCard}
 				class:next={i > currentCard}
+				inert={i !== currentCard}
 			>
 				<slot
 					currentIndex={currentCard}
@@ -191,12 +192,10 @@
 		opacity: 0;
 		/* Default state (hidden) */
 		transform: scale(0.9) translateY(28px) rotateX(5deg);
-		filter: blur(10px);
 		pointer-events: none;
 		transition:
-			opacity 0.8s cubic-bezier(0.19, 1, 0.22, 1),
-			transform 0.8s cubic-bezier(0.19, 1, 0.22, 1),
-			filter 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+			opacity 0.55s cubic-bezier(0.19, 1, 0.22, 1),
+			transform 0.55s cubic-bezier(0.19, 1, 0.22, 1),;
 		z-index: 1;
 		will-change: transform, opacity, filter;
 	}
@@ -208,7 +207,6 @@
 	.card-wrapper.active {
 		opacity: 1;
 		transform: scale(1) translateY(0);
-		filter: blur(0);
 		pointer-events: auto;
 		z-index: 10;
 	}
@@ -216,7 +214,6 @@
 	.card-wrapper.prev {
 		opacity: 0;
 		transform: scale(1.08) translateY(-58px) rotateX(-8deg);
-		filter: blur(20px);
 		z-index: 5;
 	}
 
@@ -224,7 +221,6 @@
 		/* Adjusted for coming from below */
 		opacity: 0;
 		transform: scale(0.94) translateY(58px) rotateX(8deg);
-		filter: blur(10px);
 		z-index: 5;
 	}
 

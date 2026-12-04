@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { UNICODE } from "$lib/utils/format";
 	import type { GenreStat } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
@@ -60,7 +59,6 @@
 	<div class="card-content">
 		<!-- Title -->
 		<div class="title-section" class:show={phase >= 1}>
-			<span class="unicode">{UNICODE.sparkle}</span>
 			<h2 class="section-title font-display">Genres</h2>
 		</div>
 
@@ -170,12 +168,6 @@
 	.title-section.show {
 		opacity: 1;
 		transform: translateY(0);
-	}
-
-	.unicode {
-		font-family: "JetBrains Mono", monospace;
-		font-size: 1.25rem;
-		color: #00e5ff;
 	}
 
 	.section-title {

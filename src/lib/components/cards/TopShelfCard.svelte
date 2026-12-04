@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import ShareButton from "../ui/ShareButton.svelte";
-	import { UNICODE } from "$lib/utils/format";
 	import type { TopItem, UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
@@ -45,7 +44,6 @@
 	<div class="content">
 
 		<h2 class="title font-display" class:show={phase >= 1}>Most-watched titles</h2>
-		<p class="subtitle" class:show={phase >= 1}>Ranked by minutes watched.</p>
 
 		<div class="shelf-grid">
 			<section class="shelf-column shows" class:show={phase >= 2}>
@@ -71,7 +69,6 @@
 								<strong>{item.name}</strong>
 								<span>{item.episodes || item.count} episodes · {Math.round(item.minutes / 60)}h</span>
 							</div>
-							<div class="time-orb">{Math.round(item.minutes / 60)}h</div>
 						</article>
 					{/each}
 				</div>
@@ -100,17 +97,12 @@
 								<strong>{item.name}</strong>
 								<span>{item.count} play{item.count === 1 ? "" : "s"} · {Math.round(item.minutes / 60)}h</span>
 							</div>
-							<div class="time-orb">{Math.round(item.minutes / 60)}h</div>
 						</article>
 					{/each}
 				</div>
 			</section>
 		</div>
 
-		<div class="shelf-footer" class:show={phase >= 5}>
-			<span>{stats.rewatchedItems} rewatched</span>
-			<span>{stats.totalGenresExplored} genres</span>
-		</div>
 	</div>
 </div>
 
@@ -134,15 +126,14 @@
 		align-items: center;
 		gap: 0.8rem;
 	}
-	.title, .subtitle, .shelf-footer {
+	.title {
 		opacity: 0;
 		transform: translateY(14px);
 		transition: all 0.55s var(--ease-cinema);
 	}
-	.title.show, .subtitle.show, .shelf-footer.show { opacity: 1; transform: translateY(0); }
+	.title.show { opacity: 1; transform: translateY(0); }
 
 	.title { margin: 0; font-size: clamp(1.7rem, 7vw, 3.2rem); line-height: 0.96; text-align: center; }
-	.subtitle { margin: -0.2rem 0 0.35rem; font-size: 0.82rem; color: rgba(255,255,255,0.52); }
 
 	.shelf-grid {
 		width: 100%;
@@ -218,17 +209,6 @@
 	.row-copy { min-width: 0; }
 	.row-copy strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.76rem; color: white; }
 	.row-copy span { display: block; margin-top: 0.12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.58rem; color: rgba(255,255,255,0.45); }
-	.time-orb { font-family: "JetBrains Mono", monospace; font-size: 0.62rem; font-weight: 700; color: white; padding: 0.28rem 0.42rem; border-radius: 999px; background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.07); }
-
-	.shelf-footer {
-		display: flex;
-		justify-content: center;
-		gap: 1.2rem;
-		flex-wrap: wrap;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.62rem;
-		color: rgba(255,255,255,0.44);
-	}
 
 	@media (max-width: 560px) {
 		.content { gap: 0.55rem; }
@@ -244,7 +224,5 @@
 		.thumb { width: 28px; border-radius: 6px; }
 		.row-copy strong { font-size: 0.58rem; }
 		.row-copy span { font-size: 0.46rem; }
-		.time-orb { display: none; }
-		.shelf-footer { font-size: 0.5rem; gap: 0.7rem; }
 	}
 </style>

@@ -1,6 +1,5 @@
 <script lang="ts">
     import html2canvas from "html2canvas";
-    import { UNICODE } from "$lib/utils/format";
     import { WRAPPED_YEAR } from "$lib/config";
 
     export let targetId: string;
@@ -29,6 +28,14 @@
                         clonedElement.classList.add("snapshot-mode");
                         clonedElement.style.opacity = "1";
                         clonedElement.style.transform = "none";
+                        clonedElement.style.width = "1080px";
+                        clonedElement.style.height = "1350px";
+                        clonedElement.style.minHeight = "1350px";
+                        const caption = clonedDoc.createElement("div");
+                        const userMatch = clonedDoc.title.match(/^(.+?)'s/);
+                        caption.textContent = userMatch ? `${userMatch[1]} · Emby Wrapped ${WRAPPED_YEAR}` : `Emby Wrapped ${WRAPPED_YEAR}`;
+                        caption.style.cssText = "position:absolute;left:0;right:0;bottom:34px;text-align:center;font-family:monospace;font-size:22px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.58);z-index:80;";
+                        clonedElement.appendChild(caption);
                     }
                 },
             });
@@ -88,7 +95,7 @@
     disabled={isGenerating}
     aria-label="Share this card"
 >
-    <span class="icon">{isGenerating ? UNICODE.dots : "↗"}</span>
+    <span class="icon">↗</span>
     <span class="label">{isGenerating ? "..." : label}</span>
 </button>
 

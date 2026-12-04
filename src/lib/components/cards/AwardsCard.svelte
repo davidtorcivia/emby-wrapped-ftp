@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import ShareButton from "../ui/ShareButton.svelte";
-	import { UNICODE } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
@@ -77,10 +76,6 @@
 			{/each}
 		</div>
 
-		<div class="citation" class:show={phase >= 5}>
-			<span>{UNICODE.diamond}</span>
-			compiled from {stats.totalPlays.toLocaleString()} plays across {stats.activeDays} active days
-		</div>
 	</div>
 </div>
 
@@ -221,20 +216,6 @@
 	.award-tile strong { display: block; font-size: 0.92rem; line-height: 1.2; color: white; }
 	.award-tile p { margin: 0.35rem 0 0; color: rgba(255,255,255,0.5); font-size: 0.7rem; line-height: 1.32; }
 
-	.citation {
-		display: flex;
-		align-items: center;
-		gap: 0.55rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.64rem;
-		color: rgba(255,255,255,0.42);
-		opacity: 0;
-		transition: opacity 0.5s ease;
-	}
-
-	.citation.show { opacity: 1; }
-	.citation span { color: var(--accent-primary); }
-
 	@media (max-width: 500px) {
 		.content { gap: 0.85rem; }
 		.featured-award {
@@ -251,6 +232,5 @@
 		}
 		.award-grid { gap: 0.55rem; }
 		.award-tile { min-height: 104px; padding: 0.72rem; }
-		.citation { text-align: center; font-size: 0.57rem; }
 	}
 </style>

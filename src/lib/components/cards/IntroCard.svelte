@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { UNICODE } from "$lib/utils/format";
-	import { WRAPPED_TAGLINE } from "$lib/config";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
@@ -42,7 +41,6 @@
 			</div>
 		</div>
 
-		<p class="tagline" class:show={phase >= 2}>{WRAPPED_TAGLINE}</p>
 
 		<div class="profile-reveal" class:show={phase >= 3}>
 			<div class="profile-orbit">
@@ -211,19 +209,6 @@
 		height: 1px;
 		background: linear-gradient(90deg, transparent, rgba(0,229,255,0.75), transparent);
 	}
-
-	.tagline {
-		max-width: 430px;
-		margin: 1.7rem 0 0;
-		font-size: clamp(0.85rem, 2.5vw, 1rem);
-		line-height: 1.55;
-		color: rgba(255,255,255,0.58);
-		opacity: 0;
-		transform: translateY(16px);
-		transition: all 0.75s var(--ease-cinema);
-	}
-
-	.tagline.show { opacity: 1; transform: translateY(0); }
 
 	.profile-reveal {
 		display: flex;

@@ -564,7 +564,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
     if (hiddenGem) {
         awards.push({
             key: 'hidden-gem',
-            category: 'Highest-rated discovery',
+            category: 'Highest-rated title',
             title: hiddenGem.name,
             value: `${hiddenGem.rating?.toFixed(1)}★`,
             subtitle: `${hiddenGem.count} play${hiddenGem.count === 1 ? '' : 's'} · ${hiddenGem.minutes} minutes`,

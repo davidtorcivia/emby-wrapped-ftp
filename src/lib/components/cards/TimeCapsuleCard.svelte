@@ -29,8 +29,6 @@
 		<ShareButton targetId="capsule-card" fileName="emby-wrapped-time-capsule.png" />
 	</div>
 
-	<div class="capsule-beam" aria-hidden="true"></div>
-
 	<div class="content">
 
 		<h2 class="title font-display" class:show={phase >= 1}>Days watched</h2>
@@ -41,7 +39,6 @@
 					{#if phase >= 2}<AnimatedNumber value={stats.activeDays} duration={1400} />{:else}0{/if}
 				</span>
 				<span class="metric-label">active days</span>
-				<p>You watched on {stats.activeDays} different days.</p>
 			</div>
 			<div class="hero-metric">
 				<span class="metric-value font-display">
@@ -98,18 +95,6 @@
 	.capsule-card.visible { opacity: 1; }
 	.share-container { position: absolute; top: 1.5rem; right: 1.5rem; z-index: 50; }
 	:global(.snapshot-mode) .share-container { display: none !important; }
-
-	.capsule-beam {
-		position: absolute;
-		left: 50%;
-		top: -20%;
-		width: 1px;
-		height: 140%;
-		background: linear-gradient(180deg, transparent, rgba(0,229,255,0.45), rgba(255,77,141,0.35), transparent);
-		box-shadow: 0 0 32px rgba(0,229,255,0.32);
-		opacity: 0.65;
-		pointer-events: none;
-	}
 
 	.content {
 		position: relative;
@@ -266,6 +251,6 @@
 		.detail-copy { font-size: 0.53rem; }
 		.timeline { grid-template-columns: 1fr; text-align: center; gap: 0.75rem; }
 		.timeline-node, .timeline-node.last { text-align: center; }
-		.timeline-line { width: 120px; justify-self: center; }
+		.timeline-line { width: 120px; justify-self: center; margin-bottom: 1rem; }
 	}
 </style>

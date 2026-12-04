@@ -60,16 +60,11 @@
 
 	<div class="card-content">
 		<!-- Phase 1: Setup -->
-		<div class="header" class:show={phase >= 1}>
-			<div class="badge">
-				<span class="badge-icon">{UNICODE.sparkle}</span>
-				<span class="badge-text">LONGEST SESSION</span>
-			</div>
-		</div>
+		<h2 class="binge-title font-display" class:show={phase >= 1}>Longest session</h2>
 
 		<!-- Phase 2: Show name with dramatic entrance -->
 		<div class="show-reveal" class:show={phase >= 2}>
-			<h2 class="show-name font-display">{binge.showName}</h2>
+			<h3 class="show-name font-display">{binge.showName}</h3>
 			<div class="show-underline"></div>
 		</div>
 
@@ -77,15 +72,12 @@
 		<div class="episode-reveal" class:show={phase >= 3}>
 			<div class="episode-number font-mono">{binge.episodeCount}</div>
 			<div class="episode-label">episodes</div>
-			<div class="episode-context">in one day</div>
 		</div>
 
 		<!-- Phase 4: Duration -->
 		<div class="duration-section" class:show={phase >= 4}>
 			<div class="stat-pill">
-				<span class="stat-icon">{UNICODE.circle}</span>
 				<span class="stat-value">{duration.formatted}</span>
-				<span class="stat-label">total watch time</span>
 			</div>
 		</div>
 
@@ -150,41 +142,6 @@
 		max-width: 400px;
 	}
 
-	/* Header */
-	.header {
-		text-align: center;
-		opacity: 0;
-		transform: translateY(-20px);
-		transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-
-	.header.show {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-	.badge {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		background: linear-gradient(135deg, #ff4d8d 0%, #ffd166 100%);
-		padding: 0.5rem 1rem;
-		border-radius: 20px;
-		box-shadow: 0 4px 20px rgba(255, 77, 141, 0.4);
-	}
-
-	.badge-icon {
-		font-size: 1.25rem;
-	}
-
-	.badge-text {
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.875rem;
-		font-weight: 700;
-		color: white;
-		letter-spacing: 0.1em;
-	}
-
 	/* Show Reveal */
 	.show-reveal {
 		text-align: center;
@@ -196,6 +153,14 @@
 	.show-reveal.show {
 		opacity: 1;
 		transform: scale(1);
+	}
+
+	.binge-title {
+		margin: 0;
+		font-size: clamp(1.35rem, 4vw, 2rem);
+		line-height: 1;
+		color: rgba(255,255,255,0.72);
+		text-align: center;
 	}
 
 	.show-name {
@@ -260,13 +225,6 @@
 		text-transform: uppercase;
 	}
 
-	.episode-context {
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.5);
-		margin-top: 0.25rem;
-		font-style: italic;
-	}
-
 	/* Duration */
 	.duration-section {
 		opacity: 0;
@@ -289,19 +247,9 @@
 		border: 1px solid rgba(255, 255, 255, 0.1);
 	}
 
-	.stat-icon {
-		color: #00e5ff;
-		font-family: "JetBrains Mono", monospace;
-	}
-
 	.stat-value {
 		font-weight: 600;
 		color: white;
-	}
-
-	.stat-label {
-		color: rgba(255, 255, 255, 0.5);
-		font-size: 0.875rem;
 	}
 
 	/* DateTime */

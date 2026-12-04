@@ -2,7 +2,6 @@
 	import { onMount } from "svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import ShareButton from "../ui/ShareButton.svelte";
-	import { UNICODE } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
@@ -20,11 +19,7 @@
 	});
 
 	$: collageItems = [...stats.topShows.slice(0, 3), ...stats.topMovies.slice(0, 3)];
-	$: signature = stats.awards[0]
-		? `${stats.awards[0].category}: ${stats.awards[0].title}`
-		: stats.primaryGenre
-			? `Most-watched genre: ${stats.primaryGenre}`
-			: "The record is complete";
+
 
 	const sparks = Array(28).fill(null).map((_, i) => ({
 		left: (i * 37) % 100,
@@ -96,7 +91,6 @@
 			</div>
 		</div>
 
-		<p class="signature" class:show={phase >= 4}>{signature}</p>
 		<p class="thanks" class:show={phase >= 4}>Generated from your playback history.</p>
 	</div>
 </div>
@@ -127,7 +121,7 @@
 		aspect-ratio: 2/3;
 		object-fit: cover;
 		border-radius: 22px;
-		filter: blur(5px) brightness(0.56);
+		filter: blur(2px) brightness(0.72);
 		box-shadow: 0 30px 90px rgba(0,0,0,0.48);
 		animation: posterFloat 12s ease-in-out infinite alternate;
 	}
@@ -148,7 +142,7 @@
 		position: absolute;
 		inset: 0;
 		background:
-			radial-gradient(circle at 50% 45%, rgba(3,4,9,0.24) 0%, rgba(3,4,9,0.82) 58%, rgba(3,4,9,0.96) 100%),
+			radial-gradient(circle at 50% 45%, rgba(3,4,9,0.24) 0%, rgba(3,4,9,0.72) 58%, rgba(3,4,9,0.92) 100%),
 			linear-gradient(180deg, rgba(3,4,9,0.15), rgba(3,4,9,0.72));
 		z-index: 1;
 	}

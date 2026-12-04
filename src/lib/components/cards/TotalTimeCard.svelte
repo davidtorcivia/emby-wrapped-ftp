@@ -2,9 +2,7 @@
 	import { onMount } from "svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import {
-		UNICODE,
 		formatDuration,
-		getTimeComparison,
 	} from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
@@ -15,7 +13,6 @@
 	let phase = 0; // 0=hidden, 1=lead, 2=number, 3=breakdown, 4=comparison, 5=counts
 
 	$: duration = formatDuration(stats.totalMinutes);
-	$: comparison = getTimeComparison(stats.totalMinutes);
 
 	onMount(() => {
 		setTimeout(() => {
@@ -57,10 +54,6 @@
 
 	<div class="card-content">
 		<!-- Phase 1: Lead -->
-		<p class="lead" class:show={phase >= 1}>
-			<span class="unicode">{UNICODE.dots}</span>
-			You watched
-		</p>
 
 		<!-- Phase 2: Big Number -->
 		<div class="big-number" class:show={phase >= 2}>
@@ -77,7 +70,6 @@
 			{/if}
 		</div>
 
-		<p class="subtitle" class:show={phase >= 2}>total viewing</p>
 
 		<!-- Phase 3: Breakdown -->
 		<div class="breakdown" class:show={phase >= 3}>
@@ -90,7 +82,7 @@
 				</span>
 				<span class="stat-label">hours</span>
 			</div>
-			<div class="divider">{UNICODE.separator}</div>
+			<div class="divider" aria-hidden="true"></div>
 			<div class="stat">
 				<span class="stat-value font-mono">
 					<AnimatedNumber
@@ -100,12 +92,6 @@
 				</span>
 				<span class="stat-label">minutes</span>
 			</div>
-		</div>
-
-		<!-- Phase 4: Comparison -->
-		<div class="comparison" class:show={phase >= 4}>
-			<span class="comparison-icon">{UNICODE.asterism}</span>
-			<p>{comparison}</p>
 		</div>
 
 		<!-- Phase 5: Content counts -->
@@ -176,25 +162,12 @@
 		align-items: center;
 		gap: 0.75rem;
 	}
-
-	/* Shared animation pattern */
-	.lead,
-	.big-number,
-	.subtitle,
-	.breakdown,
-	.comparison,
-	.content-counts {
+	.big-number, .breakdown, .content-counts {
 		opacity: 0;
 		transform: translateY(20px);
 		transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 	}
-
-	.lead.show,
-	.big-number.show,
-	.subtitle.show,
-	.breakdown.show,
-	.comparison.show,
-	.content-counts.show {
+	.big-number.show, .breakdown.show, .content-counts.show {
 		opacity: 1;
 		transform: translateY(0);
 	}
@@ -206,20 +179,6 @@
 
 	.big-number.show {
 		transform: translateY(0) scale(1);
-	}
-
-	.lead {
-		font-size: 1rem;
-		color: rgba(255, 255, 255, 0.6);
-		margin: 0;
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-	}
-
-	.unicode {
-		font-family: "JetBrains Mono", monospace;
-		color: rgba(255, 255, 255, 0.3);
 	}
 
 	.big-number {
@@ -260,12 +219,6 @@
 		margin-top: 0.5rem;
 	}
 
-	.subtitle {
-		font-size: 1.25rem;
-		color: rgba(255, 255, 255, 0.7);
-		margin: 0;
-	}
-
 	.breakdown {
 		display: flex;
 		align-items: center;
@@ -289,44 +242,10 @@
 		color: white;
 	}
 
-	.stat-label {
-		font-size: 0.75rem;
-		color: rgba(255, 255, 255, 0.5);
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-	}
-
 	.divider {
 		font-family: "JetBrains Mono", monospace;
 		color: rgba(255, 255, 255, 0.2);
 		font-size: 1.5rem;
-	}
-
-	.comparison {
-		margin-top: 1.5rem;
-		display: flex;
-		align-items: flex-start;
-		gap: 0.75rem;
-		padding: 0.75rem 1.25rem;
-		background: rgba(168, 85, 247, 0.1);
-		border-radius: 8px;
-		border: 1px solid rgba(168, 85, 247, 0.2);
-		max-width: 320px;
-	}
-
-	.comparison-icon {
-		font-family: "JetBrains Mono", monospace;
-		color: rgba(255, 255, 255, 0.3);
-		flex-shrink: 0;
-	}
-
-	.comparison p {
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.7);
-		margin: 0;
-		font-style: italic;
-		text-align: left;
-		line-height: 1.4;
 	}
 
 	.content-counts {

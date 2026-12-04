@@ -62,7 +62,7 @@
 
 	<div class="content">
 
-		<h2 class="title font-display" class:show={phase >= 1}>Your viewing schedule</h2>
+		<h2 class="title font-display" class:show={phase >= 1}>When you watched</h2>
 
 		<div class="rhythm-panel" class:show={phase >= 2}>
 			<div class="clock-wrap">
@@ -94,7 +94,7 @@
 					<span class="detail">{Math.round(stats.peakDayMinutes / 60)}h</span>
 				</div>
 				<div class="ritual">
-					<span class="label">after midnight</span>
+					<span class="label">after 10 PM</span>
 					<strong>{stats.lateNightPercentage}%</strong>
 					<span class="detail">of viewing</span>
 				</div>
@@ -141,7 +141,6 @@
 		</div>
 
 		<div class="insight" class:show={phase >= 5}>
-			<span>{UNICODE.sparkle}</span>
 			{stats.isWeekendWarrior ? `${stats.weekendPercentage}% of your viewing happened on weekends.` : stats.isNightOwl ? `${stats.lateNightPercentage}% of your viewing started after 10 PM.` : "Your viewing was distributed across the day."}
 		</div>
 	</div>
@@ -271,7 +270,6 @@
 		color: rgba(255,255,255,0.68);
 		text-align: center;
 	}
-	.insight span { color: var(--accent-primary); }
 
 	@media (max-width: 470px) {
 		.content { gap: 0.65rem; }

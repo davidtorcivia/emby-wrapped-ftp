@@ -69,14 +69,8 @@
 		<main class="entry-panel">
 			<button class="back-link" on:click={() => (showUserForm = false)}>{UNICODE.triangleUp} community</button>
 
-			<div class="brand-mark">
-				<span>{UNICODE.diamond}</span>
-				<span>{WRAPPED_YEAR}</span>
-				<span>{UNICODE.diamond}</span>
-			</div>
 
 			<h1 class="entry-title font-display">Your 2026<br />Wrapped</h1>
-			<p class="entry-copy">View your watching statistics for 2026.</p>
 
 			<form on:submit|preventDefault={handleSubmit}>
 				<label for="username">Emby username</label>
@@ -92,7 +86,7 @@
 						disabled={isLoading}
 					/>
 				</div>
-				{#if error}<p class="error">{UNICODE.sparkle} {error}</p>{/if}
+				{#if error}<p class="error">{error}</p>{/if}
 				<button class="submit" type="submit" disabled={isLoading}>
 					{#if isLoading}
 						<span class="Loading">Loading</span>
@@ -115,7 +109,7 @@
 				<div class="wrapped-word">WRAPPED</div>
 				<p class="server-name">{WRAPPED_SERVER_NAME}</p>
 				<p class="landing-tagline">{WRAPPED_TAGLINE}</p>
-				<div class="tap-cue">{UNICODE.triangleDown} tap to begin</div>
+				<div class="tap-cue">{UNICODE.triangleDown} Tap to begin</div>
 			</section>
 		{/if}
 
@@ -125,7 +119,7 @@
 					<div class="Loading-state">Loading server statistics…</div>
 				{:else if serverStats}
 					<h2><AnimatedNumber value={totalDays} duration={1800} /><span>days</span></h2>
-					<p class="lead">watched together in {WRAPPED_YEAR}</p>
+					<p class="lead">watched on this server in {WRAPPED_YEAR}</p>
 					<div class="stat-row">
 						<div><strong>{totalHours.toLocaleString()}</strong><span>hours</span></div>
 						<div><strong>{serverStats.totalUsers}</strong><span>viewers</span></div>
@@ -139,7 +133,7 @@
 
 		{#if cardIndex === 2 && (isActive || cardIndex === currentIndex - 1)}
 			<section class="landing-card favorites-card">
-				<h2 class="section-title font-display">What everyone watched</h2>
+				<h2 class="section-title font-display">Most watched on this server</h2>
 				<div class="poster-fan">
 					{#each posterStrip as item, index}
 						{#if item.tmdbImageUrl || item.imageUrl}

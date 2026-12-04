@@ -2,7 +2,6 @@
 	import { onMount } from "svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import ShareButton from "../ui/ShareButton.svelte";
-	import { UNICODE } from "$lib/utils/format";
 	import type { UserStats, TopItem } from "$lib/server/stats";
 
 	export let stats: UserStats;
@@ -24,15 +23,18 @@
 	$: movie = stats.topMovies[0];
 	$: orbiting = [...stats.topShows.slice(1, 4), ...stats.topMovies.slice(1, 4)].filter(Boolean);
 	$: dominantTitle = (show?.minutes || 0) >= (movie?.minutes || 0) ? show?.name : movie?.name;
+	$: maxOrbitMinutes = Math.max(1, ...orbiting.map((item) => item.minutes));
 	$: orbitItems = orbiting.map((item, index) => {
+		const intensity = item.minutes / maxOrbitMinutes;
 		const angle = (index / Math.max(1, orbiting.length)) * 360 + 24;
-		const radius = index % 2 === 0 ? 43 : 34;
+		const radius = 45 - intensity * 11;
 		const radians = ((angle - 90) * Math.PI) / 180;
 		return {
 			item,
 			x: 50 + radius * Math.cos(radians),
 			y: 50 + radius * Math.sin(radians),
-			delay: index * 0.35
+			delay: index * 0.35,
+			size: 32 + intensity * 18
 		};
 	});
 
@@ -75,7 +77,7 @@
 				{#each orbitItems as orbit}
 					<div
 						class="orbit-item"
-						style="left:{orbit.x}%; top:{orbit.y}%; animation-delay:{orbit.delay}s"
+						style="left:{orbit.x}%; top:{orbit.y}%; width:{orbit.size}px; animation-delay:{orbit.delay}s"
 					>
 						{#if !imageErrors.has(orbit.item.id)}
 							<img src={proxied(orbit.item)} alt="" on:error={() => markError(orbit.item.id)} />
@@ -124,7 +126,6 @@
 				<span class="obsession-value font-display">
 					{#if phase >= 3}<AnimatedNumber value={stats.obsessionIndex} duration={1600} />{:else}0{/if}%
 				</span>
-				<span class="obsession-label">of total viewing</span>
 			</div>
 			<p>
 				{stats.obsessionIndex}% of your viewing belonged to {dominantTitle}.
@@ -325,7 +326,6 @@
 
 	.obsession-core { display: flex; align-items: baseline; justify-content: center; gap: 0.6rem; }
 	.obsession-value { font-size: clamp(2.5rem, 11vw, 4.6rem); line-height: 0.95; background: linear-gradient(110deg, var(--accent-primary), var(--accent-violet), var(--accent-rose)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-	.obsession-label { font-size: 0.68rem; color: rgba(255,255,255,0.48); text-transform: uppercase; letter-spacing: 0.16em; }
 	.obsession-panel p { margin: 0.45rem 0 0.75rem; color: rgba(255,255,255,0.68); font-size: 0.86rem; line-height: 1.45; }
 
 	.micro-stats { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; font-size: 0.72rem; color: rgba(255,255,255,0.48); }
