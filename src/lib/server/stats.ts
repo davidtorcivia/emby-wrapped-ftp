@@ -514,8 +514,8 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const highlyRatedCount = ratedMovieEntries.filter(entry => (entry.item?.CommunityRating || 0) >= 8).length;
 
     const hiddenGemEntry = ratedMovieEntries
-        .filter(entry => (entry.item?.CommunityRating || 0) >= 7.5 && entry.stats.count <= 2 && entry.stats.minutes >= 20)
-        .sort((a, b) => (b.item?.CommunityRating || 0) - (a.item?.CommunityRating || 0) || a.stats.minutes - b.stats.minutes)[0];
+        .filter(entry => (entry.item?.CommunityRating || 0) >= 7.5 && entry.stats.minutes >= 20)
+        .sort((a, b) => (b.item?.CommunityRating || 0) - (a.item?.CommunityRating || 0) || b.stats.minutes - a.stats.minutes)[0];
     const hiddenGem: AwardCandidate | null = hiddenGemEntry ? {
         name: hiddenGemEntry.stats.name,
         imageUrl: emby.getImageUrl(hiddenGemEntry.id, 'Primary', 400),
