@@ -38,10 +38,15 @@
 
 	$: hours = Math.round(topItem.minutes / 60);
 	$: label = type === "show" ? "series" : "film";
-	$: currentImageUrl =
+	function proxiedImage(url: string | undefined): string {
+		return url ? `/api/proxy-image?url=${encodeURIComponent(url)}` : "";
+	}
+
+	$: currentImageUrl = proxiedImage(
 		primaryImageError && topItem.tmdbImageUrl
 			? topItem.tmdbImageUrl
-			: topItem.imageUrl;
+			: topItem.imageUrl,
+	);
 	$: showFallbackGradient =
 		primaryImageError && (fallbackImageError || !topItem.tmdbImageUrl);
 	$: cardId = `top-${type}-${rank}-card`;
