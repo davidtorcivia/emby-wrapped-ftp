@@ -339,6 +339,10 @@
 	.server-fallback p { margin: 0 0 0.6rem; color: rgba(255,255,255,0.58); }
 
 	@media (max-width: 520px) {
+		.count-pair { flex-direction: column; gap: 0.7rem; width: 100%; }
+		.count-pair div { width: min(100%, 250px); padding: 0.8rem; }
+		.count-pair strong { font-size: clamp(2rem, 11vw, 3rem); }
+		.count-pair em { line-height: 0.7; }
 		.stat-row { width: 100%; gap: 0.45rem; }
 		.stat-row div { flex: 1; min-width: 0; padding: 0.65rem 0.35rem; }
 		.stat-row strong { font-size: 0.8rem; }
