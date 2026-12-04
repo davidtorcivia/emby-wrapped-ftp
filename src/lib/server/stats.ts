@@ -645,7 +645,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         isEarlyBird,
         isWeekendWarrior,
         longestBinge,
-        bingeCount: bingeSessions.length,
+        bingeCount: new Set(bingeSessions.map(binge => binge.startTime.slice(0, 10))).size,
         firstWatch,
         lastWatch,
         music: musicStats,
