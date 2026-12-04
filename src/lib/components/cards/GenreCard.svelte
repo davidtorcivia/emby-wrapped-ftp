@@ -99,7 +99,7 @@
 					</div>
 					<span class="genre-name">{genre.name}</span>
 					<span class="genre-percent font-mono"
-						>{genre.percentage}% · {Math.round(genre.minutes / 60)}h</span
+						>{genre.percentage}%</span
 					>
 				</div>
 			{/each}
