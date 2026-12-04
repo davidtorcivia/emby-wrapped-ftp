@@ -142,7 +142,7 @@
 
 		<div class="insight" class:show={phase >= 5}>
 			<span>{UNICODE.sparkle}</span>
-			{stats.isWeekendWarrior ? `${stats.weekendPercentage}% of your viewing happened on weekends.` : stats.isNightOwl ? `${stats.lateNightPercentage}% of your viewing started after midnight.` : "Your viewing was distributed across the day."}
+			{stats.isWeekendWarrior ? `${stats.weekendPercentage}% of your viewing happened on weekends.` : stats.isNightOwl ? `${stats.lateNightPercentage}% of your viewing started after 10 PM.` : "Your viewing was distributed across the day."}
 		</div>
 	</div>
 </div>
