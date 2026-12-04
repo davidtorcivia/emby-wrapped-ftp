@@ -28,6 +28,7 @@ export function createMockStats(): UserStats {
         generatedAt: new Date().toISOString(),
         totalMinutes: 12640,
         totalDays: 8.78,
+        liveTvMinutes: 0,
         totalPlays: 486,
         uniqueItems: 143,
         rewatchedItems: 21,

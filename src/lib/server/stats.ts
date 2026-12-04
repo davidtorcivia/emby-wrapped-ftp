@@ -80,6 +80,7 @@ export interface UserStats {
 
     totalMinutes: number;
     totalDays: number;
+    liveTvMinutes: number;
     totalPlays: number;
     uniqueItems: number;
     rewatchedItems: number;
@@ -193,16 +194,103 @@ function imageForActivity(activity: PlaybackActivity, item?: EmbyItem): string {
 }
 
 /**
+ * The year's video plays, cleaned: stuck sessions merged and capped at runtime, episodes given
+ * their series' genres, and live TV split out (channels have no runtime, title or genre).
+ */
+export async function loadVideoActivity(userId: string, allActivity: PlaybackActivity[], year: number) {
+    const inYear = allActivity.filter(a => {
+        if (!a.date.startsWith(String(year))) return false;
+        const itemType = a.item_type.toLowerCase();
+        return itemType !== 'audio' && itemType !== 'musicvideo';
+    });
+    const isLiveTv = (a: PlaybackActivity) => a.item_type.toLowerCase() === 'tvchannel';
+    // ponytail: live TV is uncapped (no runtime); a stuck channel would still inflate this line
+    const liveTvMinutes = Math.round(inYear.filter(isLiveTv).reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60);
+    const videoActivity = mergeContiguousPlays(inYear.filter(a => !isLiveTv(a)));
+
+    const itemDetails = new Map<string, EmbyItem>();
+    const itemIdList = [...new Set(videoActivity.map(a => String(a.item_id)))];
+    try {
+        for (let i = 0; i < itemIdList.length; i += 50) {
+            const items = await emby.getItems(userId, itemIdList.slice(i, i + 50));
+            items.forEach(item => itemDetails.set(item.Id, item));
+        }
+    } catch (e) {
+        console.warn('Failed to fetch item details:', e);
+    }
+
+    // Emby leaves Genres empty on episodes; inherit them from the series.
+    const seriesIds = [...new Set([...itemDetails.values()].filter(i => i.SeriesId && !i.Genres?.length).map(i => i.SeriesId!))];
+    try {
+        const seriesGenres = new Map<string, string[]>();
+        for (let i = 0; i < seriesIds.length; i += 50) {
+            const series = await emby.getItems(userId, seriesIds.slice(i, i + 50));
+            series.forEach(s => seriesGenres.set(s.Id, s.Genres || []));
+        }
+        for (const item of itemDetails.values()) {
+            if (item.SeriesId && !item.Genres?.length) item.Genres = seriesGenres.get(item.SeriesId);
+        }
+    } catch (e) {
+        console.warn('Failed to fetch series genres:', e);
+    }
+    for (const item of itemDetails.values()) {
+        if (item.Genres) item.Genres = normalizeGenres(item.Genres);
+    }
+
+    // Playback Reporting logs stuck/paused sessions as ~24h per day; a single play can't outlast the item.
+    for (const activity of videoActivity) {
+        const ticks = itemDetails.get(String(activity.item_id))?.RunTimeTicks;
+        if (!ticks) continue;
+        const runtimeSeconds = Math.ceil(ticks / 10_000_000);
+        if (parseInt(activity.duration || '0', 10) > runtimeSeconds) activity.duration = String(runtimeSeconds);
+    }
+
+    return { videoActivity, liveTvMinutes, itemDetails };
+}
+
+/**
+ * Movie and TV metadata use different genre vocabularies (TMDB: "Science Fiction" vs "Sci-Fi & Fantasy").
+ * Map both onto one set; combined TV genres split into their parts.
+ */
+const GENRE_MAP: Record<string, string[]> = {
+    'science fiction': ['Sci-Fi'],
+    'sci-fi & fantasy': ['Sci-Fi', 'Fantasy'],
+    'action & adventure': ['Action', 'Adventure'],
+    'war & politics': ['War', 'Politics'],
+    'animated': ['Animation'],
+    'kids': ['Family'],
+    'children': ['Family'],
+    'comedy drama': ['Comedy', 'Drama'],
+    'crime drama': ['Crime', 'Drama'],
+    'historical drama': ['History', 'Drama'],
+    'dark comedy': ['Comedy'],
+    'romantic comedy': ['Romance', 'Comedy'],
+    'musical comedy': ['Musical', 'Comedy'],
+    'sitcom': ['Comedy'],
+    'standup': ['Comedy'],
+    'docudrama': ['Documentary', 'Drama'],
+    'suspense': ['Thriller'],
+    'soap': ['Drama'],
+    'competition reality': ['Reality'],
+    'talk show': ['Talk'],
+    'game show': ['Game Show'],
+    'драма': ['Drama'],
+    // formats, not genres
+    'mini-series': [],
+    'miniseries': [],
+    'tv movie': [],
+};
+
+export function normalizeGenres(genres: string[]): string[] {
+    return [...new Set(genres.flatMap(g => GENRE_MAP[g.trim().toLowerCase()] ?? [g.trim()]))];
+}
+
+/**
  * Aggregate playback data into a rich year-in-review story.
  */
 export async function aggregateUserStats(userId: string, username: string, year: number = WRAPPED_YEAR): Promise<UserStats> {
     const allActivity = await emby.getUserPlaybackActivity(userId, 400);
-
-    const videoActivity = mergeContiguousPlays(allActivity.filter(a => {
-        if (!a.date.startsWith(String(year))) return false;
-        const itemType = a.item_type.toLowerCase();
-        return itemType !== 'audio' && itemType !== 'musicvideo';
-    }));
+    const { videoActivity, liveTvMinutes, itemDetails } = await loadVideoActivity(userId, allActivity, year);
 
     const audioActivity = allActivity.filter(a => {
         if (!a.date.startsWith(String(year))) return false;
@@ -224,30 +312,6 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const decadeMinutes = new Map<string, number>();
     const peopleMinutes = new Map<string, { name: string; type: string; minutes: number; titles: Set<string> }>();
     const itemPlayStats = new Map<string, { minutes: number; count: number; activity: PlaybackActivity }>();
-
-    const allItemIds = new Set<string>();
-    videoActivity.forEach(a => allItemIds.add(String(a.item_id)));
-
-    const itemDetails = new Map<string, EmbyItem>();
-    const itemIdList = [...allItemIds];
-
-    try {
-        for (let i = 0; i < itemIdList.length; i += 50) {
-            const batch = itemIdList.slice(i, i + 50);
-            const items = await emby.getItems(userId, batch);
-            items.forEach(item => itemDetails.set(item.Id, item));
-        }
-    } catch (e) {
-        console.warn('Failed to fetch item details:', e);
-    }
-
-    // Playback Reporting logs stuck/paused sessions as ~24h per day; a single play can't outlast the item.
-    for (const activity of videoActivity) {
-        const ticks = itemDetails.get(String(activity.item_id))?.RunTimeTicks;
-        if (!ticks) continue;
-        const runtimeSeconds = Math.ceil(ticks / 10_000_000);
-        if (parseInt(activity.duration || '0', 10) > runtimeSeconds) activity.duration = String(runtimeSeconds);
-    }
 
     const totalMinutesExact = videoActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60;
     const totalMinutes = Math.round(totalMinutesExact);
@@ -647,6 +711,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         generatedAt: new Date().toISOString(),
         totalMinutes,
         totalDays,
+        liveTvMinutes,
         totalPlays,
         uniqueItems: uniqueItemIds.size,
         rewatchedItems: [...itemPlayStats.values()].filter(stats => stats.count > 1).length,

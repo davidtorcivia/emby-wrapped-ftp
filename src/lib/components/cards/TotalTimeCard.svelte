@@ -105,6 +105,12 @@
 				<span class="count-label">shows</span>
 			</div>
 		</div>
+
+		{#if stats.liveTvMinutes >= 60}
+			<p class="live-tv font-mono" class:show={phase >= 5}>
+				+ {Math.round(stats.liveTvMinutes / 60).toLocaleString()} hours of live TV
+			</p>
+		{/if}
 	</div>
 </div>
 
@@ -146,12 +152,12 @@
 		align-items: center;
 		gap: 0.75rem;
 	}
-	.big-number, .year-share, .content-counts {
+	.big-number, .year-share, .content-counts, .live-tv {
 		opacity: 0;
 		transform: translateY(20px);
 		transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 	}
-	.big-number.show, .year-share.show, .content-counts.show {
+	.big-number.show, .year-share.show, .content-counts.show, .live-tv.show {
 		opacity: 1;
 		transform: translateY(0);
 	}
@@ -227,6 +233,14 @@
 	}
 
 	.count-label {
+		font-size: 0.75rem;
+		color: rgba(255, 255, 255, 0.5);
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+	}
+
+	.live-tv {
+		margin-top: 1.25rem;
 		font-size: 0.75rem;
 		color: rgba(255, 255, 255, 0.5);
 		text-transform: uppercase;

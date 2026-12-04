@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { emby } from '$lib/server/emby';
 import { tmdb } from '$lib/server/tmdb';
 import type { RequestHandler } from './$types';
-import type { TopItem } from '$lib/server/stats';
+import { loadVideoActivity, type TopItem } from '$lib/server/stats';
 import { WRAPPED_YEAR } from '$lib/config';
 
 export interface ServerStats {
@@ -50,7 +50,8 @@ export const GET: RequestHandler = async () => {
             const batchResults = await Promise.allSettled(
                 batch.map(async (user) => {
                     try {
-                        const activity = await emby.getUserPlaybackActivity(user.Id, 400);
+                        const raw = await emby.getUserPlaybackActivity(user.Id, 400);
+                        const { videoActivity: activity } = await loadVideoActivity(user.Id, raw, WRAPPED_YEAR);
                         return { user, activity };
                     } catch {
                         return null;
