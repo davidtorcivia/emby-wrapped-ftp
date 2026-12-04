@@ -147,6 +147,7 @@
 			{#if currentCard > 0}
 				<button
 					class="nav-btn prev"
+					aria-label="Previous card"
 					on:click|stopPropagation={prevCard}
 				>
 					<span class="triangle triangle-up" aria-hidden="true"></span>
@@ -155,6 +156,7 @@
 			{#if currentCard < totalCards - 1}
 				<button
 					class="nav-btn next"
+					aria-label="Next card"
 					on:click|stopPropagation={nextCard}
 				>
 					<span class="triangle triangle-down" aria-hidden="true"></span>
