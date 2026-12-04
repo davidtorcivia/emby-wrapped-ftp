@@ -105,8 +105,8 @@ export function createMockStats(): UserStats {
         crowdPleaser: { name: 'Dune: Part Two', imageUrl: topMovies[0].imageUrl, minutes: 510, count: 3, rating: 8.2 },
         mostRewatched: { name: 'Dune: Part Two', imageUrl: topMovies[0].imageUrl, minutes: 510, count: 3 },
         awards: [
-            { key: 'rewatch', category: 'Most rewatched', title: 'Dune: Part Two', value: '3×', subtitle: '510 minutes total', imageUrl: topMovies[0].imageUrl, accent: 'rose' },
-            { key: 'hidden-gem', category: 'Highest-rated title', title: 'Past Lives', value: '8.1★', subtitle: '2 plays · 250 minutes', imageUrl: topMovies[3].imageUrl, accent: 'gold' },
+            { key: 'rewatch', category: 'Most rewatched', title: 'Dune: Part Two', value: '3×', subtitle: '8h 30m total', imageUrl: topMovies[0].imageUrl, accent: 'rose' },
+            { key: 'hidden-gem', category: 'Highest-rated title', title: 'Past Lives', value: '8.1★', subtitle: '2 plays · 4h 10m', imageUrl: topMovies[3].imageUrl, accent: 'gold' },
             { key: 'actor', category: 'Most-watched actor', title: 'Adam Scott', value: '22h', subtitle: 'in 9 titles', accent: 'cyan' },
             { key: 'director', category: 'Most-watched director', title: 'Denis Villeneuve', value: '4', subtitle: 'across 4 titles', accent: 'violet' },
             { key: 'decade', category: 'Most-watched decade', title: '2020s', value: '55%', subtitle: 'of total viewing', accent: 'gold' }

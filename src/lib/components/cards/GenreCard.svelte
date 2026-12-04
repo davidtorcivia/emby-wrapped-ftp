@@ -79,7 +79,7 @@
 					</div>
 				</div>
 				<h3 class="hero-name font-display">{topGenre.name}</h3>
-				<p class="hero-subtitle">largest share</p>
+				<p class="hero-subtitle">of viewing</p>
 			</div>
 		{/if}
 
@@ -106,7 +106,7 @@
 		</div>
 
 		<div class="genre-count" class:show={phase >= 10}>
-			<p>{totalGenres} genres tracked</p>
+			<p>{totalGenres} genres</p>
 		</div>
 	</div>
 </div>

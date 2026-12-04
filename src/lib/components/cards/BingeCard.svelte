@@ -42,6 +42,8 @@
 		day: "numeric",
 		year: "numeric",
 	});
+	$: startDateShort = startDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+	$: endDateString = endDate.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 	$: startTimeString = startDate.toLocaleTimeString("en-US", {
 		hour: "numeric",
 		minute: "2-digit",
@@ -86,9 +88,9 @@
 			<div class="datetime-card">
 				<div class="date">{dateString}</div>
 				<div class="time-range">
-					<span class="time">{startTimeString}</span>
+					<span class="time">{startDateShort}, {startTimeString}</span>
 					<span class="time-arrow">{UNICODE.arrow}</span>
-					<span class="time">{endTimeString}</span>
+					<span class="time">{startDateShort === endDateString ? endTimeString : `${endDateString}, ${endTimeString}`}</span>
 				</div>
 			</div>
 		</div>
@@ -98,7 +100,7 @@
 			<div class="total-divider"></div>
 			<p class="total-text">
 				<span class="total-number font-mono">{totalBinges}</span>
-				<span>binge sessions this year</span>
+				<span>days with 3+ episodes of one show</span>
 			</p>
 		</div>
 	</div>

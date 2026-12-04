@@ -28,9 +28,9 @@
                         clonedElement.classList.add("snapshot-mode");
                         clonedElement.style.opacity = "1";
                         clonedElement.style.transform = "none";
-                        clonedElement.style.width = "1080px";
-                        clonedElement.style.height = "1350px";
-                        clonedElement.style.minHeight = "1350px";
+                        clonedElement.style.width = "720px";
+                        clonedElement.style.height = "1280px";
+                        clonedElement.style.minHeight = "1280px";
                         const caption = clonedDoc.createElement("div");
                         const userMatch = clonedDoc.title.match(/^(.+?)'s/);
                         caption.textContent = userMatch ? `${userMatch[1]} · Emby Wrapped ${WRAPPED_YEAR}` : `Emby Wrapped ${WRAPPED_YEAR}`;
@@ -54,7 +54,7 @@
                     await navigator.share({
                         files: [file],
                         title: `My Emby Wrapped ${WRAPPED_YEAR}`,
-                        text: "My year in viewing.",
+                        text: "Emby Wrapped {WRAPPED_YEAR}",
                     });
                 } else {
                     downloadImage(image);

@@ -81,7 +81,7 @@
 				<strong class="font-mono">
 					{#if phase >= 3}<AnimatedNumber value={stats.activeDays} duration={1400} />{:else}0{/if}
 				</strong>
-				<span>days</span>
+				<span>active days</span>
 			</div>
 			<div>
 				<strong class="font-mono">

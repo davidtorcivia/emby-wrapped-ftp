@@ -186,6 +186,9 @@
 	header h3 { margin: 0; font-size: 0.92rem; color: white; }
 	header p { margin: 0.12rem 0 0; font-family: "JetBrains Mono", monospace; font-size: 0.56rem; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.1em; }
 
+	:global(.snapshot-mode) .shelf-grid { grid-template-columns: 1fr; gap: 0.7rem; }
+	:global(.snapshot-mode) .shelf-row:nth-of-type(n+4) { display: none; }
+
 	.rows { display: flex; flex-direction: column; gap: 0.42rem; }
 
 	.shelf-row {

@@ -556,7 +556,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             category: 'Most rewatched',
             title: mostRewatched.name,
             value: `${mostRewatched.count}×`,
-            subtitle: `${mostRewatched.minutes} minutes total`,
+            subtitle: `${Math.floor(mostRewatched.minutes / 60)}h ${mostRewatched.minutes % 60}m total`,
             imageUrl: mostRewatched.imageUrl,
             accent: 'rose'
         });
@@ -567,7 +567,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             category: 'Highest-rated title',
             title: hiddenGem.name,
             value: `${hiddenGem.rating?.toFixed(1)}★`,
-            subtitle: `${hiddenGem.count} play${hiddenGem.count === 1 ? '' : 's'} · ${hiddenGem.minutes} minutes`,
+            subtitle: `${hiddenGem.count} play${hiddenGem.count === 1 ? '' : 's'} · ${Math.floor(hiddenGem.minutes / 60)}h ${hiddenGem.minutes % 60}m`,
             imageUrl: hiddenGem.imageUrl,
             accent: 'gold'
         });

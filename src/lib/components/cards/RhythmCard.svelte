@@ -77,8 +77,6 @@
 						/>
 					{/each}
 					<circle cx="80" cy="80" r="24" fill="#080b16" stroke="rgba(255,255,255,0.12)" />
-					<text x="80" y="77" text-anchor="middle" class="clock-value">{formatHour(stats.peakHour)}</text>
-					<text x="80" y="91" text-anchor="middle" class="clock-label">peak</text>
 				</svg>
 			</div>
 
@@ -201,8 +199,6 @@
 	.clock-wrap { width: 100%; }
 	.clock { width: 100%; display: block; filter: drop-shadow(0 0 22px rgba(0,229,255,0.12)); }
 	.hour-segment { transform-origin: center; transition: opacity 0.35s ease; }
-	.clock-value { fill: white; font: 700 14px "Space Grotesk", sans-serif; }
-	.clock-label { fill: rgba(255,255,255,0.45); font: 500 7px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.12em; }
 
 	.ritual-stats { display: flex; flex-direction: column; gap: 0.55rem; }
 	.ritual {

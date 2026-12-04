@@ -128,12 +128,12 @@
 				</span>
 			</div>
 			<p>
-				{stats.obsessionIndex}% of your viewing belonged to {dominantTitle}.
+				of your viewing belonged to {dominantTitle}.
 			</p>
 			<div class="micro-stats">
 				<span><b>{stats.totalPlays.toLocaleString()}</b> plays</span>
 				<span><b>{stats.uniqueItems.toLocaleString()}</b> unique titles</span>
-				<span><b>{stats.rewatchedItems.toLocaleString()}</b> rewatched</span>
+				<span><b>{stats.rewatchedItems.toLocaleString()}</b> titles rewatched</span>
 			</div>
 		</div>
 	</div>

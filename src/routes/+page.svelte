@@ -100,7 +100,7 @@
 	</div>
 {:else}
 	<CardStack totalCards={CARD_COUNT} let:currentIndex let:cardIndex let:isActive>
-		{#if cardIndex === 0 && (isActive || cardIndex === currentIndex - 1)}
+		{#if cardIndex === 0 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
 			<section class="landing-card intro-card">
 				<div class="giant-year">
 					<span class="year-shadow">{WRAPPED_YEAR}</span>
@@ -113,7 +113,7 @@
 			</section>
 		{/if}
 
-		{#if cardIndex === 1 && (isActive || cardIndex === currentIndex - 1)}
+		{#if cardIndex === 1 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
 			<section class="landing-card stats-card">
 				{#if statsLoading}
 					<div class="Loading-state">Loading server statistics…</div>
@@ -131,7 +131,7 @@
 			</section>
 		{/if}
 
-		{#if cardIndex === 2 && (isActive || cardIndex === currentIndex - 1)}
+		{#if cardIndex === 2 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
 			<section class="landing-card favorites-card">
 				<h2 class="section-title font-display">Most watched on this server</h2>
 				<div class="poster-fan">
@@ -154,7 +154,7 @@
 			</section>
 		{/if}
 
-		{#if cardIndex === 3 && (isActive || cardIndex === currentIndex - 1)}
+		{#if cardIndex === 3 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
 			<section class="landing-card cta-card">
 				<div class="cta-orb"></div>
 				<h2 class="cta-title font-display">Your 2026 Wrapped</h2>

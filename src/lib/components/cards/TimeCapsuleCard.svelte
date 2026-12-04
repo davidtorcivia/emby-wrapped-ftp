@@ -59,11 +59,6 @@
 				<span class="detail-label">average per active day</span>
 				<strong>{Math.round(stats.averageMinutesPerActiveDay / 60 * 10) / 10}h</strong>
 			</div>
-			<div class="detail-card">
-				<span class="detail-label">weekend viewing</span>
-				<strong>{stats.weekendPercentage}%</strong>
-				<span class="detail-copy">of total viewing</span>
-			</div>
 		</div>
 
 		<div class="timeline" class:show={phase >= 4}>
@@ -174,7 +169,7 @@
 	.detail-grid {
 		width: 100%;
 		display: grid;
-		grid-template-columns: repeat(3, 1fr);
+		grid-template-columns: repeat(2, 1fr);
 		gap: 0.65rem;
 	}
 

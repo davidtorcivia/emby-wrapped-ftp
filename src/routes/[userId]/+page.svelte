@@ -117,7 +117,7 @@
 </svelte:head>
 
 <CardStack totalCards={cards.length} let:currentIndex let:cardIndex let:isActive>
-	{#if isActive || cardIndex === currentIndex - 1}
+	{#if isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1}
 		<svelte:component
 			this={cards[cardIndex].component}
 			{...cards[cardIndex].props}

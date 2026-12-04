@@ -10,12 +10,12 @@
 	<title>{WRAPPED_TITLE} ◈ {WRAPPED_SERVER_NAME}</title>
 	<meta
 		name="description"
-		content={`Your ${WRAPPED_YEAR} viewing year, rewatched. Discover your personal media statistics from ${WRAPPED_SERVER_NAME}.`}
+		content={`Viewing statistics from ${WRAPPED_SERVER_NAME} in ${WRAPPED_YEAR}.`}
 	/>
 	<meta property="og:title" content={`Emby Wrapped ${WRAPPED_YEAR}`} />
 	<meta
 		property="og:description"
-		content={`Your ${WRAPPED_YEAR} viewing year, rewatched.`}
+		content={`${WRAPPED_YEAR} viewing statistics`}
 	/>
 	<meta property="og:type" content="website" />
 	<meta name="twitter:card" content="summary_large_image" />
