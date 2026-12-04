@@ -261,7 +261,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
 
             if (item?.Genres) {
                 for (const genre of item.Genres) {
-                    genreMinutes.set(genre, (genreMinutes.get(genre) || 0) + minutes);
+                    genreMinutes.set(genre, (genreMinutes.get(genre) || 0) + minutes / item.Genres.length);
                 }
             }
         } else if (itemType === 'episode') {
@@ -284,7 +284,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
 
             if (item?.Genres) {
                 for (const genre of item.Genres) {
-                    genreMinutes.set(genre, (genreMinutes.get(genre) || 0) + minutes);
+                    genreMinutes.set(genre, (genreMinutes.get(genre) || 0) + minutes / item.Genres.length);
                 }
             }
         }
@@ -333,7 +333,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         });
 
     const totalGenresExplored = genreMinutes.size;
-    const totalGenreMinutes = [...genreMinutes.values()].reduce((a, b) => a + b, 0) || 1;
+    const totalGenreMinutes = totalMinutesExact || 1;
     const allGenreStats = [...genreMinutes.entries()]
         .sort((a, b) => b[1] - a[1])
         .map(([name, minutes]) => ({
