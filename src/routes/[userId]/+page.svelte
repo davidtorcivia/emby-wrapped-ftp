@@ -66,7 +66,7 @@
 			cards.push({
 				type: "genres",
 				component: GenreCard,
-				props: { genres: stats.topGenres },
+				props: { genres: stats.topGenres, totalGenres: stats.totalGenresExplored },
 			});
 		}
 

@@ -5,6 +5,7 @@
 	import ShareButton from "../ui/ShareButton.svelte";
 
 	export let genres: GenreStat[];
+	export let totalGenres: number;
 
 	let visible = false;
 	let phase = 0; // 0=hidden, 1=title, 2=top genre, 3-6=other genres, 7=summary
@@ -107,7 +108,7 @@
 		</div>
 
 		<div class="genre-count" class:show={phase >= 10}>
-			<p>{genres.length} genres tracked</p>
+			<p>{totalGenres} genres tracked</p>
 		</div>
 	</div>
 </div>
