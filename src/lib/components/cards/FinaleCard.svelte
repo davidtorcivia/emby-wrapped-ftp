@@ -1,404 +1,261 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
-	import { UNICODE, formatDuration } from "$lib/utils/format";
-	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
+	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
 
 	let visible = false;
-	let showConfetti = false;
+	let phase = 0;
 
 	onMount(() => {
 		setTimeout(() => {
 			visible = true;
+			[80, 400, 800, 1200].forEach((delay, index) => {
+				setTimeout(() => (phase = index + 1), delay);
+			});
 		}, 100);
-		setTimeout(() => {
-			showConfetti = true;
-		}, 500);
 	});
 
-	$: duration = formatDuration(stats.totalMinutes);
+	$: collageItems = [...stats.topShows.slice(0, 3), ...stats.topMovies.slice(0, 3)];
 
-	// Get top 4 posters for collage
-	$: collageItems = [
-		...stats.topShows.slice(0, 2),
-		...stats.topMovies.slice(0, 2),
-	];
 
-	// Generate confetti pieces
-	const confettiColors = [
-		"#1db954",
-		"#22d3ee",
-		"#7c3aed",
-		"#f97316",
-		"#ef4444",
-		"#fbbf24",
-		"#ec4899",
-	];
-	const confettiPieces = Array(40)
-		.fill(null)
-		.map((_, i) => ({
-			id: i,
-			color: confettiColors[i % confettiColors.length],
-			left: Math.random() * 100,
-			delay: Math.random() * 3,
-			duration: 3 + Math.random() * 2,
-			size: 6 + Math.random() * 8,
-			rotation: Math.random() * 360,
-		}));
+	const sparks = Array(28).fill(null).map((_, i) => ({
+		left: (i * 37) % 100,
+		delay: (i % 10) * 0.42,
+		duration: 5 + (i % 5) * 0.9,
+		hue: [186, 272, 333, 43][i % 4],
+		size: 3 + (i % 4)
+	}));
 </script>
 
-<div class="card-base" class:visible id="finale-card">
-	<!-- Solid background for screenshot capture -->
-	<div class="bg-solid"></div>
+<div class="card-base finale-card" class:visible id="finale-card">
+	<div class="share-container">
+		<ShareButton targetId="finale-card" fileName="emby-wrapped-finale.png" />
+	</div>
 
-	<!-- Confetti celebration -->
-	{#if showConfetti}
-		<div class="confetti-container">
-			{#each confettiPieces as piece}
-				<div
-					class="confetti"
-					style="
-						left: {piece.left}%;
-						background-color: {piece.color};
-						width: {piece.size}px;
-						height: {piece.size * 0.6}px;
-						animation-delay: {piece.delay}s;
-						animation-duration: {piece.duration}s;
-						--rotation: {piece.rotation}deg;
-					"
-				></div>
-			{/each}
-		</div>
-	{/if}
-
-	<!-- Background collage -->
-	<div class="collage-bg">
-		{#each collageItems as item, i}
-			<div class="collage-item" style="animation-delay: {i * 100}ms">
-				<img
-					src="/api/proxy-image?url={encodeURIComponent(
-						item.imageUrl,
-					)}"
-					alt=""
-				/>
-			</div>
+	<div class="poster-nebula" aria-hidden="true">
+		{#each collageItems as item, index}
+			<img
+				src="/api/proxy-image?url={encodeURIComponent(item.tmdbImageUrl || item.imageUrl)}"
+				alt=""
+				class="nebula-poster poster-{index}"
+			/>
 		{/each}
 	</div>
-	<div class="bg-overlay"></div>
+	<div class="nebula-vignette"></div>
 
-	<div class="share-container">
-		<ShareButton
-			targetId="finale-card"
-			fileName="emby-wrapped-finale.png"
-		/>
+	<div class="spark-field" aria-hidden="true">
+		{#if phase >= 2}
+			{#each sparks as spark}
+				<span
+					class="spark"
+					style="left:{spark.left}%; animation-delay:{spark.delay}s; animation-duration:{spark.duration}s; width:{spark.size}px; height:{spark.size * 3}px; background:hsl({spark.hue}, 95%, 66%)"
+				></span>
+			{/each}
+		{/if}
 	</div>
 
-	<div class="card-content">
-		<div class="unicode-line">
-			<span>{UNICODE.diamond}</span>
-			<span>{UNICODE.asterism}</span>
-			<span>{UNICODE.diamond}</span>
-		</div>
+	<div class="content">
 
-		<h1 class="title font-display">That's a wrap on 2025</h1>
+		<h1 class="title font-display" class:show={phase >= 1}>
+			<span>{stats.year}</span>
+			<span>Wrapped</span>
+		</h1>
 
-		<div class="stats-grid">
-			<div class="stat-item">
-				<span class="stat-value font-mono">
-					<AnimatedNumber
-						value={duration.days > 0
-							? duration.days
-							: Math.round(stats.totalMinutes / 60)}
-						duration={1500}
-					/>
-				</span>
-				<span class="stat-label"
-					>{duration.days > 0
-						? "days watched"
-						: "hours watched"}</span
-				>
+		<div class="final-stats" class:show={phase >= 3}>
+			<div>
+				<strong class="font-mono">
+					{Math.round(stats.totalMinutes / 60).toLocaleString()}
+				</strong>
+				<span>hours</span>
 			</div>
-			<div class="stat-item">
-				<span class="stat-value font-mono">
-					<AnimatedNumber
-						value={stats.moviesWatched}
-						duration={1200}
-					/>
-				</span>
-				<span class="stat-label">movies</span>
+			<div>
+				<strong class="font-mono">
+					{stats.totalPlays.toLocaleString()}
+				</strong>
+				<span>plays</span>
 			</div>
-			<div class="stat-item">
-				<span class="stat-value font-mono">
-					<AnimatedNumber
-						value={stats.episodesWatched}
-						duration={1400}
-					/>
-				</span>
-				<span class="stat-label">episodes</span>
+			<div>
+				<strong class="font-mono">
+					{stats.activeDays.toLocaleString()}
+				</strong>
+				<span>active days</span>
 			</div>
-			<div class="stat-item">
-				<span class="stat-value font-mono">
-					<AnimatedNumber
-						value={stats.totalGenresExplored}
-						duration={1000}
-					/>
-				</span>
-				<span class="stat-label">genres explored</span>
+			<div>
+				<strong class="font-mono">
+					{stats.totalGenresExplored.toLocaleString()}
+				</strong>
+				<span>genres</span>
 			</div>
 		</div>
 
-		<p class="thanks">
-			<span class="unicode">{UNICODE.dots}</span>
-			Thanks for watching with us
-			<span class="unicode">{UNICODE.dots}</span>
-		</p>
+		<p class="thanks" class:show={phase >= 4}>Generated from your playback history.</p>
 	</div>
 </div>
 
 <style>
-	.card-base {
-		position: relative;
-		width: 100%;
-		height: 100%;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		align-items: center;
-		padding: 2rem;
-		text-align: center;
+	.finale-card {
+		padding: 2rem 1.25rem 5.5rem;
 		opacity: 0;
-		transform: translateY(20px);
-		transition:
-			opacity 0.5s ease,
-			transform 0.5s ease;
-		overflow: hidden;
+		transform: translateY(18px);
+		transition: opacity 0.6s ease, transform 0.6s ease;
 	}
 
-	.card-base.visible {
+	.finale-card.visible { opacity: 1; transform: translateY(0); }
+	.share-container { position: absolute; top: 1.5rem; right: 1.5rem; z-index: 60; }
+	:global(.snapshot-mode) .share-container { display: none !important; }
+
+	.poster-nebula {
+		position: absolute;
+		inset: -10%;
+		pointer-events: none;
+		opacity: 0.42;
+		filter: saturate(1.2);
+	}
+
+	.nebula-poster {
+		position: absolute;
+		width: clamp(110px, 22vw, 210px);
+		aspect-ratio: 2/3;
+		object-fit: cover;
+		border-radius: 22px;
+		filter: blur(2px) brightness(0.72);
+		box-shadow: 0 30px 90px rgba(0,0,0,0.48);
+		animation: posterFloat 12s ease-in-out infinite alternate;
+	}
+
+	.poster-0 { left: 5%; top: 7%; transform: rotate(-14deg); }
+	.poster-1 { right: 7%; top: 3%; transform: rotate(12deg); animation-delay: -3s; }
+	.poster-2 { left: 11%; bottom: 3%; transform: rotate(9deg); animation-delay: -6s; }
+	.poster-3 { right: 12%; bottom: 7%; transform: rotate(-8deg); animation-delay: -2s; }
+	.poster-4 { left: 41%; top: -2%; transform: rotate(5deg); animation-delay: -5s; }
+	.poster-5 { right: 38%; bottom: -4%; transform: rotate(-5deg); animation-delay: -8s; }
+
+	@keyframes posterFloat {
+		from { margin-top: -8px; }
+		to { margin-top: 12px; }
+	}
+
+	.nebula-vignette {
+		position: absolute;
+		inset: 0;
+		background:
+			radial-gradient(circle at 50% 45%, rgba(3,4,9,0.24) 0%, rgba(3,4,9,0.72) 58%, rgba(3,4,9,0.92) 100%),
+			linear-gradient(180deg, rgba(3,4,9,0.15), rgba(3,4,9,0.72));
+		z-index: 1;
+	}
+
+	.spark-field {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		z-index: 3;
+		pointer-events: none;
+	}
+
+	.spark {
+		position: absolute;
+		top: -30px;
+		border-radius: 99px;
+		box-shadow: 0 0 14px currentColor;
+		animation: sparkFall linear infinite;
+		opacity: 0;
+	}
+
+	@keyframes sparkFall {
+		0% { transform: translateY(-8vh) rotate(0deg); opacity: 0; }
+		8% { opacity: 0.9; }
+		100% { transform: translateY(112vh) rotate(320deg); opacity: 0; }
+	}
+
+	:global(.snapshot-mode) .spark-field { display: none !important; }
+
+	.content {
+		position: relative;
+		z-index: 5;
+		width: min(100%, 560px);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+		gap: 1.15rem;
+	}
+	.title, .final-stats, .signature, .thanks {
+		opacity: 0;
+		transform: translateY(20px);
+		transition: all 0.7s var(--ease-cinema);
+	}
+	.title.show, .final-stats.show, .signature.show, .thanks.show {
 		opacity: 1;
 		transform: translateY(0);
 	}
 
-	/* Solid background for proper screenshot capture */
-	.bg-solid {
-		position: absolute;
-		inset: 0;
-		background: #0a0a0a;
-		z-index: -1;
-	}
-
-	/* Confetti */
-	.confetti-container {
-		position: absolute;
-		inset: 0;
-		overflow: hidden;
-		z-index: 2;
-		pointer-events: none;
-	}
-
-	.confetti {
-		position: absolute;
-		top: -20px;
-		border-radius: 2px;
-		animation: confettiFall linear infinite;
-		transform: rotate(var(--rotation, 0deg));
-	}
-
-	@keyframes confettiFall {
-		0% {
-			top: -20px;
-			opacity: 1;
-			transform: rotate(var(--rotation, 0deg)) translateX(0);
-		}
-		25% {
-			transform: rotate(calc(var(--rotation, 0deg) + 90deg))
-				translateX(15px);
-		}
-		50% {
-			transform: rotate(calc(var(--rotation, 0deg) + 180deg))
-				translateX(-10px);
-		}
-		75% {
-			transform: rotate(calc(var(--rotation, 0deg) + 270deg))
-				translateX(15px);
-		}
-		100% {
-			top: 110%;
-			opacity: 0;
-			transform: rotate(calc(var(--rotation, 0deg) + 360deg))
-				translateX(0);
-		}
-	}
-
-	:global(.snapshot-mode) .confetti-container {
-		display: none !important;
-	}
-
-	/* Background collage */
-	.collage-bg {
-		position: absolute;
-		inset: -100px;
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		grid-template-rows: 1fr 1fr;
-		gap: 8px;
-		transform: rotate(-5deg) scale(1.2);
-		animation: float-bg 20s ease-in-out infinite alternate;
-		z-index: 0;
-	}
-
-	@keyframes float-bg {
-		from {
-			transform: rotate(-5deg) scale(1.2) translate(0, 0);
-		}
-		to {
-			transform: rotate(-8deg) scale(1.3) translate(-20px, -20px);
-		}
-	}
-
-	.collage-item {
-		opacity: 0;
-		animation: fadeInCollage 1.5s ease forwards;
-	}
-
-	@keyframes fadeInCollage {
-		0% {
-			opacity: 0;
-		}
-		100% {
-			opacity: 1;
-		}
-	}
-
-	.collage-item img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		filter: blur(6px) brightness(0.35) saturate(1.2);
-	}
-
-	.bg-overlay {
-		position: absolute;
-		inset: 0;
-		background: radial-gradient(
-			circle at center,
-			rgba(5, 5, 5, 0.8) 0%,
-			rgba(5, 5, 5, 0.95) 100%
-		);
-		z-index: 1;
-	}
-
-	.share-container {
-		position: absolute;
-		top: 1.5rem;
-		right: 1.5rem;
-		z-index: 50;
-		animation: fadeIn 0.5s ease 1s backwards;
-	}
-
-	@keyframes fadeIn {
-		from {
-			opacity: 0;
-		}
-		to {
-			opacity: 1;
-		}
-	}
-
-	:global(.snapshot-mode) .share-container {
-		display: none !important;
-	}
-
-	.card-content {
-		position: relative;
-		z-index: 10;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 2rem;
-		width: 100%;
-		max-width: 500px;
-	}
-
-	.unicode-line {
-		display: flex;
-		gap: 1.5rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 1.25rem;
-		color: rgba(255, 255, 255, 0.3);
-		letter-spacing: 0.2em;
-	}
-
 	.title {
-		font-size: clamp(2.5rem, 8vw, 4rem);
-		font-weight: 800;
 		margin: 0;
-		line-height: 0.95;
-		background: linear-gradient(135deg, #ffffff 0%, #e0e0e0 100%);
+		font-size: clamp(2.5rem, 11vw, 6.4rem);
+		line-height: 0.84;
+		font-weight: 800;
+		text-transform: uppercase;
+	}
+	.title span { display: block; }
+	.title span:first-child { color: white; }
+	.title span:last-child {
+		background: linear-gradient(110deg, var(--accent-primary), var(--accent-violet), var(--accent-rose), var(--accent-gold));
 		-webkit-background-clip: text;
 		-webkit-text-fill-color: transparent;
 		background-clip: text;
-		text-transform: uppercase;
-		letter-spacing: -0.03em;
+		filter: drop-shadow(0 0 28px rgba(0,229,255,0.18));
 	}
 
-	:global(.snapshot-mode) .title {
-		background: none !important;
-		-webkit-text-fill-color: initial !important;
-		color: white !important;
-	}
-
-	.stats-grid {
-		display: grid;
-		grid-template-columns: repeat(2, 1fr);
-		gap: 1rem;
+	.final-stats {
 		width: 100%;
-		padding: 1.5rem;
-		background: rgba(255, 255, 255, 0.03);
-		border-radius: 20px;
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		backdrop-filter: blur(10px);
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 0.6rem;
+		padding: 0.75rem;
+		border-radius: 24px;
+		background: rgba(255,255,255,0.045);
+		border: 1px solid rgba(255,255,255,0.08);
+		backdrop-filter: blur(18px);
 	}
+	.final-stats div { padding: 0.55rem 0.25rem; }
+	.final-stats strong { display: block; font-size: clamp(1.15rem, 5vw, 2rem); color: white; }
+	.final-stats span { display: block; margin-top: 0.2rem; font-size: 0.58rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.43); }
 
-	.stat-item {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.25rem;
-		padding: 0.5rem;
+	.signature {
+		margin: 0.2rem 0 0;
+		max-width: 420px;
+		font-size: 0.92rem;
+		line-height: 1.45;
+		color: rgba(255,255,255,0.68);
 	}
-
-	.stat-value {
-		font-size: 2rem;
-		font-weight: 700;
-		color: white;
-		line-height: 1;
-	}
-
-	.stat-label {
-		font-size: 0.75rem;
-		color: rgba(255, 255, 255, 0.5);
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-		font-weight: 500;
-	}
-
 	.thanks {
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.4);
 		margin: 0;
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
+		font-family: "JetBrains Mono", monospace;
+		font-size: 0.62rem;
+		color: rgba(255,255,255,0.48);
 	}
 
-	.unicode {
-		font-family: "JetBrains Mono", monospace;
-		color: rgba(255, 255, 255, 0.2);
+	:global(.snapshot-mode) .poster-nebula { opacity: 0.72; }
+	:global(.snapshot-mode) .nebula-poster { filter: blur(1px) brightness(0.92); }
+	:global(.snapshot-mode) .nebula-vignette {
+		background:
+			radial-gradient(circle at 50% 42%, rgba(3,4,9,0.08) 0%, rgba(3,4,9,0.48) 58%, rgba(3,4,9,0.8) 100%),
+			linear-gradient(180deg, rgba(3,4,9,0.08), rgba(3,4,9,0.56));
+	}
+	:global(.snapshot-mode) .content { gap: 1.15rem; }
+	:global(.snapshot-mode) .title,
+	:global(.snapshot-mode) .final-stats,
+	:global(.snapshot-mode) .thanks {
+		opacity: 1 !important;
+		transform: none !important;
+	}
+	:global(.snapshot-mode) .title { font-size: 3.55rem; line-height: 0.92; }
+	:global(.snapshot-mode) .final-stats { grid-template-columns: repeat(2, 1fr); margin-top: 0.35rem; }
+
+	@media (max-width: 520px) {
+		.content { gap: 0.85rem; }
+		.final-stats { grid-template-columns: repeat(2, 1fr); gap: 0.2rem; }
 	}
 </style>

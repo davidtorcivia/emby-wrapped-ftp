@@ -1,29 +1,34 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-	--bg-primary: #050505;
-	--bg-secondary: #0a0a0a;
-	--bg-tertiary: #141414;
+	--bg-primary: #030409;
+	--bg-secondary: #080b16;
+	--bg-tertiary: #101423;
 
 	--text-primary: #ffffff;
-	--text-secondary: rgba(255, 255, 255, 0.85);
-	--text-tertiary: rgba(255, 255, 255, 0.5);
+	--text-secondary: rgba(255, 255, 255, 0.82);
+	--text-tertiary: rgba(255, 255, 255, 0.52);
 
-	--accent-primary: #1db954;
-	--accent-secondary: #1ed760;
-	--accent-glow: rgba(29, 185, 84, 0.4);
+	--accent-primary: #00e5ff;
+	--accent-secondary: #67e8f9;
+	--accent-violet: #a855f7;
+	--accent-rose: #ff4d8d;
+	--accent-gold: #ffd166;
+	--accent-blue: #6366f1;
+	--accent-glow: rgba(0, 229, 255, 0.38);
 
-	--gradient-purple: #7c3aed;
-	--gradient-pink: #db2777;
-	--gradient-blue: #2563eb;
-	--gradient-gold: #d97706;
+	--gradient-purple: #a855f7;
+	--gradient-pink: #ff4d8d;
+	--gradient-blue: #6366f1;
+	--gradient-gold: #ffd166;
 
 	--ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
 	--ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
+	--ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
@@ -45,27 +50,60 @@ body {
 	padding: 0;
 	min-height: 100vh;
 	min-height: 100dvh;
+	background:
+		radial-gradient(circle at 18% 12%, rgba(0, 229, 255, 0.13) 0%, transparent 34%),
+		radial-gradient(circle at 82% 8%, rgba(168, 85, 247, 0.15) 0%, transparent 32%),
+		radial-gradient(circle at 55% 88%, rgba(255, 77, 141, 0.10) 0%, transparent 38%),
+		linear-gradient(180deg, #070a14 0%, #030409 52%, #05020a 100%);
 	background-color: var(--bg-primary);
-	background: radial-gradient(circle at 50% 0%, #1a1a1a 0%, #050505 100%);
 	overflow: hidden;
-	/* Prevent scrolling, let CardStack handle it */
 }
 
-/* Film Grain Overlay */
-body::after {
-	content: "";
+/* Animated aurora atmosphere */
+body::before {
+	content: '';
 	position: fixed;
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
+	inset: -20%;
+	z-index: 0;
+	pointer-events: none;
+	background:
+		conic-gradient(from 90deg at 30% 35%, transparent 0deg, rgba(0, 229, 255, 0.13) 42deg, transparent 98deg),
+		conic-gradient(from 210deg at 72% 28%, transparent 0deg, rgba(255, 77, 141, 0.12) 55deg, transparent 112deg),
+		conic-gradient(from 20deg at 54% 72%, transparent 0deg, rgba(168, 85, 247, 0.14) 48deg, transparent 110deg);
+	filter: blur(52px) saturate(1.35);
+	opacity: 0.92;
+	animation: auroraDrift 24s ease-in-out infinite alternate;
+}
+
+.app {
+	position: relative;
+	z-index: 1;
+}
+
+/* Film grain overlay */
+body::after {
+	content: '';
+	position: fixed;
+	inset: 0;
 	pointer-events: none;
 	z-index: 9999;
-	opacity: 0.035;
+	opacity: 0.045;
 	background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+	mix-blend-mode: overlay;
 }
 
-/* Custom scrollbar */
+@keyframes auroraDrift {
+	0% {
+		transform: rotate(-3deg) translate3d(-2%, -1%, 0) scale(1);
+	}
+	50% {
+		transform: rotate(2deg) translate3d(2%, 1%, 0) scale(1.06);
+	}
+	100% {
+		transform: rotate(-1deg) translate3d(1%, -2%, 0) scale(1.03);
+	}
+}
+
 ::-webkit-scrollbar {
 	width: 6px;
 	height: 6px;
@@ -84,84 +122,64 @@ body::after {
 	background: var(--text-secondary);
 }
 
-/* Selection styling */
 ::selection {
 	background-color: var(--accent-primary);
-	color: #000;
+	color: #001014;
 }
 
-/* Focus styles */
 :focus-visible {
 	outline: 2px solid var(--accent-primary);
 	outline-offset: 4px;
 }
 
-/* Typography utilities */
 .font-display {
-	font-family: 'Space Grotesk', system-ui, sans-serif;
-	letter-spacing: -0.02em;
+	font-family: 'Unbounded', 'Space Grotesk', system-ui, sans-serif;
+	letter-spacing: -0.035em;
 }
 
 .font-mono {
 	font-family: 'JetBrains Mono', monospace;
 }
 
-/* Animation utilities */
-.stagger-1 {
-	animation-delay: 50ms;
-}
+.stagger-1 { animation-delay: 50ms; }
+.stagger-2 { animation-delay: 100ms; }
+.stagger-3 { animation-delay: 150ms; }
+.stagger-4 { animation-delay: 200ms; }
+.stagger-5 { animation-delay: 250ms; }
 
-.stagger-2 {
-	animation-delay: 100ms;
-}
-
-.stagger-3 {
-	animation-delay: 150ms;
-}
-
-.stagger-4 {
-	animation-delay: 200ms;
-}
-
-.stagger-5 {
-	animation-delay: 250ms;
-}
-
-/* Gradient text */
 .gradient-text {
-	background: linear-gradient(135deg, white 0%, rgba(255, 255, 255, 0.8) 50%, rgba(255, 255, 255, 0.5) 100%);
+	background: linear-gradient(135deg, white 0%, rgba(255, 255, 255, 0.82) 46%, rgba(255, 255, 255, 0.48) 100%);
 	-webkit-background-clip: text;
 	-webkit-text-fill-color: transparent;
 	background-clip: text;
 }
 
 .gradient-accent {
-	background: linear-gradient(135deg, var(--accent-primary) 0%, var(--gradient-blue) 100%);
+	background: linear-gradient(120deg, var(--accent-primary) 0%, var(--accent-violet) 52%, var(--accent-rose) 100%);
 	-webkit-background-clip: text;
 	-webkit-text-fill-color: transparent;
 	background-clip: text;
 }
 
-/* Glass effect */
 .glass {
-	background: rgba(255, 255, 255, 0.03);
-	backdrop-filter: blur(16px);
-	-webkit-backdrop-filter: blur(16px);
-	border: 1px solid rgba(255, 255, 255, 0.05);
-	box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+	background: linear-gradient(135deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025));
+	backdrop-filter: blur(18px) saturate(1.25);
+	-webkit-backdrop-filter: blur(18px) saturate(1.25);
+	border: 1px solid rgba(255, 255, 255, 0.09);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 38px rgba(0, 0, 0, 0.26);
 }
 
 .glass-panel {
-	background: rgba(10, 10, 10, 0.7);
-	backdrop-filter: blur(24px);
-	-webkit-backdrop-filter: blur(24px);
-	border: 1px solid rgba(255, 255, 255, 0.08);
+	background: rgba(6, 8, 18, 0.72);
+	backdrop-filter: blur(26px) saturate(1.2);
+	-webkit-backdrop-filter: blur(26px) saturate(1.2);
+	border: 1px solid rgba(255, 255, 255, 0.1);
 	box-shadow:
-		0 20px 40px -4px rgba(0, 0, 0, 0.5),
-		0 8px 16px -4px rgba(0, 0, 0, 0.3);
+		inset 0 1px 0 rgba(255, 255, 255, 0.08),
+		0 20px 48px -4px rgba(0, 0, 0, 0.58),
+		0 8px 18px -4px rgba(0, 0, 0, 0.35);
 }
 
-/* Card base */
 .card-base {
 	position: relative;
 	width: 100%;
@@ -176,39 +194,47 @@ body::after {
 	backface-visibility: hidden;
 }
 
-/* Background image with Ken Burns */
+.card-base::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.075) 0%, transparent 24%),
+		linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 34%, rgba(0, 0, 0, 0.22));
+	z-index: 0;
+	animation: cardAura 11s ease-in-out infinite alternate;
+}
+
+@keyframes cardAura {
+	from { opacity: 0.5; transform: translateY(-1.5%) scale(1); }
+	to { opacity: 0.95; transform: translateY(1.5%) scale(1.025); }
+}
+
 .card-bg {
 	position: absolute;
 	inset: 0;
 	background-size: cover;
 	background-position: center;
-	opacity: 0.3;
-	filter: blur(40px) saturate(1.5);
+	opacity: 0.34;
+	filter: blur(42px) saturate(1.65) brightness(0.72);
 	transform: scale(1.1);
 	animation: kenBurns 30s ease-out forwards alternate;
 	z-index: -1;
 }
 
 @keyframes kenBurns {
-	0% {
-		transform: scale(1.1) translate(0, 0);
-	}
-
-	100% {
-		transform: scale(1.25) translate(-2%, -2%);
-	}
+	0% { transform: scale(1.1) translate(0, 0); }
+	100% { transform: scale(1.25) translate(-2%, -2%); }
 }
 
-/* Esoteric unicode decorators */
 .unicode-accent {
 	font-family: 'JetBrains Mono', monospace;
 	color: var(--text-tertiary);
 	letter-spacing: 0.5em;
 }
 
-/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-
 	*,
 	*::before,
 	*::after {

@@ -148,14 +148,14 @@ class EmbyClient {
      * Get image URL for an item
      */
     getImageUrl(itemId: string, imageType: 'Primary' | 'Backdrop' = 'Primary', maxWidth: number = 400): string {
-        return `${this.baseUrl}/Items/${itemId}/Images/${imageType}?maxWidth=${maxWidth}&api_key=${this.apiKey}`;
+        return `${this.baseUrl}/Items/${itemId}/Images/${imageType}?maxWidth=${maxWidth}`;
     }
 
     /**
      * Get user profile image URL
      */
     getUserImageUrl(userId: string, maxWidth: number = 200): string {
-        return `${this.baseUrl}/Users/${userId}/Images/Primary?maxWidth=${maxWidth}&api_key=${this.apiKey}`;
+        return `${this.baseUrl}/Users/${userId}/Images/Primary?maxWidth=${maxWidth}`;
     }
 }
 

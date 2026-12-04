@@ -2,6 +2,10 @@ import { error } from '@sveltejs/kit';
 import { emby } from '$lib/server/emby';
 import { tmdb } from '$lib/server/tmdb';
 import { aggregateUserStats, type UserStats, type TopItem } from '$lib/server/stats';
+import { WRAPPED_SERVER_NAME, WRAPPED_YEAR } from '$lib/config';
+import { createMockStats } from '$lib/server/mockStats';
+import { dev } from '$app/environment';
+import { env } from '$env/dynamic/private';
 import type { PageServerLoad } from './$types';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
@@ -29,10 +33,12 @@ function getCachedStats(userId: string): UserStats | null {
     if (!existsSync(cachePath)) return null;
 
     try {
-        const cached: CachedStats = JSON.parse(readFileSync(cachePath, 'utf-8'));
+        const raw = readFileSync(cachePath, 'utf-8');
+        if (raw.includes('api_key=')) return null;
+        const cached: CachedStats = JSON.parse(raw);
         const age = Date.now() - cached.timestamp;
 
-        if (age < STATS_CACHE_TTL_MS) {
+        if (age < STATS_CACHE_TTL_MS && cached.stats.year === WRAPPED_YEAR && Array.isArray(cached.stats.awards)) {
             return cached.stats;
         }
     } catch {
@@ -101,6 +107,14 @@ export const load: PageServerLoad = async ({ params }) => {
     const { userId } = params;
 
     try {
+        if (dev && userId === 'demo' && !env.EMBY_URL && !env.EMBY_SERVER_URL) {
+            return {
+                stats: createMockStats(),
+                userImageUrl: null,
+                serverName: WRAPPED_SERVER_NAME
+            };
+        }
+
         const users = await emby.getUsers();
         const user = users.find(u => u.Id === userId);
 
@@ -113,7 +127,7 @@ export const load: PageServerLoad = async ({ params }) => {
 
         if (!stats) {
             // Cache miss - compute stats
-            stats = await aggregateUserStats(userId, user.Name, 2025);
+            stats = await aggregateUserStats(userId, user.Name, WRAPPED_YEAR);
 
             // Enhance images with TMDB fallbacks
             const [enhancedShows, enhancedMovies] = await Promise.all([
@@ -143,7 +157,7 @@ export const load: PageServerLoad = async ({ params }) => {
         return {
             stats,
             userImageUrl,
-            serverName: 'Emby for the People'
+            serverName: WRAPPED_SERVER_NAME
         };
     } catch (e) {
         if ((e as { status?: number }).status === 404) {

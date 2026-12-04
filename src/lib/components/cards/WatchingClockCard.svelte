@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import {
-		UNICODE,
-		formatHour,
-		getViewingPersonality,
-	} from "$lib/utils/format";
+	import { formatHour } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
@@ -34,7 +30,6 @@
 		});
 	}
 
-	$: personality = getViewingPersonality(stats);
 	$: maxHour = Math.max(...stats.heatmap.hours);
 
 	function getHourIntensity(hour: number): number {
@@ -53,8 +48,7 @@
 	<div class="card-content">
 		<!-- Title -->
 		<div class="title-section" class:show={phase >= 1}>
-			<span class="unicode">{UNICODE.halfMoonLeft}</span>
-			<h2 class="section-title font-display">Your Watching Hours</h2>
+			<h2 class="section-title font-display">Viewing by hour</h2>
 		</div>
 
 		<!-- Clock visualization -->
@@ -89,7 +83,7 @@
 
 					<path
 						d="M{x1},{y1} L{x2},{y2} L{x3},{y3} L{x4},{y4} Z"
-						fill="rgba(29, 185, 84, {0.2 + intensity * 0.8})"
+						fill="rgba(0, 229, 255, {0.2 + intensity * 0.8})"
 						class="segment"
 						class:animate={phase >= 2}
 						style="--delay: {i * 40}ms"
@@ -149,8 +143,7 @@
 
 		<!-- Personality badge -->
 		<div class="personality" class:show={phase >= 4}>
-			<span class="personality-unicode">{personality.unicode}</span>
-			<span class="personality-label">{personality.label}</span>
+			<span class="personality-label">{stats.lateNightPercentage}% of viewing started after 10 PM</span>
 		</div>
 	</div>
 </div>
@@ -206,11 +199,6 @@
 		transform: translateY(0);
 	}
 
-	.unicode {
-		font-family: "JetBrains Mono", monospace;
-		font-size: 1.25rem;
-		color: #1db954;
-	}
 
 	.section-title {
 		font-size: 1.5rem;
@@ -313,11 +301,6 @@
 		transform: translateY(0);
 	}
 
-	.personality-unicode {
-		font-family: "JetBrains Mono", monospace;
-		font-size: 1.25rem;
-		color: #7c3aed;
-	}
 
 	.personality-label {
 		font-size: 1rem;

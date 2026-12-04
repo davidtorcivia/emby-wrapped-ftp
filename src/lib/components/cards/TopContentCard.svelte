@@ -7,6 +7,7 @@
 	export let topItem: TopItem;
 	export let type: "show" | "movie";
 	export let rank: number = 1;
+	export let share: number = 0;
 
 	let visible = false;
 	let phase = 0; // 0=hidden, 1=label, 2=poster, 3=title, 4=stats
@@ -36,11 +37,16 @@
 	}
 
 	$: hours = Math.round(topItem.minutes / 60);
-	$: label = type === "show" ? "Show" : "Movie";
-	$: currentImageUrl =
+	$: label = type === "show" ? "series" : "film";
+	function proxiedImage(url: string | undefined): string {
+		return url ? `/api/proxy-image?url=${encodeURIComponent(url)}` : "";
+	}
+
+	$: currentImageUrl = proxiedImage(
 		primaryImageError && topItem.tmdbImageUrl
 			? topItem.tmdbImageUrl
-			: topItem.imageUrl;
+			: topItem.imageUrl,
+	);
 	$: showFallbackGradient =
 		primaryImageError && (fallbackImageError || !topItem.tmdbImageUrl);
 	$: cardId = `top-${type}-${rank}-card`;
@@ -93,17 +99,12 @@
 	<div class="card-content">
 		<!-- Phase 1: Label with dramatic entrance -->
 		<div class="label-section" class:show={phase >= 1}>
-			<span class="label-line left"></span>
-			<p class="label">
-				<span class="unicode">{UNICODE.diamond}</span>
-				Your #{rank}
-				{label}
-			</p>
-			<span class="label-line right"></span>
+			<p class="label">#{rank} {label}</p>
 		</div>
 
 		<!-- Phase 2: Poster with scale reveal -->
 		<div class="poster-section" class:show={phase >= 2}>
+			<div class="rank-watermark" aria-hidden="true">#{rank}</div>
 			<div class="poster-frame">
 				{#if !showFallbackGradient}
 					<img
@@ -150,8 +151,15 @@
 			{#if topItem.count > 1}
 				<span class="stat-divider">{UNICODE.separator}</span>
 				<div class="stat">
-					<span class="stat-value font-mono">{topItem.count}×</span>
+					<span class="stat-value font-mono">{topItem.count}</span>
 					<span class="stat-label">plays</span>
+				</div>
+			{/if}
+			{#if share > 0}
+				<span class="stat-divider">{UNICODE.separator}</span>
+				<div class="stat">
+					<span class="stat-value font-mono">{share}%</span>
+					<span class="stat-label">of viewing</span>
 				</div>
 			{/if}
 		</div>
@@ -204,7 +212,7 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		filter: blur(40px) brightness(0.25) saturate(1.3);
+		filter: blur(34px) brightness(0.42) saturate(1.45);
 		transform: scale(1.15);
 	}
 
@@ -224,9 +232,9 @@
 		inset: 0;
 		background: linear-gradient(
 			to bottom,
-			rgba(10, 10, 10, 0.3) 0%,
-			rgba(10, 10, 10, 0.6) 50%,
-			rgba(10, 10, 10, 0.95) 100%
+			rgba(3, 4, 9, 0.18) 0%,
+			rgba(3, 4, 9, 0.45) 50%,
+			rgba(3, 4, 9, 0.9) 100%
 		);
 	}
 
@@ -257,29 +265,8 @@
 		transform: translateY(0);
 	}
 
-	.label-line {
-		flex: 1;
-		height: 1px;
-		background: linear-gradient(
-			90deg,
-			transparent,
-			rgba(29, 185, 84, 0.5),
-			transparent
-		);
-		transform: scaleX(0);
-		transition: transform 0.8s ease 0.3s;
-	}
 
-	.label-section.show .label-line {
-		transform: scaleX(1);
-	}
 
-	.label-line.left {
-		transform-origin: right;
-	}
-	.label-line.right {
-		transform-origin: left;
-	}
 
 	.label {
 		font-size: 0.875rem;
@@ -291,10 +278,6 @@
 		white-space: nowrap;
 	}
 
-	.unicode {
-		font-family: "JetBrains Mono", monospace;
-		color: #1db954;
-	}
 
 	/* Poster Section */
 	.poster-section {
@@ -309,15 +292,52 @@
 		transform: translateY(0) scale(1);
 	}
 
+	.rank-watermark {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		transform: translate(-50%, -52%);
+		z-index: 0;
+		font-family: "Unbounded", sans-serif;
+		font-size: clamp(7rem, 34vw, 13rem);
+		font-weight: 800;
+		line-height: 1;
+		color: rgba(255,255,255,0.08);
+		text-shadow: 0 0 42px rgba(0,229,255,0.14);
+		pointer-events: none;
+	}
+
 	.poster-frame {
-		width: 200px;
-		max-width: 55vw;
+		width: 224px;
+		animation: posterLevitate 6s ease-in-out infinite alternate;
+		max-width: 58vw;
 		aspect-ratio: 2/3;
 		border-radius: 16px;
 		overflow: hidden;
 		box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
 		position: relative;
 		z-index: 1;
+	}
+
+	.poster-frame::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,0.24) 48%, transparent 62%);
+		transform: translateX(-130%);
+		animation: posterSheen 5.5s ease-in-out infinite;
+		pointer-events: none;
+	}
+
+	@keyframes posterLevitate {
+		from { transform: translateY(0) rotate(-0.6deg); }
+		to { transform: translateY(-8px) rotate(0.8deg); }
+	}
+
+	@keyframes posterSheen {
+		0%, 48% { transform: translateX(-130%); opacity: 0; }
+		58% { opacity: 0.55; }
+		78%, 100% { transform: translateX(130%); opacity: 0; }
 	}
 
 	.poster {
@@ -357,7 +377,7 @@
 		border-radius: 50px;
 		background: radial-gradient(
 			circle,
-			rgba(29, 185, 84, 0.3) 0%,
+			rgba(0, 229, 255, 0.3) 0%,
 			transparent 70%
 		);
 		z-index: 0;
@@ -412,7 +432,7 @@
 		align-items: center;
 		gap: 1.25rem;
 		padding: 1rem 1.5rem;
-		background: rgba(20, 20, 20, 0.85);
+		background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.035));
 		border-radius: 12px;
 		border: 1px solid rgba(255, 255, 255, 0.1);
 		backdrop-filter: blur(10px);
@@ -444,6 +464,7 @@
 		text-transform: uppercase;
 		letter-spacing: 0.1em;
 		margin-top: 0.125rem;
+		white-space: nowrap;
 	}
 
 	.stat-divider {
@@ -471,8 +492,8 @@
 		}
 
 		.poster-frame {
-			width: 160px;
-			max-width: 45vw;
+			width: 184px;
+			max-width: 52vw;
 			border-radius: 12px;
 		}
 

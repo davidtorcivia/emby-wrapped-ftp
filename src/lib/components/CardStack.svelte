@@ -15,6 +15,7 @@
 	// Touch handling
 	let touchStartY = 0;
 	let touchStartX = 0;
+	let lastTouchNavigation = 0;
 
 	function goToCard(index: number) {
 		if (isTransitioning || index < 0 || index >= totalCards) return;
@@ -39,6 +40,7 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
+		if (event.key === " " && (event.target as HTMLElement | null)?.closest?.("button, a, input, textarea, select")) return;
 		switch (event.key) {
 			case "ArrowRight":
 			case "ArrowDown":
@@ -71,6 +73,7 @@
 
 		// Prioritize vertical swipes
 		if (Math.abs(diffY) > Math.abs(diffX) && Math.abs(diffY) > minSwipe) {
+			lastTouchNavigation = Date.now();
 			if (diffY > 0) {
 				nextCard();
 			} else {
@@ -81,6 +84,7 @@
 
 	function handleClick(event: MouseEvent) {
 		// Ignore clicks on buttons or interactive elements
+		if (Date.now() - lastTouchNavigation < 700) return;
 		if ((event.target as HTMLElement).closest("button, a, input")) return;
 
 		const rect = containerEl.getBoundingClientRect();
@@ -103,16 +107,15 @@
 	});
 </script>
 
+<svelte:window on:keydown={handleKeydown} on:click={handleClick} />
+
 <div
 	class="card-stack"
 	bind:this={containerEl}
-	tabindex="0"
 	role="region"
 	aria-label="Wrapped story cards"
-	on:keydown={handleKeydown}
 	on:touchstart={handleTouchStart}
 	on:touchend={handleTouchEnd}
-	on:click={handleClick}
 >
 	<!-- Cards -->
 	<div class="cards-container">
@@ -122,6 +125,7 @@
 				class:active={i === currentCard}
 				class:prev={i < currentCard}
 				class:next={i > currentCard}
+				inert={i !== currentCard}
 			>
 				<slot
 					currentIndex={currentCard}
@@ -136,7 +140,7 @@
 	<div class="nav-overlay">
 		<!-- Progress dots -->
 		<div class="progress-container">
-			<ProgressDots total={totalCards} current={currentCard} />
+			<ProgressDots total={totalCards} current={currentCard} on:select={(event) => goToCard(event.detail.index)} />
 		</div>
 
 		<!-- Navigation hints -->
@@ -144,17 +148,19 @@
 			{#if currentCard > 0}
 				<button
 					class="nav-btn prev"
+					aria-label="Previous card"
 					on:click|stopPropagation={prevCard}
 				>
-					<span>{UNICODE.triangleUp}</span>
+					<span class="triangle triangle-up" aria-hidden="true"></span>
 				</button>
 			{/if}
 			{#if currentCard < totalCards - 1}
 				<button
 					class="nav-btn next"
+					aria-label="Next card"
 					on:click|stopPropagation={nextCard}
 				>
-					<span>{UNICODE.triangleDown}</span>
+					<span class="triangle triangle-down" aria-hidden="true"></span>
 				</button>
 			{/if}
 		</div>
@@ -169,14 +175,15 @@
 		height: 100dvh;
 		overflow: hidden;
 		outline: none;
-		background: #0a0a0a;
+		background: transparent;
 	}
 
 	.cards-container {
 		position: relative;
 		width: 100%;
 		height: 100%;
-		perspective: 1200px;
+		perspective: 1400px;
+		transform-style: preserve-3d;
 	}
 
 	.card-wrapper {
@@ -184,15 +191,19 @@
 		inset: 0;
 		opacity: 0;
 		/* Default state (hidden) */
-		transform: scale(0.9) translateY(20px);
-		filter: blur(10px);
+		transform: scale(0.9) translateY(28px) rotateX(5deg);
 		pointer-events: none;
+		filter: blur(8px);
 		transition:
-			opacity 0.8s cubic-bezier(0.19, 1, 0.22, 1),
-			transform 0.8s cubic-bezier(0.19, 1, 0.22, 1),
-			filter 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+			opacity 0.72s cubic-bezier(0.19, 1, 0.22, 1),
+			transform 0.72s cubic-bezier(0.19, 1, 0.22, 1),
+			filter 0.72s cubic-bezier(0.19, 1, 0.22, 1);
 		z-index: 1;
 		will-change: transform, opacity, filter;
+	}
+
+	.card-wrapper:not(.active) :global(button) {
+		visibility: hidden;
 	}
 
 	.card-wrapper.active {
@@ -205,16 +216,16 @@
 
 	.card-wrapper.prev {
 		opacity: 0;
-		transform: scale(1.1) translateY(-50px);
-		filter: blur(20px);
+		transform: scale(1.08) translateY(-58px) rotateX(-8deg);
+		filter: blur(16px);
 		z-index: 5;
 	}
 
 	.card-wrapper.next {
 		/* Adjusted for coming from below */
 		opacity: 0;
-		transform: scale(0.95) translateY(50px);
-		filter: blur(10px);
+		transform: scale(0.94) translateY(58px) rotateX(8deg);
+		filter: blur(8px);
 		z-index: 5;
 	}
 
@@ -231,6 +242,8 @@
 
 	.progress-container {
 		display: flex;
+		width: fit-content;
+		margin: 0 auto;
 		justify-content: center;
 		pointer-events: auto;
 	}
@@ -260,10 +273,20 @@
 		transition: all 0.2s ease;
 	}
 
+	.triangle {
+		width: 0;
+		height: 0;
+		border-left: 7px solid transparent;
+		border-right: 7px solid transparent;
+	}
+
+	.triangle-up { border-bottom: 10px solid currentColor; }
+	.triangle-down { border-top: 10px solid currentColor; }
+
 	.nav-btn:hover {
-		background: rgba(29, 185, 84, 0.2);
-		border-color: rgba(29, 185, 84, 0.3);
-		color: #1db954;
+		background: rgba(0, 229, 255, 0.2);
+		border-color: rgba(0, 229, 255, 0.3);
+		color: #00e5ff;
 	}
 
 	/* Mobile: position at bottom inline with audio controls */

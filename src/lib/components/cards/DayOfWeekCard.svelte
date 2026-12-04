@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import {
-		UNICODE,
-		formatDayShort,
-		getDayPersonality,
-	} from "$lib/utils/format";
+	import { formatDayShort } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
@@ -34,7 +30,6 @@
 	}
 
 	$: maxDay = Math.max(...stats.heatmap.days);
-	$: personality = getDayPersonality(stats.peakDay);
 
 	function getDayHeight(value: number): number {
 		return maxDay > 0 ? (value / maxDay) * 100 : 0;
@@ -63,8 +58,7 @@
 	<div class="card-content">
 		<!-- Title -->
 		<div class="title-section" class:show={phase >= 1}>
-			<span class="unicode">{UNICODE.sparkle}</span>
-			<h2 class="section-title font-display">Your Week in Review</h2>
+			<h2 class="section-title font-display">Viewing by day</h2>
 		</div>
 
 		<!-- Chart -->
@@ -113,9 +107,8 @@
 
 		<!-- Personality Badge -->
 		<div class="personality-badge" class:show={phase >= 3}>
-			<span class="badge-label">You're a</span>
-			<h3 class="badge-title font-display">{personality.label}</h3>
-			<p class="badge-tagline">{personality.tagline}</p>
+			<h3 class="badge-title font-display">{stats.weekendPercentage}%</h3>
+			<p class="badge-tagline">of viewing happened on weekends</p>
 		</div>
 	</div>
 </div>
@@ -173,11 +166,6 @@
 		transform: translateY(0);
 	}
 
-	.unicode {
-		font-family: "JetBrains Mono", monospace;
-		font-size: 1.25rem;
-		color: #7c3aed;
-	}
 
 	.section-title {
 		font-size: 1.5rem;
@@ -257,7 +245,7 @@
 	}
 
 	.bar.weekday {
-		background: linear-gradient(to top, #1db954, #22d3ee);
+		background: linear-gradient(to top, #00e5ff, #22d3ee);
 	}
 
 	.bar.weekend {
@@ -303,7 +291,7 @@
 	}
 
 	.legend-dot.weekday {
-		background: linear-gradient(135deg, #1db954, #22d3ee);
+		background: linear-gradient(135deg, #00e5ff, #22d3ee);
 	}
 
 	.legend-dot.weekend {
@@ -320,7 +308,7 @@
 		background: linear-gradient(
 			135deg,
 			rgba(124, 58, 237, 0.15) 0%,
-			rgba(29, 185, 84, 0.15) 100%
+			rgba(0, 229, 255, 0.15) 100%
 		);
 		border-radius: 16px;
 		border: 1px solid rgba(124, 58, 237, 0.25);
@@ -334,19 +322,13 @@
 		transform: scale(1);
 	}
 
-	.badge-label {
-		font-size: 0.75rem;
-		color: rgba(255, 255, 255, 0.5);
-		text-transform: uppercase;
-		letter-spacing: 0.15em;
-	}
 
 	.badge-title {
 		font-size: 1.75rem;
 		font-weight: 700;
 		color: white;
 		margin: 0;
-		background: linear-gradient(135deg, #7c3aed 0%, #1db954 100%);
+		background: linear-gradient(135deg, #7c3aed 0%, #00e5ff 100%);
 		-webkit-background-clip: text;
 		-webkit-text-fill-color: transparent;
 		background-clip: text;

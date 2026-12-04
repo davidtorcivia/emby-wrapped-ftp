@@ -4,6 +4,7 @@ import { createHash } from 'crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { env } from '$env/dynamic/private';
+import { dev } from '$app/environment';
 
 // Use /tmp for cache to work with read-only filesystem in Docker
 const CACHE_DIR = process.env.NODE_ENV === 'production' ? '/tmp/image-cache' : '.cache/images';
@@ -22,6 +23,11 @@ function isAllowedUrl(urlString: string): boolean {
 
         // Check static whitelist
         if (ALLOWED_DOMAINS.some(d => hostname === d || hostname.endsWith('.' + d))) {
+            return true;
+        }
+
+        // Demo artwork in local development
+        if (dev && hostname === 'picsum.photos') {
             return true;
         }
 
@@ -108,7 +114,26 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
     }
 
     try {
-        const response = await fetch(imageUrl);
+        let fetchUrl = imageUrl;
+        const embyUrl = env.EMBY_URL || env.EMBY_SERVER_URL;
+        if (embyUrl) {
+            const target = new URL(fetchUrl);
+            const emby = new URL(embyUrl);
+            const prefix = emby.pathname.replace(/\/$/, '');
+            if (target.hostname.toLowerCase() === emby.hostname.toLowerCase()) {
+                const pathWithoutPrefix = prefix && target.pathname.startsWith(prefix)
+                    ? target.pathname.slice(prefix.length)
+                    : target.pathname;
+                if (!/^\/(Items|Users)\/[^/]+\/Images\//.test(pathWithoutPrefix)) {
+                    return new Response('Forbidden: not an image endpoint', { status: 403 });
+                }
+                if (!target.searchParams.get('api_key') && env.EMBY_API_KEY) {
+                    target.searchParams.set('api_key', env.EMBY_API_KEY);
+                    fetchUrl = target.toString();
+                }
+            }
+        }
+        const response = await fetch(fetchUrl);
 
         if (!response.ok) {
             return new Response('Failed to fetch image', { status: response.status });

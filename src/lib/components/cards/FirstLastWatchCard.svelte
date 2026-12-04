@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { UNICODE, formatDate } from "$lib/utils/format";
+	import { formatDate } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
@@ -43,7 +43,7 @@
 	$: lastDate = stats.lastWatch ? formatDate(stats.lastWatch.date) : "";
 	$: firstType = stats.firstWatch?.type.toLowerCase() || "";
 	$: lastType = stats.lastWatch?.type.toLowerCase() || "";
-	$: totalPlays = stats.episodesWatched + stats.moviesWatched;
+	$: totalPlays = stats.totalPlays;
 </script>
 
 <div class="card-base" class:visible id="journey-card">
@@ -57,8 +57,7 @@
 	<div class="card-content">
 		<!-- Title -->
 		<div class="title-section" class:show={phase >= 1}>
-			<span class="unicode">{UNICODE.arrow}</span>
-			<h2 class="section-title font-display">Your 2025 Journey</h2>
+			<h2 class="section-title font-display">First and last</h2>
 		</div>
 
 		<!-- Timeline -->
@@ -67,10 +66,10 @@
 			<div class="timeline-card first" class:show={phase >= 2}>
 				<div class="card-header">
 					<div class="icon-circle start">
-						<span class="icon">{UNICODE.triangleUp}</span>
+						<span class="icon triangle-icon up"></span>
 					</div>
 					<div class="header-text">
-						<span class="label-text">IT ALL STARTED WITH</span>
+						<span class="label-text">First play</span>
 						<span class="date-text font-mono">{firstDate}</span>
 					</div>
 				</div>
@@ -83,7 +82,7 @@
 				<div class="connector-line"></div>
 				<div class="connector-badge">
 					<span class="badge-number font-mono">{totalPlays}</span>
-					<span class="badge-label">plays later</span>
+					<span class="badge-label">total plays</span>
 				</div>
 				<div class="connector-line"></div>
 			</div>
@@ -92,10 +91,10 @@
 			<div class="timeline-card last" class:show={phase >= 4}>
 				<div class="card-header">
 					<div class="icon-circle end">
-						<span class="icon">{UNICODE.triangleDown}</span>
+						<span class="icon triangle-icon down"></span>
 					</div>
 					<div class="header-text">
-						<span class="label-text">MOST RECENTLY</span>
+						<span class="label-text">Last play</span>
 						<span class="date-text font-mono">{lastDate}</span>
 					</div>
 				</div>
@@ -104,10 +103,15 @@
 			</div>
 		</div>
 
-		<!-- Tagline -->
-		<div class="tagline" class:show={phase >= 5}>
-			<span class="tagline-icon">{UNICODE.infinity}</span>
-			<p>The story continues...</p>
+		<div class="year-stats" class:show={phase >= 5}>
+			<div>
+				<strong class="font-mono">{stats.activeDays}</strong>
+				<span>active days</span>
+			</div>
+			<div>
+				<strong class="font-mono">{stats.longestStreak}</strong>
+				<span>day streak</span>
+			</div>
 		</div>
 	</div>
 </div>
@@ -145,9 +149,9 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 2rem;
+		gap: 1.35rem;
 		width: 100%;
-		max-width: 360px;
+		max-width: 380px;
 	}
 
 	/* Title */
@@ -165,11 +169,6 @@
 		transform: translateY(0);
 	}
 
-	.unicode {
-		font-family: "JetBrains Mono", monospace;
-		font-size: 1.25rem;
-		color: #1db954;
-	}
 
 	.section-title {
 		font-size: 1.5rem;
@@ -204,7 +203,7 @@
 	}
 
 	.timeline-card.first {
-		border-left: 3px solid #1db954;
+		border-left: 3px solid #00e5ff;
 	}
 
 	.timeline-card.last {
@@ -234,7 +233,7 @@
 	}
 
 	.icon-circle.start {
-		background: rgba(29, 185, 84, 0.15);
+		background: rgba(0, 229, 255, 0.15);
 	}
 
 	.icon-circle.end {
@@ -247,7 +246,7 @@
 	}
 
 	.icon-circle.start .icon {
-		color: #1db954;
+		color: #00e5ff;
 	}
 	.icon-circle.end .icon {
 		color: #7c3aed;
@@ -304,7 +303,7 @@
 	.connector-line {
 		width: 40px;
 		height: 2px;
-		background: linear-gradient(90deg, #1db954, #7c3aed);
+		background: linear-gradient(90deg, #00e5ff, #7c3aed);
 		border-radius: 1px;
 	}
 
@@ -331,30 +330,27 @@
 		letter-spacing: 0.05em;
 	}
 
-	/* Tagline */
-	.tagline {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
+	.year-stats {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: 0.65rem;
+		width: 100%;
 		opacity: 0;
-		transform: translateY(20px);
-		transition: all 0.5s ease;
+		transform: translateY(18px);
+		transition: all 0.55s var(--ease-cinema);
 	}
 
-	.tagline.show {
-		opacity: 1;
-		transform: translateY(0);
+	.year-stats.show { opacity: 1; transform: translateY(0); }
+
+	.year-stats div {
+		padding: 0.65rem 0.5rem;
+		border-radius: 14px;
+		background: linear-gradient(135deg, rgba(255,255,255,0.07), rgba(255,255,255,0.028));
+		border: 1px solid rgba(255,255,255,0.09);
+		text-align: center;
 	}
 
-	.tagline-icon {
-		font-family: "JetBrains Mono", monospace;
-		color: rgba(255, 255, 255, 0.3);
-	}
+	.year-stats strong { display: block; color: white; font-size: 1.22rem; line-height: 1; }
+	.year-stats span { display: block; margin-top: 0.25rem; color: rgba(255,255,255,0.48); font-size: 0.68rem; }
 
-	.tagline p {
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.4);
-		margin: 0;
-		font-style: italic;
-	}
 </style>

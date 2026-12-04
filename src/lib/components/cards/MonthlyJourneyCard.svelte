@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { UNICODE, formatMonthShort } from "$lib/utils/format";
+	import { formatMonthShort } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
@@ -40,7 +40,7 @@
 	function getMonthInsight(): string {
 		const monthName = formatMonthShort(peakMonth);
 		const hours = Math.round(stats.heatmap.months[peakMonth] / 60);
-		return `${monthName} was your streaming month with ${hours} hours`;
+		return `${monthName}: ${hours} hours.`;
 	}
 </script>
 
@@ -55,8 +55,7 @@
 	<div class="card-content">
 		<!-- Title -->
 		<div class="title-section" class:show={phase >= 1}>
-			<span class="unicode">{UNICODE.triangleUp}</span>
-			<h2 class="section-title font-display">Your Year in Motion</h2>
+			<h2 class="section-title font-display">Viewing by month</h2>
 		</div>
 
 		<!-- Monthly chart -->
@@ -94,7 +93,6 @@
 
 		<!-- Insight -->
 		<div class="insight" class:show={phase >= 4}>
-			<span class="insight-icon">{UNICODE.sparkle}</span>
 			<p>{getMonthInsight()}</p>
 		</div>
 	</div>
@@ -153,11 +151,6 @@
 		transform: translateY(0);
 	}
 
-	.unicode {
-		font-family: "JetBrains Mono", monospace;
-		font-size: 1.25rem;
-		color: #1db954;
-	}
 
 	.section-title {
 		font-size: 1.5rem;
@@ -200,7 +193,7 @@
 		width: 100%;
 		max-width: 24px;
 		height: 0%;
-		background: linear-gradient(to top, #1db954, #3b82f6);
+		background: linear-gradient(to top, #00e5ff, #3b82f6);
 		border-radius: 4px 4px 0 0;
 		margin-top: auto;
 		position: relative;
@@ -286,10 +279,6 @@
 		transform: translateY(0);
 	}
 
-	.insight-icon {
-		font-family: "JetBrains Mono", monospace;
-		color: #f97316;
-	}
 
 	.insight p {
 		font-size: 0.875rem;

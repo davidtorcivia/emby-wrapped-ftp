@@ -1,15 +1,17 @@
+import { WRAPPED_YEAR } from '$lib/config';
 import { emby, type PlaybackActivity, type EmbyItem } from './emby';
 
 export interface TopItem {
     id: string;
     name: string;
     imageUrl: string;
-    tmdbImageUrl?: string;  // TMDB fallback
+    tmdbImageUrl?: string;
     minutes: number;
     count: number;
-    // For shows
     episodes?: number;
     seriesId?: string;
+    rating?: number;
+    year?: number;
 }
 
 export interface GenreStat {
@@ -19,9 +21,9 @@ export interface GenreStat {
 }
 
 export interface HeatmapData {
-    hours: number[];   // 24 values (0-23)
-    days: number[];    // 7 values (Sun-Sat)
-    months: number[];  // 12 values (Jan-Dec)
+    hours: number[];
+    days: number[];
+    months: number[];
 }
 
 export interface BingeSession {
@@ -40,116 +42,175 @@ export interface MusicStats {
     topAlbums: { name: string; artist: string; minutes: number }[];
 }
 
+export interface DecadeStat {
+    label: string;
+    minutes: number;
+    percentage: number;
+}
+
+export interface PersonStat {
+    name: string;
+    minutes: number;
+    titles: number;
+}
+
+export interface AwardCandidate {
+    name: string;
+    imageUrl: string;
+    minutes: number;
+    count: number;
+    rating?: number;
+}
+
+export interface AwardStat {
+    key: string;
+    category: string;
+    title: string;
+    value: string;
+    subtitle: string;
+    imageUrl?: string;
+    accent: 'cyan' | 'violet' | 'gold' | 'rose';
+}
+
 export interface UserStats {
     userId: string;
     username: string;
     year: number;
     generatedAt: string;
 
-    // Time stats
     totalMinutes: number;
     totalDays: number;
+    totalPlays: number;
+    uniqueItems: number;
+    rewatchedItems: number;
 
-    // Content counts
     moviesWatched: number;
     episodesWatched: number;
     uniqueShows: number;
     uniqueMovies: number;
 
-    // Top content
     topMovies: TopItem[];
     topShows: TopItem[];
     topGenres: GenreStat[];
-    totalGenresExplored: number;  // Total count before slicing to top 8
+    totalGenresExplored: number;
 
-    // Temporal patterns
     heatmap: HeatmapData;
     peakHour: number;
     peakDay: number;
     peakMonth: number;
+    peakHourMinutes: number;
+    peakDayMinutes: number;
+    peakMonthMinutes: number;
 
-    // Viewing personality
-    isNightOwl: boolean;   // Most viewing 9pm-3am
-    isEarlyBird: boolean;  // Most viewing 5am-10am
-    isWeekendWarrior: boolean; // Weekend > weekday viewing
+    activeDays: number;
+    longestStreak: number;
+    averageMinutesPerActiveDay: number;
+    biggestDay: { date: string; minutes: number } | null;
+    weekendPercentage: number;
+    lateNightPercentage: number;
 
-    // Streaks and binges
+    isNightOwl: boolean;
+    isEarlyBird: boolean;
+    isWeekendWarrior: boolean;
+
     longestBinge: BingeSession | null;
-    bingeCount: number;  // Number of 3+ episode sessions
+    bingeCount: number;
 
-    // First and last
     firstWatch: { id: string; name: string; date: string; type: string } | null;
     lastWatch: { id: string; name: string; date: string; type: string } | null;
 
-    // Music (optional)
     music?: MusicStats;
 
-    // Primary genre for personality (most watched)
     primaryGenre: string | null;
     primaryGenrePercentage: number;
     secondaryGenre: string | null;
+    genreDiversity: number;
+    movieToTvRatio: number;
 
-    // Diversity and preference ratios
-    genreDiversity: number;  // 0-1, higher = more diverse viewing
-    movieToTvRatio: number;  // >1 = prefers movies, <1 = prefers TV
+    decades: DecadeStat[];
+    topActors: PersonStat[];
+    topDirectors: PersonStat[];
+    averageCommunityRating: number | null;
+    highlyRatedCount: number;
+    hiddenGem: AwardCandidate | null;
+    crowdPleaser: AwardCandidate | null;
+    mostRewatched: AwardCandidate | null;
+    awards: AwardStat[];
+    obsessionIndex: number;
 }
 
-/**
- * Parse datetime from date + time strings
- */
 function parseDateTime(date: string, time: string): Date {
     return new Date(`${date}T${time}`);
 }
 
-/**
- * Aggregate playback data into user stats
- */
-export async function aggregateUserStats(userId: string, username: string, year: number = 2025): Promise<UserStats> {
-    // Fetch user playback activity
-    const allActivity = await emby.getUserPlaybackActivity(userId, 365);
+function getItemYear(item?: EmbyItem): number | null {
+    if (item?.ProductionYear) return item.ProductionYear;
+    if (item?.PremiereDate) {
+        const year = new Date(item.PremiereDate).getFullYear();
+        return Number.isFinite(year) ? year : null;
+    }
+    return null;
+}
 
-    // Separate video and audio content
+function displayNameForActivity(activity: PlaybackActivity, item?: EmbyItem): string {
+    const type = activity.item_type.toLowerCase();
+    if (type === 'episode') {
+        return item?.SeriesName || activity.item_name.split(' - ')[0] || activity.item_name;
+    }
+    return item?.Name || activity.item_name;
+}
+
+function imageForActivity(activity: PlaybackActivity, item?: EmbyItem): string {
+    const itemId = String(activity.item_id);
+    const type = activity.item_type.toLowerCase();
+    const imageId = type === 'episode' ? item?.SeriesId || itemId : itemId;
+    return emby.getImageUrl(imageId, 'Primary', 400);
+}
+
+/**
+ * Aggregate playback data into a rich year-in-review story.
+ */
+export async function aggregateUserStats(userId: string, username: string, year: number = WRAPPED_YEAR): Promise<UserStats> {
+    const allActivity = await emby.getUserPlaybackActivity(userId, 400);
+
     const videoActivity = allActivity.filter(a => {
         if (!a.date.startsWith(String(year))) return false;
         const itemType = a.item_type.toLowerCase();
-        // Exclude music and audio from video stats
         return itemType !== 'audio' && itemType !== 'musicvideo';
     });
 
     const audioActivity = allActivity.filter(a => {
         if (!a.date.startsWith(String(year))) return false;
-        const itemType = a.item_type.toLowerCase();
-        return itemType === 'audio';
+        return a.item_type.toLowerCase() === 'audio';
     });
 
-    // Calculate total time (duration is in seconds)
-    const totalMinutes = Math.round(videoActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60);
+    const totalMinutesExact = videoActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60;
+    const totalMinutes = Math.round(totalMinutesExact);
     const totalDays = Math.round(totalMinutes / 1440 * 100) / 100;
+    const totalPlays = videoActivity.length;
 
-    // Count by type
     const movies = videoActivity.filter(a => a.item_type.toLowerCase() === 'movie');
     const episodes = videoActivity.filter(a => a.item_type.toLowerCase() === 'episode');
 
-    // Get unique items
     const uniqueMovieIds = new Set(movies.map(m => String(m.item_id)));
     const uniqueShowIds = new Set<string>();
+    const uniqueItemIds = new Set(videoActivity.map(a => String(a.item_id)));
 
-    // Aggregate by item for top lists
     const movieStats = new Map<string, { minutes: number; count: number; name: string }>();
     const showStats = new Map<string, { minutes: number; count: number; name: string; episodes: Set<string>; seriesId?: string }>();
     const genreMinutes = new Map<string, number>();
+    const decadeMinutes = new Map<string, number>();
+    const peopleMinutes = new Map<string, { name: string; type: string; minutes: number; titles: Set<string> }>();
+    const itemPlayStats = new Map<string, { minutes: number; count: number; activity: PlaybackActivity }>();
 
-    // Collect all unique item IDs we need to fetch details for
     const allItemIds = new Set<string>();
     videoActivity.forEach(a => allItemIds.add(String(a.item_id)));
 
-    // Fetch item details for ALL items (for correct images)
     const itemDetails = new Map<string, EmbyItem>();
     const itemIdList = [...allItemIds];
 
     try {
-        // Batch fetch items in chunks of 50
-        for (let i = 0; i < Math.min(itemIdList.length, 200); i += 50) {
+        for (let i = 0; i < itemIdList.length; i += 50) {
             const batch = itemIdList.slice(i, i + 50);
             const items = await emby.getItems(userId, batch);
             items.forEach(item => itemDetails.set(item.Id, item));
@@ -158,83 +219,106 @@ export async function aggregateUserStats(userId: string, username: string, year:
         console.warn('Failed to fetch item details:', e);
     }
 
-    // Process each activity
     for (const activity of videoActivity) {
         const itemId = String(activity.item_id);
         const item = itemDetails.get(itemId);
         const minutes = parseInt(activity.duration || '0', 10) / 60;
         const itemType = activity.item_type.toLowerCase();
 
+        const play = itemPlayStats.get(itemId) || { minutes: 0, count: 0, activity };
+        play.minutes += minutes;
+        play.count += 1;
+        itemPlayStats.set(itemId, play);
+
+        const productionYear = getItemYear(item);
+        if (productionYear) {
+            const decade = `${Math.floor(productionYear / 10) * 10}s`;
+            decadeMinutes.set(decade, (decadeMinutes.get(decade) || 0) + minutes);
+        }
+
+        if (item?.People) {
+            for (const person of item.People) {
+                const type = person.Type?.toLowerCase() || '';
+                if (type !== 'actor' && type !== 'director') continue;
+                const key = `${type}:${person.Name}`;
+                const existing = peopleMinutes.get(key) || {
+                    name: person.Name,
+                    type,
+                    minutes: 0,
+                    titles: new Set<string>()
+                };
+                existing.minutes += minutes;
+                existing.titles.add(itemId);
+                peopleMinutes.set(key, existing);
+            }
+        }
+
         if (itemType === 'movie') {
-            const existing = movieStats.get(itemId) || { minutes: 0, count: 0, name: activity.item_name };
+            const existing = movieStats.get(itemId) || { minutes: 0, count: 0, name: displayNameForActivity(activity, item) };
             existing.minutes += minutes;
             existing.count += 1;
             movieStats.set(itemId, existing);
 
-            // Genres
             if (item?.Genres) {
                 for (const genre of item.Genres) {
-                    genreMinutes.set(genre, (genreMinutes.get(genre) || 0) + minutes);
+                    genreMinutes.set(genre, (genreMinutes.get(genre) || 0) + minutes / item.Genres.length);
                 }
             }
         } else if (itemType === 'episode') {
-            // Extract show name from "Show Name - sXXeXX - Episode Title" format
-            const showName = activity.item_name.split(' - ')[0] || activity.item_name;
+            const showName = displayNameForActivity(activity, item);
             const showId = item?.SeriesId || showName.toLowerCase().replace(/\s+/g, '_');
             uniqueShowIds.add(showId);
 
             const existing = showStats.get(showId) || {
                 minutes: 0,
                 count: 0,
-                name: item?.SeriesName || showName,
-                episodes: new Set(),
+                name: showName,
+                episodes: new Set<string>(),
                 seriesId: item?.SeriesId
             };
             existing.minutes += minutes;
             existing.count += 1;
             existing.episodes.add(itemId);
-            // Update seriesId if we find it
-            if (item?.SeriesId && !existing.seriesId) {
-                existing.seriesId = item.SeriesId;
-            }
+            if (item?.SeriesId && !existing.seriesId) existing.seriesId = item.SeriesId;
             showStats.set(showId, existing);
 
-            // Genres from show
             if (item?.Genres) {
                 for (const genre of item.Genres) {
-                    genreMinutes.set(genre, (genreMinutes.get(genre) || 0) + minutes);
+                    genreMinutes.set(genre, (genreMinutes.get(genre) || 0) + minutes / item.Genres.length);
                 }
             }
         }
     }
 
-    // Build top movies list - SORTED BY MINUTES (time watched), not play count
     const topMovies: TopItem[] = [...movieStats.entries()]
         .sort((a, b) => b[1].minutes - a[1].minutes)
         .slice(0, 10)
-        .map(([id, stats]) => ({
-            id,
-            name: stats.name,
-            imageUrl: emby.getImageUrl(id, 'Primary', 400),
-            minutes: Math.round(stats.minutes),
-            count: stats.count
-        }));
+        .map(([id, stats]) => {
+            const item = itemDetails.get(id);
+            return {
+                id,
+                name: stats.name,
+                imageUrl: emby.getImageUrl(id, 'Primary', 400),
+                minutes: Math.round(stats.minutes),
+                count: stats.count,
+                rating: item?.CommunityRating,
+                year: getItemYear(item) || undefined
+            };
+        });
 
-    // Build top shows list - use SeriesId for image
     const topShows: TopItem[] = [...showStats.entries()]
         .sort((a, b) => b[1].minutes - a[1].minutes)
         .slice(0, 10)
         .map(([id, stats]) => {
-            // Use the stored seriesId if available, otherwise try to find one
             let imageId = stats.seriesId;
             if (!imageId) {
-                // Try to find a real series ID from item details
                 const episodeWithSeriesId = [...itemDetails.values()].find(
                     item => (item.SeriesName === stats.name || item.SeriesId === id) && item.SeriesId
                 );
                 imageId = episodeWithSeriesId?.SeriesId || id;
             }
 
+            const sampleEpisode = [...stats.episodes].map(episodeId => itemDetails.get(episodeId)).find(Boolean);
             return {
                 id,
                 name: stats.name,
@@ -242,26 +326,27 @@ export async function aggregateUserStats(userId: string, username: string, year:
                 minutes: Math.round(stats.minutes),
                 count: stats.count,
                 episodes: stats.episodes.size,
-                seriesId: imageId
+                seriesId: imageId,
+                rating: sampleEpisode?.CommunityRating,
+                year: getItemYear(sampleEpisode) || undefined
             };
         });
 
-    // Build genre stats - show AT LEAST 5 genres (topGenres is for display, totalGenresExplored is for stats)
     const totalGenresExplored = genreMinutes.size;
-    const totalGenreMinutes = [...genreMinutes.values()].reduce((a, b) => a + b, 0) || 1;
-    const topGenres: GenreStat[] = [...genreMinutes.entries()]
+    const totalGenreMinutes = totalMinutesExact || 1;
+    const allGenreStats = [...genreMinutes.entries()]
         .sort((a, b) => b[1] - a[1])
-        .slice(0, Math.max(5, Math.min(8, genreMinutes.size)))  // At least 5, up to 8
         .map(([name, minutes]) => ({
             name,
             minutes: Math.round(minutes),
             percentage: Math.round((minutes / totalGenreMinutes) * 100)
         }));
+    const topGenres = allGenreStats.slice(0, Math.max(5, Math.min(8, allGenreStats.length)));
 
-    // Calculate heatmaps
     const hours = new Array(24).fill(0);
     const days = new Array(7).fill(0);
     const months = new Array(12).fill(0);
+    const minutesByDate = new Map<string, number>();
 
     for (const activity of videoActivity) {
         const date = parseDateTime(activity.date, activity.time);
@@ -270,15 +355,38 @@ export async function aggregateUserStats(userId: string, username: string, year:
         hours[date.getHours()] += minutes;
         days[date.getDay()] += minutes;
         months[date.getMonth()] += minutes;
+        minutesByDate.set(activity.date, (minutesByDate.get(activity.date) || 0) + minutes);
     }
 
-    // Find peaks
     const peakHour = hours.indexOf(Math.max(...hours));
     const peakDay = days.indexOf(Math.max(...days));
     const peakMonth = months.indexOf(Math.max(...months));
+    const peakHourMinutes = Math.round(hours[peakHour] || 0);
+    const peakDayMinutes = Math.round(days[peakDay] || 0);
+    const peakMonthMinutes = Math.round(months[peakMonth] || 0);
 
-    // Viewing personality
+    const activeDateKeys = [...minutesByDate.keys()].sort();
+    let longestStreak = activeDateKeys.length > 0 ? 1 : 0;
+    let currentStreak = activeDateKeys.length > 0 ? 1 : 0;
+    for (let i = 1; i < activeDateKeys.length; i++) {
+        const prev = new Date(`${activeDateKeys[i - 1]}T00:00:00`).getTime();
+        const curr = new Date(`${activeDateKeys[i]}T00:00:00`).getTime();
+        if (Math.round((curr - prev) / 86400000) === 1) {
+            currentStreak += 1;
+        } else {
+            longestStreak = Math.max(longestStreak, currentStreak);
+            currentStreak = 1;
+        }
+    }
+    longestStreak = Math.max(longestStreak, currentStreak);
+
+    const biggestDayEntry = [...minutesByDate.entries()].sort((a, b) => b[1] - a[1])[0];
+    const biggestDay = biggestDayEntry
+        ? { date: biggestDayEntry[0], minutes: Math.round(biggestDayEntry[1]) }
+        : null;
+
     const nightMinutes = hours.slice(21, 24).reduce((a, b) => a + b, 0) + hours.slice(0, 3).reduce((a, b) => a + b, 0);
+    const lateNightMinutes = hours.slice(22, 24).reduce((a, b) => a + b, 0) + hours.slice(0, 3).reduce((a, b) => a + b, 0);
     const morningMinutes = hours.slice(5, 10).reduce((a, b) => a + b, 0);
     const weekendMinutes = days[0] + days[6];
     const weekdayMinutes = days.slice(1, 6).reduce((a, b) => a + b, 0);
@@ -287,84 +395,63 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const isEarlyBird = totalMinutes > 0 && morningMinutes > totalMinutes * 0.25;
     const isWeekendWarrior = weekdayMinutes > 0 && weekendMinutes > weekdayMinutes * (2 / 5) * 1.5;
 
-    // FIXED: Detect binge sessions - group consecutive same-show episodes within reasonable time windows
-    // A binge is 3+ UNIQUE episodes of the SAME show watched within a single day/session
-
-    // First, group all episodes by date and show
-    const episodesByDateAndShow = new Map<string, PlaybackActivity[]>();
-
+    const seriesIdsByDateAndName = new Map<string, string>();
     for (const ep of episodes) {
-        const showName = ep.item_name.split(' - ')[0] || ep.item_name;
-        const showId = showName.toLowerCase().replace(/\s+/g, '_');
+        const item = itemDetails.get(String(ep.item_id));
+        const showName = displayNameForActivity(ep, item);
+        const nameKey = `${ep.date}|${showName.toLowerCase().replace(/\s+/g, '_')}`;
+        if (item?.SeriesId && !seriesIdsByDateAndName.has(nameKey)) seriesIdsByDateAndName.set(nameKey, item.SeriesId);
+    }
+
+    const episodesByDateAndShow = new Map<string, PlaybackActivity[]>();
+    for (const ep of episodes) {
+        const item = itemDetails.get(String(ep.item_id));
+        const showName = displayNameForActivity(ep, item);
+        const nameKey = `${ep.date}|${showName.toLowerCase().replace(/\s+/g, '_')}`;
+        const showId = item?.SeriesId || seriesIdsByDateAndName.get(nameKey) || showName.toLowerCase().replace(/\s+/g, '_');
         const dateKey = `${ep.date}|${showId}`;
 
-        if (!episodesByDateAndShow.has(dateKey)) {
-            episodesByDateAndShow.set(dateKey, []);
-        }
+        if (!episodesByDateAndShow.has(dateKey)) episodesByDateAndShow.set(dateKey, []);
         episodesByDateAndShow.get(dateKey)!.push(ep);
     }
 
     const bingeSessions: BingeSession[] = [];
-
     for (const [key, eps] of episodesByDateAndShow.entries()) {
         const showId = key.split('|')[1];
-        const showName = eps[0].item_name.split(' - ')[0] || eps[0].item_name;
+        const firstItem = itemDetails.get(String(eps[0].item_id));
+        const showName = displayNameForActivity(eps[0], firstItem);
+        const uniqueEpisodes = [...new Map(eps.map(e => [String(e.item_id), e])).values()];
 
-        // Get unique episodes by item_id (same episode watched multiple times doesn't count)
-        const uniqueEpisodes = [...new Map(eps.map(e => [e.item_id, e])).values()];
-
-        // Need at least 3 unique episodes to be a binge
         if (uniqueEpisodes.length < 3) continue;
 
-        // Sort by time
-        uniqueEpisodes.sort((a, b) => {
-            const timeA = parseDateTime(a.date, a.time).getTime();
-            const timeB = parseDateTime(b.date, b.time).getTime();
-            return timeA - timeB;
-        });
-
-        // Calculate total duration
+        uniqueEpisodes.sort((a, b) => parseDateTime(a.date, a.time).getTime() - parseDateTime(b.date, b.time).getTime());
         const totalSeconds = uniqueEpisodes.reduce((sum, e) => sum + parseInt(e.duration || '0', 10), 0);
-        const totalMinutes = Math.round(totalSeconds / 60);
-
-        // Sanity check: average at least 10 minutes per episode (shortest episodes are ~10-15 min)
-        const avgMinutesPerEp = totalMinutes / uniqueEpisodes.length;
-        if (avgMinutesPerEp < 10) continue;
+        const bingeMinutes = Math.round(totalSeconds / 60);
+        if (bingeMinutes / uniqueEpisodes.length < 10) continue;
 
         const firstEp = uniqueEpisodes[0];
         const lastEp = uniqueEpisodes[uniqueEpisodes.length - 1];
-
         bingeSessions.push({
             showName,
             showId,
             episodeCount: uniqueEpisodes.length,
             startTime: `${firstEp.date}T${firstEp.time}`,
             endTime: `${lastEp.date}T${lastEp.time}`,
-            totalMinutes
+            totalMinutes: bingeMinutes
         });
     }
 
-    // Find longest binge by episode count, with sanity check
     const longestBinge = bingeSessions.length > 0
-        ? bingeSessions
-            .filter(b => b.episodeCount <= 20)  // Max 20 episodes in one session (sanity cap)
-            .sort((a, b) => b.episodeCount - a.episodeCount)[0] || null
+        ? bingeSessions.filter(b => b.episodeCount <= 20).sort((a, b) => b.episodeCount - a.episodeCount)[0] || null
         : null;
 
-    // First and last watch
-    const sortedActivity = [...videoActivity].sort((a, b) => {
-        const dateA = parseDateTime(a.date, a.time);
-        const dateB = parseDateTime(b.date, b.time);
-        return dateA.getTime() - dateB.getTime();
-    });
-
+    const sortedActivity = [...videoActivity].sort((a, b) => parseDateTime(a.date, a.time).getTime() - parseDateTime(b.date, b.time).getTime());
     const firstWatch = sortedActivity.length > 0 ? {
         id: String(sortedActivity[0].item_id),
         name: sortedActivity[0].item_name,
         date: sortedActivity[0].date,
         type: sortedActivity[0].item_type
     } : null;
-
     const lastWatch = sortedActivity.length > 0 ? {
         id: String(sortedActivity[sortedActivity.length - 1].item_id),
         name: sortedActivity[sortedActivity.length - 1].item_name,
@@ -372,38 +459,152 @@ export async function aggregateUserStats(userId: string, username: string, year:
         type: sortedActivity[sortedActivity.length - 1].item_type
     } : null;
 
-    // Process music stats if available
     let musicStats: MusicStats | undefined;
     if (audioActivity.length > 0) {
         const musicMinutes = Math.round(audioActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60);
-
-        // Aggregate by artist (extracted from item name patterns)
         const artistMinutes = new Map<string, { minutes: number; count: number }>();
 
         for (const track of audioActivity) {
-            // Try to extract artist from "Artist - Song" format
             const parts = track.item_name.split(' - ');
             const artist = parts.length > 1 ? parts[0] : 'Unknown Artist';
             const minutes = parseInt(track.duration || '0', 10) / 60;
-
             const existing = artistMinutes.get(artist) || { minutes: 0, count: 0 };
             existing.minutes += minutes;
             existing.count += 1;
             artistMinutes.set(artist, existing);
         }
 
-        const topArtists = [...artistMinutes.entries()]
-            .sort((a, b) => b[1].minutes - a[1].minutes)
-            .slice(0, 5)
-            .map(([name, stats]) => ({ name, minutes: Math.round(stats.minutes), count: stats.count }));
-
         musicStats = {
             totalMinutes: musicMinutes,
             trackCount: audioActivity.length,
-            topArtists,
-            topAlbums: [] // Would need more complex parsing
+            topArtists: [...artistMinutes.entries()]
+                .sort((a, b) => b[1].minutes - a[1].minutes)
+                .slice(0, 5)
+                .map(([name, stats]) => ({ name, minutes: Math.round(stats.minutes), count: stats.count })),
+            topAlbums: []
         };
     }
+
+    const totalDecadeMinutes = totalMinutesExact || 1;
+    const decades: DecadeStat[] = [...decadeMinutes.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([label, minutes]) => ({
+            label,
+            minutes: Math.round(minutes),
+            percentage: Math.round((minutes / totalDecadeMinutes) * 100)
+        }));
+
+    const people = [...peopleMinutes.values()];
+    const toPersonStat = (person: { name: string; minutes: number; titles: Set<string> }): PersonStat => ({
+        name: person.name,
+        minutes: Math.round(person.minutes),
+        titles: person.titles.size
+    });
+    const topActors = people.filter(p => p.type === 'actor').sort((a, b) => b.minutes - a.minutes).slice(0, 5).map(toPersonStat);
+    const topDirectors = people.filter(p => p.type === 'director').sort((a, b) => b.minutes - a.minutes).slice(0, 5).map(toPersonStat);
+
+    const ratedMovieEntries = [...movieStats.entries()]
+        .map(([id, stats]) => ({ id, stats, item: itemDetails.get(id) }))
+        .filter(entry => entry.item?.CommunityRating);
+    const ratingWeight = ratedMovieEntries.reduce((sum, entry) => sum + entry.stats.minutes, 0);
+    const averageCommunityRating = ratingWeight > 0
+        ? Math.round((ratedMovieEntries.reduce((sum, entry) => sum + (entry.item!.CommunityRating || 0) * entry.stats.minutes, 0) / ratingWeight) * 10) / 10
+        : null;
+    const highlyRatedCount = ratedMovieEntries.filter(entry => (entry.item?.CommunityRating || 0) >= 8).length;
+
+    const hiddenGemEntry = ratedMovieEntries
+        .filter(entry => (entry.item?.CommunityRating || 0) >= 7.5 && entry.stats.minutes >= 20)
+        .sort((a, b) => (b.item?.CommunityRating || 0) - (a.item?.CommunityRating || 0) || b.stats.minutes - a.stats.minutes)[0];
+    const hiddenGem: AwardCandidate | null = hiddenGemEntry ? {
+        name: hiddenGemEntry.stats.name,
+        imageUrl: emby.getImageUrl(hiddenGemEntry.id, 'Primary', 400),
+        minutes: Math.round(hiddenGemEntry.stats.minutes),
+        count: hiddenGemEntry.stats.count,
+        rating: hiddenGemEntry.item?.CommunityRating
+    } : null;
+
+    const crowdPleaserEntry = ratedMovieEntries
+        .filter(entry => (entry.item?.CommunityRating || 0) >= 7)
+        .sort((a, b) => b.stats.minutes - a.stats.minutes)[0];
+    const crowdPleaser: AwardCandidate | null = crowdPleaserEntry ? {
+        name: crowdPleaserEntry.stats.name,
+        imageUrl: emby.getImageUrl(crowdPleaserEntry.id, 'Primary', 400),
+        minutes: Math.round(crowdPleaserEntry.stats.minutes),
+        count: crowdPleaserEntry.stats.count,
+        rating: crowdPleaserEntry.item?.CommunityRating
+    } : null;
+
+    const mostRewatchedEntry = [...itemPlayStats.entries()]
+        .filter(([, stats]) => stats.count > 1)
+        .sort((a, b) => b[1].count - a[1].count || b[1].minutes - a[1].minutes)[0];
+    const mostRewatched: AwardCandidate | null = mostRewatchedEntry ? (() => {
+        const [id, stats] = mostRewatchedEntry;
+        const item = itemDetails.get(id);
+        return {
+            name: displayNameForActivity(stats.activity, item),
+            imageUrl: imageForActivity(stats.activity, item),
+            minutes: Math.round(stats.minutes),
+            count: stats.count
+        };
+    })() : null;
+
+    const awards: AwardStat[] = [];
+    if (mostRewatched) {
+        awards.push({
+            key: 'rewatch',
+            category: 'Most rewatched',
+            title: mostRewatched.name,
+            value: `${mostRewatched.count}×`,
+            subtitle: `${Math.floor(mostRewatched.minutes / 60)}h ${mostRewatched.minutes % 60}m total`,
+            imageUrl: mostRewatched.imageUrl,
+            accent: 'rose'
+        });
+    }
+    if (hiddenGem) {
+        awards.push({
+            key: 'hidden-gem',
+            category: 'Highest-rated title',
+            title: hiddenGem.name,
+            value: `${hiddenGem.rating?.toFixed(1)}★`,
+            subtitle: `${hiddenGem.count} play${hiddenGem.count === 1 ? '' : 's'} · ${Math.floor(hiddenGem.minutes / 60)}h ${hiddenGem.minutes % 60}m`,
+            imageUrl: hiddenGem.imageUrl,
+            accent: 'gold'
+        });
+    }
+    if (topActors[0]) {
+        awards.push({
+            key: 'actor',
+            category: 'Most-watched actor',
+            title: topActors[0].name,
+            value: `${Math.round(topActors[0].minutes / 60)}h`,
+            subtitle: `in ${topActors[0].titles} title${topActors[0].titles === 1 ? '' : 's'}`,
+            accent: 'cyan'
+        });
+    }
+    if (topDirectors[0]) {
+        awards.push({
+            key: 'director',
+            category: 'Most-watched director',
+            title: topDirectors[0].name,
+            value: `${topDirectors[0].titles}`,
+            subtitle: `across ${topDirectors[0].titles} title${topDirectors[0].titles === 1 ? '' : 's'}`,
+            accent: 'violet'
+        });
+    }
+    if (decades[0]) {
+        awards.push({
+            key: 'decade',
+            category: 'Most-watched decade',
+            title: decades[0].label,
+            value: `${decades[0].percentage}%`,
+            subtitle: 'of total viewing',
+            accent: 'gold'
+        });
+    }
+
+    const strongestSingleMinutes = Math.max(topShows[0]?.minutes || 0, topMovies[0]?.minutes || 0);
+    const obsessionIndex = totalMinutes > 0 ? Math.round((strongestSingleMinutes / totalMinutes) * 100) : 0;
 
     return {
         userId,
@@ -412,6 +613,9 @@ export async function aggregateUserStats(userId: string, username: string, year:
         generatedAt: new Date().toISOString(),
         totalMinutes,
         totalDays,
+        totalPlays,
+        uniqueItems: uniqueItemIds.size,
+        rewatchedItems: [...itemPlayStats.values()].filter(stats => stats.count > 1).length,
         moviesWatched: uniqueMovieIds.size,
         episodesWatched: episodes.length,
         uniqueShows: uniqueShowIds.size,
@@ -428,25 +632,42 @@ export async function aggregateUserStats(userId: string, username: string, year:
         peakHour,
         peakDay,
         peakMonth,
+        peakHourMinutes,
+        peakDayMinutes,
+        peakMonthMinutes,
+        activeDays: activeDateKeys.length,
+        longestStreak,
+        averageMinutesPerActiveDay: activeDateKeys.length > 0 ? Math.round(totalMinutes / activeDateKeys.length) : 0,
+        biggestDay,
+        weekendPercentage: totalMinutesExact > 0 ? Math.min(100, Math.round((weekendMinutes / totalMinutesExact) * 100)) : 0,
+        lateNightPercentage: totalMinutesExact > 0 ? Math.min(100, Math.round((lateNightMinutes / totalMinutesExact) * 100)) : 0,
         isNightOwl,
         isEarlyBird,
         isWeekendWarrior,
         longestBinge,
-        bingeCount: bingeSessions.length,
+        bingeCount: new Set(bingeSessions.map(binge => binge.startTime.slice(0, 10))).size,
         firstWatch,
         lastWatch,
         music: musicStats,
         primaryGenre: topGenres.length > 0 ? topGenres[0].name : null,
         primaryGenrePercentage: topGenres.length > 0 ? topGenres[0].percentage : 0,
         secondaryGenre: topGenres.length > 1 ? topGenres[1].name : null,
-        // Genre diversity: 1 - (concentration). High if viewing spread across many genres
-        genreDiversity: topGenres.length > 0
-            ? 1 - (topGenres.reduce((sum, g) => sum + Math.pow(g.percentage / 100, 2), 0))
+        genreDiversity: allGenreStats.length > 0
+            ? 1 - (allGenreStats.reduce((sum, g) => sum + Math.pow(g.percentage / 100, 2), 0))
             : 0,
-        // Movie to TV ratio: minutes in movies vs episodes
         movieToTvRatio: episodes.length > 0
             ? (movies.reduce((sum, m) => sum + parseInt(m.duration || '0', 10), 0) / 60) /
             Math.max(1, episodes.reduce((sum, e) => sum + parseInt(e.duration || '0', 10), 0) / 60)
-            : uniqueMovieIds.size > 0 ? 10 : 0  // Movie-only viewer
+            : uniqueMovieIds.size > 0 ? 10 : 0,
+        decades,
+        topActors,
+        topDirectors,
+        averageCommunityRating,
+        highlyRatedCount,
+        hiddenGem,
+        crowdPleaser,
+        mostRewatched,
+        awards,
+        obsessionIndex
     };
 }

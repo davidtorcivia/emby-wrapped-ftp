@@ -1,9 +1,9 @@
 <script lang="ts">
     import html2canvas from "html2canvas";
-    import { UNICODE } from "$lib/utils/format";
+    import { WRAPPED_YEAR } from "$lib/config";
 
     export let targetId: string;
-    export let fileName: string = "emby-wrapped-2025.png";
+    export let fileName: string = `emby-wrapped-${WRAPPED_YEAR}.png`;
     export let label: string = "Share";
 
     let isGenerating = false;
@@ -28,6 +28,14 @@
                         clonedElement.classList.add("snapshot-mode");
                         clonedElement.style.opacity = "1";
                         clonedElement.style.transform = "none";
+                        clonedElement.style.width = "540px";
+                        clonedElement.style.height = "960px";
+                        clonedElement.style.minHeight = "960px";
+                        const caption = clonedDoc.createElement("div");
+                        const userMatch = clonedDoc.title.match(/^(.+?)'s/);
+                        caption.textContent = userMatch ? `${userMatch[1]} · Emby Wrapped ${WRAPPED_YEAR}` : `Emby Wrapped ${WRAPPED_YEAR}`;
+                        caption.style.cssText = "position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:monospace;font-size:18px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.58);z-index:80;";
+                        clonedElement.appendChild(caption);
                     }
                 },
             });
@@ -45,8 +53,8 @@
                 ) {
                     await navigator.share({
                         files: [file],
-                        title: "My Emby Wrapped 2025",
-                        text: "Check out my year in Review!",
+                        title: `My Emby Wrapped ${WRAPPED_YEAR}`,
+                        text: `Emby Wrapped ${WRAPPED_YEAR}`,
                     });
                 } else {
                     downloadImage(image);
@@ -87,7 +95,7 @@
     disabled={isGenerating}
     aria-label="Share this card"
 >
-    <span class="icon">{isGenerating ? UNICODE.dots : "↗"}</span>
+    <span class="icon">↗</span>
     <span class="label">{isGenerating ? "..." : label}</span>
 </button>
 
@@ -131,8 +139,8 @@
     }
 
     .share-btn:hover:not(:disabled) {
-        background: rgba(29, 185, 84, 0.3);
-        border-color: rgba(29, 185, 84, 0.5);
+        background: rgba(0, 229, 255, 0.3);
+        border-color: rgba(0, 229, 255, 0.5);
         transform: scale(1.05);
     }
 

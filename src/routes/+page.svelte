@@ -1,34 +1,23 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { goto } from "$app/navigation";
-	import { UNICODE, formatDuration } from "$lib/utils/format";
 	import CardStack from "$lib/components/CardStack.svelte";
-	import ProgressDots from "$lib/components/ui/ProgressDots.svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import Top5Card from "$lib/components/cards/Top5Card.svelte";
+	import { UNICODE } from "$lib/utils/format";
+	import { WRAPPED_YEAR, WRAPPED_SERVER_NAME, WRAPPED_TAGLINE } from "$lib/config";
 
 	let username = "";
 	let isLoading = false;
 	let error = "";
-
-	// Server stats
 	let serverStats: any = null;
 	let statsLoading = true;
 	let showUserForm = false;
-	let currentCardIndex = 0;
-
-	// Card phases for animations (only for cards that aren't using separate components)
-	let introPhase = 0;
-	let timePhase = 0;
-	let contentPhase = 0;
-	let ctaPhase = 0;
 
 	onMount(async () => {
 		try {
 			const response = await fetch("/api/server-stats");
-			if (response.ok) {
-				serverStats = await response.json();
-			}
+			if (response.ok) serverStats = await response.json();
 		} catch (e) {
 			console.warn("Failed to load server stats:", e);
 		} finally {
@@ -36,54 +25,8 @@
 		}
 	});
 
-	function handleCardChange(event: CustomEvent<{ index: number }>) {
-		const cardIndex = event.detail.index;
-		currentCardIndex = cardIndex;
-		// Reset and start animations for the active card
-		resetAllPhases();
-		setTimeout(() => startCardAnimation(cardIndex), 100);
-	}
-
-	function resetAllPhases() {
-		introPhase = 0;
-		timePhase = 0;
-		contentPhase = 0;
-		ctaPhase = 0;
-	}
-
-	function startCardAnimation(cardIndex: number) {
-		const timelines: Record<
-			number,
-			{ setter: (v: number) => void; delays: number[] }
-		> = {
-			0: {
-				setter: (v) => (introPhase = v),
-				delays: [0, 600, 1200, 2000],
-			},
-			1: { setter: (v) => (timePhase = v), delays: [0, 500, 1500, 2200] },
-			2: {
-				setter: (v) => (contentPhase = v),
-				delays: [0, 500, 1200, 1900],
-			},
-			// Cards 3 and 4 (Top5Card) handle their own animations internally
-			5: { setter: (v) => (ctaPhase = v), delays: [0, 500, 1000, 1600] },
-		};
-
-		const config = timelines[cardIndex];
-		if (config) {
-			config.delays.forEach((delay, i) => {
-				setTimeout(() => config.setter(i + 1), delay);
-			});
-		}
-	}
-
-	function enterUserForm() {
-		showUserForm = true;
-	}
-
 	async function handleSubmit(event: Event) {
 		event.preventDefault();
-
 		if (!username.trim()) {
 			error = "Please enter your username";
 			return;
@@ -91,1028 +34,318 @@
 
 		isLoading = true;
 		error = "";
-
 		try {
-			const response = await fetch(
-				`/api/validate-user?username=${encodeURIComponent(username.trim())}`,
-			);
+			const response = await fetch(`/api/validate-user?username=${encodeURIComponent(username.trim())}`);
 			const data = await response.json();
-
 			if (data.valid) {
 				await goto(`/${data.userId}`);
 			} else {
 				error = data.error || "User not found on this server";
 			}
-		} catch (e) {
+		} catch {
 			error = "Failed to connect to server";
 		} finally {
 			isLoading = false;
 		}
 	}
 
-	// Computed stats
 	$: totalHours = serverStats ? Math.round(serverStats.totalMinutes / 60) : 0;
-	$: totalDays = serverStats
-		? Math.round(serverStats.totalMinutes / 1440)
-		: 0;
-	$: duration = serverStats
-		? formatDuration(serverStats.totalMinutes)
-		: { days: 0, hours: 0, minutes: 0, formatted: "" };
+	$: totalDays = serverStats ? Math.round(serverStats.totalMinutes / 1440) : 0;
 
-	// Card count
-	const SERVER_CARD_COUNT = 6;
+	const CARD_COUNT = 6;
 </script>
 
 <svelte:head>
-	<title>2025 Wrapped · Emby for the People</title>
+	<title>{WRAPPED_YEAR} Wrapped · {WRAPPED_SERVER_NAME}</title>
 </svelte:head>
 
 {#if showUserForm}
-	<!-- User Login Section -->
-	<div class="user-page">
-		<div class="bg-pattern"></div>
-		<div class="bg-gradient"></div>
+	<div class="entry-page">
+		<div class="ambient one"></div>
+		<div class="ambient two"></div>
 
-		<main class="user-content">
-			<header class="header">
-				<div class="unicode-line">
-					<span>{UNICODE.diamond}</span>
-					<span>{UNICODE.dots}</span>
-					<span>{UNICODE.diamond}</span>
+		<main class="entry-panel">
+			<button class="back-link" on:click={() => (showUserForm = false)}>{UNICODE.triangleUp} community</button>
+
+
+			<h1 class="entry-title font-display">Your 2026<br />Wrapped</h1>
+
+			<form on:submit|preventDefault={handleSubmit}>
+				<label for="username">Emby username</label>
+				<div class="input-shell">
+					<input
+						id="username"
+						type="text"
+						bind:value={username}
+						placeholder="username"
+						autocomplete="username"
+						autocapitalize="none"
+						spellcheck="false"
+						disabled={isLoading}
+					/>
 				</div>
-
-				<h1 class="title font-display">
-					<span class="year">2025</span>
-					<span class="wrapped">Wrapped</span>
-				</h1>
-				<p class="subtitle">
-					Enter your username to see your personal year
-				</p>
-			</header>
-
-			<form class="login-form" on:submit|preventDefault={handleSubmit}>
-				<div class="form-group">
-					<label for="username" class="label">Your username</label>
-					<div class="input-wrapper">
-						<input
-							type="text"
-							id="username"
-							bind:value={username}
-							placeholder="username"
-							autocomplete="username"
-							autocapitalize="none"
-							spellcheck="false"
-							disabled={isLoading}
-							class="input"
-						/>
-					</div>
-				</div>
-
-				{#if error}
-					<p class="error">{UNICODE.sparkle} {error}</p>
-				{/if}
-
-				<button type="submit" class="submit-btn" disabled={isLoading}>
+				{#if error}<p class="error">{error}</p>{/if}
+				<button class="submit" type="submit" disabled={isLoading}>
 					{#if isLoading}
-						<span class="loading-dots"
-							><span>·</span><span>·</span><span>·</span></span
-						>
+						<span class="Loading">Loading</span>
 					{:else}
-						<span>Reveal Your Year</span>
-						<span class="btn-icon">{UNICODE.arrow}</span>
+						<span>Open my Wrapped</span>
+						<span>{UNICODE.arrow}</span>
 					{/if}
 				</button>
 			</form>
-
-			<button class="back-btn" on:click={() => (showUserForm = false)}>
-				{UNICODE.triangleUp} Back to community stats
-			</button>
 		</main>
 	</div>
 {:else}
-	<!-- Server Wrapped Cards -->
-	<CardStack
-		totalCards={SERVER_CARD_COUNT}
-		on:cardChange={handleCardChange}
-		let:currentIndex
-	>
-		<!-- Card 0: Intro -->
-		{#if currentIndex === 0}
-			<div class="card-base">
-				<div class="card-content intro-card">
-					<div class="unicode-line" class:show={introPhase >= 1}>
-						<span>{UNICODE.diamond}</span>
-						<span>{UNICODE.dots}</span>
-						<span>{UNICODE.diamond}</span>
-					</div>
-
-					<h1
-						class="big-title font-display"
-						class:show={introPhase >= 2}
-					>
-						<span class="year">2025</span>
-						<span class="wrapped">Wrapped</span>
-					</h1>
-
-					<p class="server-name" class:show={introPhase >= 3}>
-						<span class="accent">{UNICODE.triangleUp}</span>
-						Emby for the People
-						<span class="accent">{UNICODE.triangleDown}</span>
-					</p>
-
-					<p class="tap-hint" class:show={introPhase >= 4}>
-						<span class="hint-icon">{UNICODE.triangleDown}</span>
-						Tap to begin
-					</p>
+	<CardStack totalCards={CARD_COUNT} let:currentIndex let:cardIndex let:isActive>
+		{#if cardIndex === 0 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+			<section class="landing-card intro-card">
+				<div class="giant-year">
+					<span class="year-shadow">{WRAPPED_YEAR}</span>
+					<h1 class="font-display">{WRAPPED_YEAR}</h1>
 				</div>
-			</div>
+				<div class="wrapped-word">WRAPPED</div>
+				<p class="server-name">{WRAPPED_SERVER_NAME}</p>
+				<p class="landing-tagline">{WRAPPED_TAGLINE}</p>
+				<div class="tap-cue">{UNICODE.triangleDown} Tap to begin</div>
+			</section>
 		{/if}
 
-		<!-- Card 1: Total Time -->
-		{#if currentIndex === 1 && serverStats}
-			<div class="card-base">
-				<div class="bg-glow time"></div>
-				<div class="card-content time-card">
-					<p class="card-label" class:show={timePhase >= 1}>
-						<span class="unicode">{UNICODE.dots}</span>
-						This year, our community watched
-					</p>
-
-					<div class="giant-stat" class:show={timePhase >= 2}>
-						<span class="stat-number font-display">
-							{#if timePhase >= 2}
-								<AnimatedNumber
-									value={totalDays}
-									duration={2000}
-								/>
-							{:else}
-								0
-							{/if}
-						</span>
-						<span class="stat-unit">DAYS</span>
+		{#if cardIndex === 1 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+			<section class="landing-card stats-card">
+				{#if statsLoading}
+					<div class="Loading-state">Loading server statistics…</div>
+				{:else if serverStats}
+					<h2><AnimatedNumber value={totalDays} duration={1800} /><span>days</span></h2>
+					<p class="lead">watched on this server in {WRAPPED_YEAR}</p>
+					<div class="stat-row">
+						<div><strong>{totalHours.toLocaleString()}</strong><span>hours</span></div>
+						<div><strong>{serverStats.totalUsers}</strong><span>viewers</span></div>
+						<div><strong>{(serverStats.totalMovies + serverStats.totalEpisodes).toLocaleString()}</strong><span>plays</span></div>
 					</div>
+				{:else}
+					<div class="Loading-state">Community statistics are unavailable.</div>
+				{/if}
+			</section>
+		{/if}
 
-					<p class="stat-context" class:show={timePhase >= 2}>
-						of content together
-					</p>
-
-					<div class="stat-breakdown" class:show={timePhase >= 3}>
-						<div class="breakdown-item">
-							<span class="break-value font-mono"
-								>{totalHours.toLocaleString()}</span
-							>
-							<span class="break-label">hours</span>
+		{#if cardIndex === 2 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+			<section class="landing-card count-card">
+				{#if serverStats}
+					<div class="count-pair">
+						<div>
+							<strong class="font-display"><AnimatedNumber value={serverStats.totalMovies} duration={1700} /></strong>
+							<span>movies</span>
 						</div>
-						<span class="break-divider">{UNICODE.separator}</span>
-						<div class="breakdown-item">
-							<span class="break-value font-mono"
-								>{serverStats.totalMinutes.toLocaleString()}</span
-							>
-							<span class="break-label">minutes</span>
+						<em>+</em>
+						<div>
+							<strong class="font-display"><AnimatedNumber value={serverStats.totalEpisodes} duration={2100} /></strong>
+							<span>episodes</span>
 						</div>
 					</div>
-
-					<div class="users-badge" class:show={timePhase >= 4}>
-						<span class="users-icon">{UNICODE.star}</span>
-						<span class="users-count font-mono"
-							>{serverStats.totalUsers}</span
-						>
-						<span class="users-label">users strong</span>
-					</div>
-				</div>
-			</div>
+					<p>{(serverStats.totalMovies + serverStats.totalEpisodes).toLocaleString()} plays on this server</p>
+				{:else}
+					<div class="Loading-state">Community statistics are unavailable.</div>
+				{/if}
+			</section>
 		{/if}
 
-		<!-- Card 2: Content Count -->
-		{#if currentIndex === 2 && serverStats}
-			<div class="card-base">
-				<div class="card-content content-card">
-					<p class="card-label" class:show={contentPhase >= 1}>
-						<span class="unicode">{UNICODE.sparkle}</span>
-						Together we watched
-					</p>
-
-					<div class="content-stats" class:show={contentPhase >= 2}>
-						<div class="content-stat movies">
-							<span class="content-number font-display">
-								{#if contentPhase >= 2}
-									<AnimatedNumber
-										value={serverStats.totalMovies}
-										duration={2000}
-									/>
-								{:else}
-									0
-								{/if}
-							</span>
-							<span class="content-type">movies</span>
-						</div>
-
-						<div class="content-plus">+</div>
-
-						<div class="content-stat episodes">
-							<span class="content-number font-display">
-								{#if contentPhase >= 2}
-									<AnimatedNumber
-										value={serverStats.totalEpisodes}
-										duration={2500}
-									/>
-								{:else}
-									0
-								{/if}
-							</span>
-							<span class="content-type">episodes</span>
-						</div>
-					</div>
-
-					<div class="total-plays" class:show={contentPhase >= 3}>
-						<span class="total-line"></span>
-						<span class="total-text font-mono">
-							{(
-								serverStats.totalMovies +
-								serverStats.totalEpisodes
-							).toLocaleString()} total plays
-						</span>
-						<span class="total-line"></span>
-					</div>
-				</div>
-			</div>
+		{#if cardIndex === 3 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+			{#if serverStats?.topShows?.length > 0}
+				<Top5Card items={serverStats.topShows} title="Most-watched series" type="shows" totalCount={serverStats.totalEpisodes} totalLabel="episodes played" />
+			{:else}
+				<section class="landing-card"><div class="Loading-state">Community statistics are unavailable.</div></section>
+			{/if}
 		{/if}
 
-		<!-- Card 3: Top 5 Shows -->
-		{#if currentIndex === 3 && serverStats && serverStats.topShows?.length > 0}
-			<Top5Card
-				items={serverStats.topShows}
-				title="Community's Top Shows"
-				type="shows"
-				totalCount={serverStats.totalEpisodes}
-			/>
+		{#if cardIndex === 4 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+			{#if serverStats?.topMovies?.length > 0}
+				<Top5Card items={serverStats.topMovies} title="Most-watched films" type="movies" totalCount={serverStats.totalMovies} totalLabel="movie plays" />
+			{:else}
+				<section class="landing-card"><div class="Loading-state">Community statistics are unavailable.</div></section>
+			{/if}
 		{/if}
 
-		<!-- Card 4: Top 5 Movies -->
-		{#if currentIndex === 4 && serverStats && serverStats.topMovies?.length > 0}
-			<Top5Card
-				items={serverStats.topMovies}
-				title="Community's Top Movies"
-				type="movies"
-				totalCount={serverStats.totalMovies}
-			/>
+		{#if cardIndex === 5 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+			<section class="landing-card cta-card">
+				<div class="cta-orb"></div>
+				<h2 class="cta-title font-display">Your 2026 Wrapped</h2>
+				<p>Enter your username to begin.</p>
+				<button class="cta-button" on:click={() => (showUserForm = true)}>
+					<span>Open my Wrapped</span>
+					<span>{UNICODE.arrow}</span>
+				</button>
+			</section>
 		{/if}
 
-		<!-- Card 5: CTA -->
-		{#if currentIndex === 5}
-			<div class="card-base visible">
-				<div class="bg-particles">
-					{#each Array(6) as _, i}
-						<div
-							class="particle"
-							style="--delay: {i * 1.5}s; --duration: {12 +
-								i * 4}s; --x: {10 + i * 15}%; --y: {20 +
-								i * 10}%"
-						></div>
-					{/each}
-				</div>
-
-				<div class="card-content cta-card">
-					<div class="cta-icon" class:show={ctaPhase >= 1}>
-						{UNICODE.star}
-					</div>
-
-					<h2
-						class="cta-title font-display"
-						class:show={ctaPhase >= 2}
-					>
-						Ready to see your story?
-					</h2>
-
-					<p class="cta-subtitle" class:show={ctaPhase >= 3}>
-						Discover your personal 2025 wrapped
-					</p>
-
-					<button
-						class="cta-btn"
-						class:show={ctaPhase >= 4}
-						on:click={enterUserForm}
-					>
-						<span>See Your Wrapped</span>
-						<span class="btn-icon">{UNICODE.arrow}</span>
-					</button>
-				</div>
-			</div>
-		{/if}
-
-		<ProgressDots
-			total={SERVER_CARD_COUNT}
-			current={currentCardIndex}
-			slot="progress"
-		/>
 	</CardStack>
+	{#if !statsLoading && !serverStats}
+		<div class="server-fallback">
+			<h2 class="font-display">Community statistics are unavailable.</h2>
+			<p>Your personal Wrapped can still be generated when the server is reachable.</p>
+			<button class="cta-button" on:click={() => (showUserForm = true)}>Open my Wrapped</button>
+		</div>
+	{/if}
+
 {/if}
 
 <style>
-	/* User Page */
-	.user-page {
+	.landing-card {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 2rem 1.25rem;
+		text-align: center;
+		overflow: hidden;
+	}
+
+	@keyframes riseIn {
+		from { opacity: 0; transform: translateY(18px); filter: blur(5px); }
+		to { opacity: 1; transform: translateY(0); filter: blur(0); }
+	}
+
+	.giant-year { position: relative; animation: riseIn 0.9s var(--ease-cinema) 0.1s both; }
+	.giant-year h1, .year-shadow {
+		margin: 0;
+		font-family: "Unbounded", sans-serif;
+		font-size: clamp(5rem, 24vw, 11rem);
+		font-weight: 800;
+		line-height: 0.82;
+		letter-spacing: -0.075em;
+	}
+	.giant-year h1 {
+		background: linear-gradient(115deg, white, #8beeff 28%, #c9a5ff 55%, #ff8abd 80%, #fff0c4);
+		background-size: 220% 100%;
+		-webkit-background-clip: text;
+		-webkit-text-fill-color: transparent;
+		background-clip: text;
+		animation: chroma 7s ease-in-out infinite alternate;
+		filter: drop-shadow(0 0 34px rgba(0,229,255,0.18));
+	}
+	.year-shadow { position: absolute; left: 0.04em; top: 0.05em; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.12); }
+	@keyframes chroma { to { background-position: 100% 50%; } }
+
+	.wrapped-word {
+		margin-top: 1rem;
+		font-family: "JetBrains Mono", monospace;
+		font-size: 0.82rem;
+		font-weight: 700;
+		letter-spacing: 0.65em;
+		margin-left: 0.65em;
+		color: rgba(255,255,255,0.78);
+		animation: riseIn 0.8s var(--ease-cinema) 0.35s both;
+	}
+	.server-name { margin: 1.5rem 0 0; font-family: "JetBrains Mono", monospace; font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255,255,255,0.45); animation: riseIn 0.8s var(--ease-cinema) 0.5s both; }
+	.landing-tagline { max-width: 410px; margin: 1rem 0 0; color: rgba(255,255,255,0.58); font-size: 0.93rem; line-height: 1.55; animation: riseIn 0.8s var(--ease-cinema) 0.62s both; }
+	.tap-cue { margin-top: 2rem; font-family: "JetBrains Mono", monospace; font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.38); animation: riseIn 0.8s var(--ease-cinema) 0.85s both, cue 1.8s ease-in-out infinite; }
+	@keyframes cue { 50% { transform: translateY(5px); opacity: 0.7; } }
+
+	.stats-card h2 {
+		margin: 1rem 0 0;
+		font-family: "Unbounded", sans-serif;
+		font-size: clamp(5rem, 21vw, 10rem);
+		line-height: 0.85;
+		color: white;
+		animation: riseIn 0.8s var(--ease-cinema) 0.2s both;
+	}
+	.stats-card h2 span { display: block; font-size: 0.17em; letter-spacing: 0.32em; color: rgba(255,255,255,0.46); }
+	.lead { margin: 0.65rem 0 1.6rem; color: rgba(255,255,255,0.56); animation: riseIn 0.8s var(--ease-cinema) 0.35s both; }
+	.stat-row { display: flex; gap: 0.7rem; animation: riseIn 0.8s var(--ease-cinema) 0.5s both; }
+	.stat-row div { min-width: 86px; padding: 0.8rem; border-radius: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
+	.stat-row strong { display: block; font-family: "JetBrains Mono", monospace; font-size: 1.05rem; color: white; }
+	.stat-row span { display: block; margin-top: 0.25rem; font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.13em; color: rgba(255,255,255,0.43); }
+	.Loading-state { margin-top: 2rem; color: rgba(255,255,255,0.52); font-family: "JetBrains Mono", monospace; font-size: 0.75rem; animation: riseIn 0.8s var(--ease-cinema) 0.2s both; }
+
+	.cta-card p { margin: 0.7rem 0 1.7rem; color: rgba(255,255,255,0.58); font-size: 1.05rem; animation: riseIn 0.8s var(--ease-cinema) 0.38s both; }
+	.cta-orb { position: absolute; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, rgba(0,229,255,0.17), rgba(168,85,247,0.08) 45%, transparent 72%); filter: blur(20px); animation: orbPulse 4s ease-in-out infinite alternate; }
+	@keyframes orbPulse { to { transform: scale(1.14); opacity: 0.75; } }
+	.cta-title { position: relative; z-index: 1; max-width: 550px; margin: 0.8rem 0 0; font-size: clamp(2.4rem, 10vw, 5.4rem); line-height: 0.88; animation: riseIn 0.8s var(--ease-cinema) 0.2s both; }
+	.cta-button, .submit {
+		position: relative;
+		z-index: 1;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.85rem;
+		border: none;
+		border-radius: 999px;
+		padding: 1rem 1.5rem;
+		background: linear-gradient(110deg, var(--accent-primary), var(--accent-violet), var(--accent-rose));
+		color: #02030a;
+		font-weight: 800;
+		font-size: 0.92rem;
+		cursor: pointer;
+		box-shadow: 0 18px 44px rgba(0,229,255,0.18), 0 8px 22px rgba(255,77,141,0.14);
+		transition: transform 0.25s var(--ease-cinema), box-shadow 0.25s ease;
+		animation: riseIn 0.8s var(--ease-cinema) 0.55s both;
+	}
+	form { text-align: left; }
+	label { display: block; margin-bottom: 0.45rem; font: 0.62rem "JetBrains Mono", monospace; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.46); }
+	.input-shell { padding: 2px; border-radius: 18px; background: linear-gradient(110deg, rgba(0,229,255,0.55), rgba(168,85,247,0.5), rgba(255,77,141,0.48)); }
+	input { width: 100%; border: 0; outline: 0; border-radius: 16px; padding: 0.95rem 1rem; background: rgba(3,4,9,0.92); color: white; font-size: 1rem; }
+	input::placeholder { color: rgba(255,255,255,0.25); }
+	.error { margin: 0.6rem 0 0; color: #ff8abd; font-size: 0.78rem; }
+	.submit { width: 100%; margin-top: 1rem; animation: none; }
+	.submit:disabled { opacity: 0.7; cursor: wait; }
+	.Loading { font-family: "JetBrains Mono", monospace; font-size: 0.76rem; letter-spacing: 0.08em; }
+	.count-card { gap: 1.5rem; }
+	.count-pair { display: flex; align-items: center; justify-content: center; gap: clamp(1rem, 6vw, 2.4rem); }
+
+	.cta-button:hover, .submit:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 24px 54px rgba(0,229,255,0.25), 0 10px 28px rgba(255,77,141,0.2); }
+
+	.entry-page {
 		position: relative;
 		min-height: 100vh;
 		min-height: 100dvh;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		padding: 2rem;
-	}
-
-	.bg-pattern {
-		position: absolute;
-		inset: 0;
-		background-image: radial-gradient(
-				circle at 20% 80%,
-				rgba(124, 58, 237, 0.1) 0%,
-				transparent 50%
-			),
-			radial-gradient(
-				circle at 80% 20%,
-				rgba(59, 130, 246, 0.1) 0%,
-				transparent 50%
-			);
-		pointer-events: none;
-	}
-
-	.bg-gradient {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			180deg,
-			transparent 0%,
-			rgba(10, 10, 10, 0.8) 100%
-		);
-		pointer-events: none;
-	}
-
-	.user-content {
-		position: relative;
-		z-index: 1;
-		max-width: 420px;
-		width: 100%;
-		text-align: center;
-	}
-
-	/* Shared styles */
-	.card-base {
-		position: relative;
-		width: 100%;
-		height: 100%;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		align-items: center;
-		padding: 2rem;
+		padding: 1.5rem;
 		overflow: hidden;
 	}
-
-	.card-content {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 1.5rem;
-		text-align: center;
-		max-width: 400px;
-		width: 100%;
-		position: relative;
-		z-index: 10;
+	.ambient { position: absolute; width: 420px; height: 420px; border-radius: 50%; filter: blur(75px); opacity: 0.18; }
+	.ambient.one { left: -140px; top: -130px; background: var(--accent-primary); }
+	.ambient.two { right: -150px; bottom: -150px; background: var(--accent-rose); }
+	.entry-panel { position: relative; z-index: 2; width: min(100%, 440px); padding: 1.6rem; border-radius: 30px; background: rgba(6,8,18,0.68); border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(28px) saturate(1.2); box-shadow: 0 28px 80px rgba(0,0,0,0.44), inset 0 1px 0 rgba(255,255,255,0.09); text-align: center; }
+	.back-link { border: 0; background: transparent; color: rgba(255,255,255,0.42); font: 0.65rem "JetBrains Mono", monospace; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; margin-bottom: 1.5rem; }
+	.count-pair div {
+		min-width: 110px;
+		padding: 1.1rem;
+		border-radius: 24px;
+		background: linear-gradient(135deg, rgba(255,255,255,0.075), rgba(255,255,255,0.025));
+		border: 1px solid rgba(255,255,255,0.09);
 	}
-
-	.bg-glow {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-	}
-
-	.bg-glow.time {
-		background: radial-gradient(
-			ellipse at center,
-			rgba(29, 185, 84, 0.12) 0%,
-			transparent 60%
-		);
-	}
-
-	/* Particles */
-	.bg-particles {
-		position: absolute;
-		inset: 0;
-		overflow: hidden;
-		pointer-events: none;
-		z-index: 0;
-	}
-
-	.particle {
-		position: absolute;
-		width: 150px;
-		height: 150px;
-		background: radial-gradient(
-			circle,
-			rgba(124, 58, 237, 0.2) 0%,
-			transparent 70%
-		);
-		border-radius: 50%;
-		top: var(--y);
-		left: var(--x);
-		animation: float var(--duration) ease-in-out infinite alternate;
-		animation-delay: var(--delay);
-		opacity: 0.6;
-	}
-
-	@keyframes float {
-		0% {
-			transform: translate(0, 0) scale(1);
-		}
-		100% {
-			transform: translate(30px, -30px) scale(1.1);
-		}
-	}
-
-	/* Animations */
-	.unicode-line,
-	.big-title,
-	.server-name,
-	.tap-hint,
-	.card-label,
-	.giant-stat,
-	.stat-context,
-	.stat-breakdown,
-	.users-badge,
-	.content-stats,
-	.total-plays,
-	.cta-icon,
-	.cta-title,
-	.cta-subtitle,
-	.cta-btn {
-		opacity: 0;
-		transform: translateY(20px);
-		transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-
-	.unicode-line.show,
-	.big-title.show,
-	.server-name.show,
-	.tap-hint.show,
-	.card-label.show,
-	.giant-stat.show,
-	.stat-context.show,
-	.stat-breakdown.show,
-	.users-badge.show,
-	.content-stats.show,
-	.total-plays.show,
-	.cta-icon.show,
-	.cta-title.show,
-	.cta-subtitle.show,
-	.cta-btn.show {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-	/* Intro card */
-	.unicode-line {
-		display: flex;
-		gap: 1.5rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 1.25rem;
-		color: rgba(255, 255, 255, 0.3);
-	}
-
-	.big-title {
-		font-size: clamp(3.5rem, 15vw, 6rem);
-		font-weight: 700;
-		line-height: 1;
-		margin: 0;
-	}
-
-	.big-title .year {
+	.count-pair strong {
 		display: block;
-		background: linear-gradient(
-			135deg,
-			#1db954 0%,
-			#3b82f6 50%,
-			#7c3aed 100%
-		);
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-clip: text;
-	}
-
-	.big-title .wrapped {
-		display: block;
-		font-size: 0.4em;
-		font-weight: 500;
-		color: rgba(255, 255, 255, 0.7);
-		letter-spacing: 0.2em;
-		text-transform: uppercase;
-	}
-
-	.server-name {
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.5);
-	}
-
-	.accent {
-		margin: 0 0.5rem;
-		font-family: "JetBrains Mono", monospace;
-		opacity: 0.5;
-	}
-
-	.tap-hint {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.3);
-		margin-top: 2rem;
-	}
-
-	.hint-icon {
-		font-family: "JetBrains Mono", monospace;
-		animation: bounce 2s ease-in-out infinite;
-	}
-
-	@keyframes bounce {
-		0%,
-		100% {
-			transform: translateY(0);
-		}
-		50% {
-			transform: translateY(8px);
-		}
-	}
-
-	/* Time card */
-	.card-label {
-		font-size: 1rem;
-		color: rgba(255, 255, 255, 0.6);
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.unicode {
-		font-family: "JetBrains Mono", monospace;
-		color: #1db954;
-	}
-
-	.giant-stat {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-
-	.stat-number {
-		font-size: clamp(5rem, 20vw, 10rem);
-		font-weight: 700;
-		background: linear-gradient(135deg, #1db954 0%, #22d3ee 100%);
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-clip: text;
-		line-height: 1;
-	}
-
-	.stat-unit {
-		font-size: 1.5rem;
-		color: rgba(255, 255, 255, 0.5);
-		letter-spacing: 0.3em;
-	}
-
-	.stat-context {
-		font-size: 1rem;
-		color: rgba(255, 255, 255, 0.5);
-	}
-
-	.stat-breakdown {
-		display: flex;
-		align-items: center;
-		gap: 1.5rem;
-		padding: 1rem 2rem;
-		background: rgba(20, 20, 20, 0.6);
-		border-radius: 12px;
-		border: 1px solid rgba(255, 255, 255, 0.08);
-	}
-
-	.breakdown-item {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-
-	.break-value {
-		font-size: 1.25rem;
-		font-weight: 600;
-		color: white;
-	}
-
-	.break-label {
-		font-size: 0.625rem;
-		color: rgba(255, 255, 255, 0.5);
-		text-transform: uppercase;
-	}
-
-	.break-divider {
-		font-family: "JetBrains Mono", monospace;
-		color: rgba(255, 255, 255, 0.2);
-		font-size: 1.5rem;
-	}
-
-	.users-badge {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.75rem 1.25rem;
-		background: rgba(124, 58, 237, 0.15);
-		border-radius: 20px;
-		border: 1px solid rgba(124, 58, 237, 0.25);
-	}
-
-	.users-icon {
-		font-family: "JetBrains Mono", monospace;
-		color: #7c3aed;
-	}
-
-	.users-count {
-		font-size: 1.25rem;
-		font-weight: 700;
-		color: white;
-	}
-
-	.users-label {
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.5);
-	}
-
-	/* Content card */
-	.content-stats {
-		display: flex;
-		align-items: center;
-		gap: 1.5rem;
-	}
-
-	.content-stat {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-
-	.content-number {
-		font-size: clamp(2.5rem, 10vw, 4rem);
-		font-weight: 700;
-		line-height: 1;
-	}
-
-	.content-stat.movies .content-number {
-		color: #f97316;
-	}
-	.content-stat.episodes .content-number {
-		color: #22d3ee;
-	}
-
-	.content-plus {
-		font-size: 2rem;
-		color: rgba(255, 255, 255, 0.3);
-	}
-
-	.total-plays {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-		width: 100%;
-	}
-
-	.total-line {
-		flex: 1;
-		height: 1px;
-		background: linear-gradient(
-			90deg,
-			transparent,
-			rgba(255, 255, 255, 0.15),
-			transparent
-		);
-	}
-
-	.total-text {
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.5);
-		white-space: nowrap;
-	}
-
-	/* Top 5 card */
-	.title-section {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-	}
-
-	.section-title {
-		font-size: clamp(1.25rem, 5vw, 1.75rem);
-		font-weight: 700;
-		color: white;
-		margin: 0;
-	}
-
-	.poster-row {
-		display: flex;
-		justify-content: center;
-		align-items: flex-start;
-		gap: 0.5rem;
-	}
-
-	.poster-item {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		position: relative;
-	}
-
-	.size-large .poster-fallback {
-		width: 110px;
-	}
-	.size-medium .poster-fallback {
-		width: 85px;
-	}
-	.size-small .poster-fallback {
-		width: 70px;
-	}
-
-	.rank-badge {
-		position: absolute;
-		top: -6px;
-		left: 50%;
-		transform: translateX(-50%);
-		z-index: 10;
-		background: linear-gradient(135deg, #1db954 0%, #3b82f6 100%);
-		color: white;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.5rem;
-		font-weight: 700;
-		padding: 0.15rem 0.4rem;
-		border-radius: 8px;
-	}
-
-	.rank-badge.movie {
-		background: linear-gradient(135deg, #f97316 0%, #ef4444 100%);
-	}
-
-	.poster-fallback {
-		aspect-ratio: 2/3;
-		border-radius: 8px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-	}
-
-	.poster-fallback.movie {
-		border: 1px solid rgba(249, 115, 22, 0.3);
-	}
-
-	.fallback-letter {
-		font-size: 1.75rem;
-		font-weight: 700;
-		color: rgba(255, 255, 255, 0.25);
-		font-family: "Space Grotesk", sans-serif;
-	}
-
-	.item-name {
-		font-size: 0.5rem;
-		font-weight: 600;
-		color: white;
-		margin: 0.4rem 0 0 0;
-		text-align: center;
-		max-width: 100%;
-		line-height: 1.2;
-		display: -webkit-box;
-		-webkit-line-clamp: 2;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
-	}
-
-	.item-time {
-		font-size: 0.4rem;
-		color: rgba(255, 255, 255, 0.5);
-		margin: 0.1rem 0 0 0;
-	}
-
-	/* CTA Card */
-	.cta-card {
-		justify-content: center;
-	}
-
-	.cta-icon {
-		font-size: 1.5rem;
-		color: #1db954;
-		margin-bottom: 1rem;
-	}
-
-	.cta-title {
-		font-size: clamp(2.5rem, 8vw, 4rem);
-		font-weight: 800;
+		font-size: clamp(2.4rem, 12vw, 5.6rem);
 		line-height: 0.95;
-		margin: 0;
-		background: linear-gradient(
-			135deg,
-			white 0%,
-			rgba(255, 255, 255, 0.7) 100%
-		);
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-clip: text;
-	}
-
-	.cta-subtitle {
-		font-size: 1.25rem;
-		color: rgba(255, 255, 255, 0.6);
-		font-weight: 300;
-	}
-
-	.cta-btn {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-		padding: 1.25rem 2.5rem;
-		background: white;
-		color: black;
-		border: none;
-		border-radius: 100px;
-		font-size: 1.125rem;
-		font-weight: 700;
-		cursor: pointer;
-		transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-		margin-top: 2rem;
-		box-shadow: 0 10px 30px rgba(255, 255, 255, 0.15);
-	}
-
-	.cta-btn:hover {
-		transform: translateY(-2px) scale(1.02);
-		box-shadow: 0 20px 40px rgba(255, 255, 255, 0.25);
-		background: #1db954;
 		color: white;
 	}
+	.count-pair span { display: block; margin-top: 0.45rem; color: rgba(255,255,255,0.52); }
+	.count-pair em {
+		font-style: normal;
+		font-size: clamp(2rem, 8vw, 4rem);
+		color: var(--accent-primary);
+		opacity: 0.65;
+	}
+	.count-card p { margin: 0; color: rgba(255,255,255,0.6); }
 
-	.btn-icon {
-		font-family: "JetBrains Mono", monospace;
-	}
+	.server-fallback { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 2rem; text-align: center; background: radial-gradient(circle at 50% 28%, rgba(0,229,255,0.12), transparent 34%), #030409; }
+	.server-fallback h2 { margin: 0; font-size: clamp(1.8rem, 8vw, 4rem); line-height: 1; }
+	.server-fallback p { margin: 0 0 0.6rem; color: rgba(255,255,255,0.58); }
 
-	/* User form */
-	.header {
-		margin-bottom: 2rem;
-	}
-
-	.title {
-		font-size: clamp(2.5rem, 10vw, 4rem);
-		font-weight: 700;
-		line-height: 1;
-		margin: 0;
-	}
-
-	.title .year {
-		display: block;
-		background: linear-gradient(
-			135deg,
-			#1db954 0%,
-			#3b82f6 50%,
-			#7c3aed 100%
-		);
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-clip: text;
-	}
-
-	.title .wrapped {
-		display: block;
-		font-size: 0.5em;
-		font-weight: 500;
-		color: rgba(255, 255, 255, 0.7);
-		letter-spacing: 0.15em;
-		text-transform: uppercase;
-		margin-top: 0.25em;
-	}
-
-	.subtitle {
-		margin-top: 1rem;
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.5);
-	}
-
-	.login-form {
-		width: 100%;
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-	}
-
-	.form-group {
-		text-align: left;
-	}
-
-	.label {
-		display: block;
-		font-size: 0.75rem;
-		font-weight: 500;
-		color: rgba(255, 255, 255, 0.6);
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-		margin-bottom: 0.5rem;
-	}
-
-	.input {
-		width: 100%;
-		padding: 1rem 1.25rem;
-		font-size: 1.125rem;
-		font-family: inherit;
-		background: rgba(20, 20, 20, 0.8);
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		border-radius: 12px;
-		color: white;
-		transition: all 0.2s ease;
-	}
-
-	.input::placeholder {
-		color: rgba(255, 255, 255, 0.3);
-	}
-	.input:focus {
-		outline: none;
-		border-color: rgba(29, 185, 84, 0.5);
-		box-shadow: 0 0 0 3px rgba(29, 185, 84, 0.1);
-	}
-
-	.error {
-		color: #f87171;
-		font-size: 0.875rem;
-		margin: 0;
-		text-align: left;
-	}
-
-	.submit-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.75rem;
-		width: 100%;
-		padding: 1rem 1.5rem;
-		font-size: 1rem;
-		font-weight: 600;
-		font-family: inherit;
-		background: linear-gradient(135deg, #1db954 0%, #1ed760 100%);
-		border: none;
-		border-radius: 12px;
-		color: #0a0a0a;
-		cursor: pointer;
-		transition: all 0.2s ease;
-	}
-
-	.submit-btn:hover:not(:disabled) {
-		transform: translateY(-2px);
-		box-shadow: 0 8px 24px rgba(29, 185, 84, 0.3);
-	}
-
-	.submit-btn:disabled {
-		opacity: 0.7;
-		cursor: not-allowed;
-	}
-
-	.loading-dots {
-		display: flex;
-		gap: 0.25rem;
-	}
-	.loading-dots span {
-		animation: pulse 1s ease-in-out infinite;
-	}
-	.loading-dots span:nth-child(2) {
-		animation-delay: 0.2s;
-	}
-	.loading-dots span:nth-child(3) {
-		animation-delay: 0.4s;
-	}
-
-	@keyframes pulse {
-		0%,
-		100% {
-			opacity: 0.3;
-		}
-		50% {
-			opacity: 1;
-		}
-	}
-
-	.back-btn {
-		margin-top: 2rem;
-		padding: 0.75rem 1rem;
-		font-size: 0.875rem;
-		font-family: inherit;
-		background: transparent;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		border-radius: 8px;
-		color: rgba(255, 255, 255, 0.5);
-		cursor: pointer;
-		transition: all 0.2s ease;
-	}
-
-	.back-btn:hover {
-		background: rgba(255, 255, 255, 0.05);
-		color: white;
+	@media (max-width: 520px) {
+		.count-pair { flex-direction: column; gap: 0.7rem; width: 100%; }
+		.count-pair div { width: min(100%, 250px); padding: 0.8rem; }
+		.count-pair strong { font-size: clamp(2rem, 11vw, 3rem); }
+		.count-pair em { line-height: 0.7; }
+		.stat-row { width: 100%; gap: 0.45rem; }
+		.stat-row div { flex: 1; min-width: 0; padding: 0.65rem 0.35rem; }
+		.stat-row strong { font-size: 0.8rem; }
+		.entry-panel { padding: 1.25rem; border-radius: 24px; }
 	}
 </style>

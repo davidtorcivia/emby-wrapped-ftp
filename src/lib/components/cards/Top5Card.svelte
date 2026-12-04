@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { UNICODE, formatDuration } from "$lib/utils/format";
-	import ShareButton from "../ui/ShareButton.svelte";
 	import type { TopItem } from "$lib/server/stats";
+	import ShareButton from "../ui/ShareButton.svelte";
 
 	export let items: TopItem[];
 	export let title: string;
 	export let type: "movies" | "shows";
 	export let totalCount: number = 0;
+	export let totalLabel: string = "";
 
 	let visible = false;
 	let phase = 0;
@@ -81,7 +81,7 @@
 	}
 </script>
 
-<div class="card-base {type}" class:visible id="top5-card">
+<div class="card-base {type}" class:visible id={`top5-${type}-card`}>
 	<!-- Floating Particles Background -->
 	<div class="bg-particles">
 		{#each Array(6) as _, i}
@@ -97,7 +97,7 @@
 	{#if visible}
 		<div class="share-container">
 			<ShareButton
-				targetId="top5-card"
+				targetId={`top5-${type}-card`}
 				fileName="emby-wrapped-top5-{type}.png"
 			/>
 		</div>
@@ -106,11 +106,6 @@
 	<div class="content">
 		<!-- Title Section -->
 		<div class="header-section" class:show={phase >= 1}>
-			<div class="overline">
-				<span class="unicode">{UNICODE.diamond}</span>
-				<span>TOP {type === "movies" ? "FILMS" : "SERIES"}</span>
-				<span class="unicode">{UNICODE.diamond}</span>
-			</div>
 			<h2 class="main-title font-display">{title}</h2>
 		</div>
 
@@ -194,7 +189,7 @@
 			<div class="stat-line"></div>
 			<div class="stat-content">
 				<span class="stat-number font-mono">{displayCount}</span>
-				<span class="stat-label">total {type} watched</span>
+				<span class="stat-label">{totalLabel || `total ${type} watched`}</span>
 			</div>
 			<div class="stat-line"></div>
 		</div>
@@ -248,7 +243,7 @@
 		height: 200px;
 		background: radial-gradient(
 			circle,
-			rgba(29, 185, 84, 0.15) 0%,
+			rgba(0, 229, 255, 0.15) 0%,
 			transparent 70%
 		);
 		border-radius: 50%;
@@ -301,22 +296,7 @@
 		transform: translateY(0);
 	}
 
-	.overline {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.75rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.75rem;
-		color: #1db954;
-		letter-spacing: 0.2em;
-		margin-bottom: 0.5rem;
-	}
 
-	.unicode {
-		font-size: 0.6em;
-		opacity: 0.7;
-	}
 
 	.main-title {
 		font-size: clamp(2rem, 8vw, 3rem);
@@ -338,10 +318,11 @@
 	/* Posters Layout */
 	.posters-grid {
 		display: flex;
-		flex-direction: column;
+		flex-direction: row;
 		align-items: center;
+		justify-content: center;
 		width: 100%;
-		gap: 1.5rem;
+		gap: 2.2rem;
 		position: relative;
 	}
 
@@ -399,7 +380,7 @@
 		inset: -30px;
 		background: radial-gradient(
 			circle,
-			rgba(29, 185, 84, 0.5) 0%,
+			rgba(0, 229, 255, 0.5) 0%,
 			transparent 70%
 		);
 		z-index: -1;
@@ -430,17 +411,17 @@
 	/* Secondary Grid (#2 - #5) */
 	.secondary-grid {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: repeat(2, minmax(92px, 1fr));
 		justify-items: center; /* Center items in their tracks */
 		gap: 1.5rem;
 		width: 100%;
-		max-width: 800px; /* Constrain width so items don't get massive */
-		padding-top: 2rem;
-		border-top: 1px solid rgba(255, 255, 255, 0.05);
+		max-width: 350px;
+		padding-top: 0;
 	}
 
 	/* Mobile tweak: smaller hero, 2x2 grid, tighter spacing */
 	@media (max-width: 600px) {
+		.posters-grid { flex-direction: column; gap: 0.5rem; }
 		.hero-poster-wrap {
 			width: 120px; /* Even smaller hero on mobile */
 		}
@@ -474,6 +455,7 @@
 			gap: 0.5rem;
 			max-width: 240px;
 			padding-top: 0.75rem;
+			border-top: 1px solid rgba(255, 255, 255, 0.05);
 		}
 	}
 
@@ -666,4 +648,6 @@
 	:global(.snapshot-mode) .hero-rank {
 		color: rgba(255, 255, 255, 0.1) !important;
 	}
+	:global(.snapshot-mode) .grid-title { font-size: 0.72rem; }
+	:global(.snapshot-mode) .grid-stats { font-size: 0.66rem; }
 </style>
