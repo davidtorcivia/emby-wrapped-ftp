@@ -184,7 +184,8 @@ export async function aggregateUserStats(userId: string, username: string, year:
         return a.item_type.toLowerCase() === 'audio';
     });
 
-    const totalMinutes = Math.round(videoActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60);
+    const totalMinutesExact = videoActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60;
+    const totalMinutes = Math.round(totalMinutesExact);
     const totalDays = Math.round(totalMinutes / 1440 * 100) / 100;
     const totalPlays = videoActivity.length;
 
@@ -394,11 +395,20 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const isEarlyBird = totalMinutes > 0 && morningMinutes > totalMinutes * 0.25;
     const isWeekendWarrior = weekdayMinutes > 0 && weekendMinutes > weekdayMinutes * (2 / 5) * 1.5;
 
+    const seriesIdsByDateAndName = new Map<string, string>();
+    for (const ep of episodes) {
+        const item = itemDetails.get(String(ep.item_id));
+        const showName = displayNameForActivity(ep, item);
+        const nameKey = `${ep.date}|${showName.toLowerCase().replace(/\s+/g, '_')}`;
+        if (item?.SeriesId && !seriesIdsByDateAndName.has(nameKey)) seriesIdsByDateAndName.set(nameKey, item.SeriesId);
+    }
+
     const episodesByDateAndShow = new Map<string, PlaybackActivity[]>();
     for (const ep of episodes) {
         const item = itemDetails.get(String(ep.item_id));
         const showName = displayNameForActivity(ep, item);
-        const showId = showName.toLowerCase().replace(/\s+/g, '_');
+        const nameKey = `${ep.date}|${showName.toLowerCase().replace(/\s+/g, '_')}`;
+        const showId = item?.SeriesId || seriesIdsByDateAndName.get(nameKey) || showName.toLowerCase().replace(/\s+/g, '_');
         const dateKey = `${ep.date}|${showId}`;
 
         if (!episodesByDateAndShow.has(dateKey)) episodesByDateAndShow.set(dateKey, []);
@@ -475,7 +485,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         };
     }
 
-    const totalDecadeMinutes = totalMinutes || 1;
+    const totalDecadeMinutes = totalMinutesExact || 1;
     const decades: DecadeStat[] = [...decadeMinutes.entries()]
         .sort((a, b) => b[1] - a[1])
         .slice(0, 5)

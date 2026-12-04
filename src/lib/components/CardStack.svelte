@@ -40,7 +40,7 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
-		if ((event.target as HTMLElement | null)?.closest?.("button, a, input, textarea, select")) return;
+		if (event.key === " " && (event.target as HTMLElement | null)?.closest?.("button, a, input, textarea, select")) return;
 		switch (event.key) {
 			case "ArrowRight":
 			case "ArrowDown":
