@@ -28,13 +28,13 @@
                         clonedElement.classList.add("snapshot-mode");
                         clonedElement.style.opacity = "1";
                         clonedElement.style.transform = "none";
-                        clonedElement.style.width = "720px";
-                        clonedElement.style.height = "1280px";
-                        clonedElement.style.minHeight = "1280px";
+                        clonedElement.style.width = "540px";
+                        clonedElement.style.height = "960px";
+                        clonedElement.style.minHeight = "960px";
                         const caption = clonedDoc.createElement("div");
                         const userMatch = clonedDoc.title.match(/^(.+?)'s/);
                         caption.textContent = userMatch ? `${userMatch[1]} · Emby Wrapped ${WRAPPED_YEAR}` : `Emby Wrapped ${WRAPPED_YEAR}`;
-                        caption.style.cssText = "position:absolute;left:0;right:0;bottom:34px;text-align:center;font-family:monospace;font-size:22px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.58);z-index:80;";
+                        caption.style.cssText = "position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:monospace;font-size:18px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.58);z-index:80;";
                         clonedElement.appendChild(caption);
                     }
                 },

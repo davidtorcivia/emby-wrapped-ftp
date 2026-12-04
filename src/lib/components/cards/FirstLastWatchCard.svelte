@@ -82,7 +82,7 @@
 				<div class="connector-line"></div>
 				<div class="connector-badge">
 					<span class="badge-number font-mono">{totalPlays}</span>
-					<span class="badge-label">plays later</span>
+					<span class="badge-label">total plays</span>
 				</div>
 				<div class="connector-line"></div>
 			</div>

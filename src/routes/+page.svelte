@@ -179,6 +179,14 @@
 		{/if}
 
 	</CardStack>
+	{#if !statsLoading && !serverStats}
+		<div class="server-fallback">
+			<h2 class="font-display">Community statistics are unavailable.</h2>
+			<p>Your personal Wrapped can still be generated when the server is reachable.</p>
+			<button class="cta-button" on:click={() => (showUserForm = true)}>Open my Wrapped</button>
+		</div>
+	{/if}
+
 {/if}
 
 <style>
@@ -325,6 +333,10 @@
 		opacity: 0.65;
 	}
 	.count-card p { margin: 0; color: rgba(255,255,255,0.6); }
+
+	.server-fallback { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 2rem; text-align: center; background: radial-gradient(circle at 50% 28%, rgba(0,229,255,0.12), transparent 34%), rgba(3,4,9,0.96); }
+	.server-fallback h2 { margin: 0; font-size: clamp(1.8rem, 8vw, 4rem); line-height: 1; }
+	.server-fallback p { margin: 0 0 0.6rem; color: rgba(255,255,255,0.58); }
 
 	@media (max-width: 520px) {
 		.stat-row { width: 100%; gap: 0.45rem; }

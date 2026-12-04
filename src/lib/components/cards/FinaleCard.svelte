@@ -238,6 +238,10 @@
 		color: rgba(255,255,255,0.48);
 	}
 
+	:global(.snapshot-mode) .final-stats { grid-template-columns: repeat(2, 1fr); }
+	:global(.snapshot-mode) .title { font-size: clamp(2.5rem, 10vw, 4.9rem); }
+	:global(.snapshot-mode) .content { gap: 0.85rem; }
+
 	@media (max-width: 520px) {
 		.content { gap: 0.85rem; }
 		.final-stats { grid-template-columns: repeat(2, 1fr); gap: 0.2rem; }

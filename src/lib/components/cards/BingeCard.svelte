@@ -84,7 +84,7 @@
 		<!-- Phase 4: Duration -->
 		<div class="duration-section" class:show={phase >= 4}>
 			<div class="stat-pill">
-				<span class="stat-value">{duration.formatted}</span>
+				<span class="stat-value">{Math.floor(binge.totalMinutes / 60)}h {binge.totalMinutes % 60}m</span>
 			</div>
 		</div>
 
