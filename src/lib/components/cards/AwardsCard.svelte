@@ -109,8 +109,9 @@
 		pointer-events: none;
 	}
 
-	.spotlight.one { left: -12%; top: -10%; background: var(--accent-gold); }
-	.spotlight.two { right: -14%; bottom: -15%; background: var(--accent-rose); }
+	.spotlight.one { left: -12%; top: -10%; background: var(--accent-gold); animation: spotlightDrift 9s ease-in-out infinite alternate; }
+	.spotlight.two { right: -14%; bottom: -15%; background: var(--accent-rose); animation: spotlightDrift 11s ease-in-out infinite alternate-reverse; }
+	@keyframes spotlightDrift { to { transform: translate(7%, 5%) scale(1.16); opacity: 0.28; } }
 
 	.content {
 		position: relative;

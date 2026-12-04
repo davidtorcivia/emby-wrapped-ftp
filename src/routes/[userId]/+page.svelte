@@ -74,6 +74,7 @@
 					title: "Most-watched series",
 					type: "shows",
 					totalCount: stats.uniqueShows,
+					totalLabel: "series watched",
 				},
 			});
 		}
@@ -87,6 +88,7 @@
 					title: "Most-watched films",
 					type: "movies",
 					totalCount: stats.uniqueMovies,
+					totalLabel: "films watched",
 				},
 			});
 		}

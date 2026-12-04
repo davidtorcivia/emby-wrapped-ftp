@@ -318,10 +318,11 @@
 	/* Posters Layout */
 	.posters-grid {
 		display: flex;
-		flex-direction: column;
+		flex-direction: row;
 		align-items: center;
+		justify-content: center;
 		width: 100%;
-		gap: 1.5rem;
+		gap: 2.2rem;
 		position: relative;
 	}
 
@@ -410,17 +411,17 @@
 	/* Secondary Grid (#2 - #5) */
 	.secondary-grid {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: repeat(2, minmax(92px, 1fr));
 		justify-items: center; /* Center items in their tracks */
 		gap: 1.5rem;
 		width: 100%;
-		max-width: 800px; /* Constrain width so items don't get massive */
-		padding-top: 2rem;
-		border-top: 1px solid rgba(255, 255, 255, 0.05);
+		max-width: 350px;
+		padding-top: 0;
 	}
 
 	/* Mobile tweak: smaller hero, 2x2 grid, tighter spacing */
 	@media (max-width: 600px) {
+		.posters-grid { flex-direction: column; gap: 0.5rem; }
 		.hero-poster-wrap {
 			width: 120px; /* Even smaller hero on mobile */
 		}
@@ -454,6 +455,7 @@
 			gap: 0.5rem;
 			max-width: 240px;
 			padding-top: 0.75rem;
+			border-top: 1px solid rgba(255, 255, 255, 0.05);
 		}
 	}
 

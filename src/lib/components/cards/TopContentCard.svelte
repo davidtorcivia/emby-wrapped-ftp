@@ -146,7 +146,7 @@
 			{#if topItem.count > 1}
 				<span class="stat-divider">{UNICODE.separator}</span>
 				<div class="stat">
-					<span class="stat-value font-mono">{topItem.count}×</span>
+					<span class="stat-value font-mono">{topItem.count}</span>
 					<span class="stat-label">plays</span>
 				</div>
 			{/if}
@@ -304,6 +304,7 @@
 
 	.poster-frame {
 		width: 224px;
+		animation: posterLevitate 6s ease-in-out infinite alternate;
 		max-width: 58vw;
 		aspect-ratio: 2/3;
 		border-radius: 16px;
@@ -311,6 +312,27 @@
 		box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
 		position: relative;
 		z-index: 1;
+	}
+
+	.poster-frame::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,0.24) 48%, transparent 62%);
+		transform: translateX(-130%);
+		animation: posterSheen 5.5s ease-in-out infinite;
+		pointer-events: none;
+	}
+
+	@keyframes posterLevitate {
+		from { transform: translateY(0) rotate(-0.6deg); }
+		to { transform: translateY(-8px) rotate(0.8deg); }
+	}
+
+	@keyframes posterSheen {
+		0%, 48% { transform: translateX(-130%); opacity: 0; }
+		58% { opacity: 0.55; }
+		78%, 100% { transform: translateX(130%); opacity: 0; }
 	}
 
 	.poster {

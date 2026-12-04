@@ -43,7 +43,7 @@
 	$: lastDate = stats.lastWatch ? formatDate(stats.lastWatch.date) : "";
 	$: firstType = stats.firstWatch?.type.toLowerCase() || "";
 	$: lastType = stats.lastWatch?.type.toLowerCase() || "";
-	$: totalPlays = stats.episodesWatched + stats.moviesWatched;
+	$: totalPlays = stats.totalPlays;
 </script>
 
 <div class="card-base" class:visible id="journey-card">
@@ -94,7 +94,7 @@
 						<span class="icon triangle-icon down"></span>
 					</div>
 					<div class="header-text">
-						<span class="label-text">Most recent</span>
+						<span class="label-text">Last play</span>
 						<span class="date-text font-mono">{lastDate}</span>
 					</div>
 				</div>

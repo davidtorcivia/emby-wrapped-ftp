@@ -150,24 +150,20 @@
 			</section>
 		{/if}
 
-		{#if cardIndex === 3 && serverStats?.topShows?.length > 0 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
-			<Top5Card
-				items={serverStats.topShows}
-				title="Most-watched series"
-				type="shows"
-				totalCount={serverStats.totalEpisodes}
-				totalLabel="episodes played"
-			/>
+		{#if cardIndex === 3 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+			{#if serverStats?.topShows?.length > 0}
+				<Top5Card items={serverStats.topShows} title="Most-watched series" type="shows" totalCount={serverStats.totalEpisodes} totalLabel="episodes played" />
+			{:else}
+				<section class="landing-card"><div class="Loading-state">Community statistics are unavailable.</div></section>
+			{/if}
 		{/if}
 
-		{#if cardIndex === 4 && serverStats?.topMovies?.length > 0 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
-			<Top5Card
-				items={serverStats.topMovies}
-				title="Most-watched films"
-				type="movies"
-				totalCount={serverStats.totalMovies}
-				totalLabel="movie plays"
-			/>
+		{#if cardIndex === 4 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+			{#if serverStats?.topMovies?.length > 0}
+				<Top5Card items={serverStats.topMovies} title="Most-watched films" type="movies" totalCount={serverStats.totalMovies} totalLabel="movie plays" />
+			{:else}
+				<section class="landing-card"><div class="Loading-state">Community statistics are unavailable.</div></section>
+			{/if}
 		{/if}
 
 		{#if cardIndex === 5 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
@@ -255,6 +251,41 @@
 	.stat-row strong { display: block; font-family: "JetBrains Mono", monospace; font-size: 1.05rem; color: white; }
 	.stat-row span { display: block; margin-top: 0.25rem; font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.13em; color: rgba(255,255,255,0.43); }
 	.Loading-state { margin-top: 2rem; color: rgba(255,255,255,0.52); font-family: "JetBrains Mono", monospace; font-size: 0.75rem; animation: riseIn 0.8s var(--ease-cinema) 0.2s both; }
+
+	.cta-card p { margin: 0.7rem 0 1.7rem; color: rgba(255,255,255,0.58); font-size: 1.05rem; animation: riseIn 0.8s var(--ease-cinema) 0.38s both; }
+	.cta-orb { position: absolute; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle, rgba(0,229,255,0.17), rgba(168,85,247,0.08) 45%, transparent 72%); filter: blur(20px); animation: orbPulse 4s ease-in-out infinite alternate; }
+	@keyframes orbPulse { to { transform: scale(1.14); opacity: 0.75; } }
+	.cta-title { position: relative; z-index: 1; max-width: 550px; margin: 0.8rem 0 0; font-size: clamp(2.4rem, 10vw, 5.4rem); line-height: 0.88; animation: riseIn 0.8s var(--ease-cinema) 0.2s both; }
+	.cta-button, .submit {
+		position: relative;
+		z-index: 1;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.85rem;
+		border: none;
+		border-radius: 999px;
+		padding: 1rem 1.5rem;
+		background: linear-gradient(110deg, var(--accent-primary), var(--accent-violet), var(--accent-rose));
+		color: #02030a;
+		font-weight: 800;
+		font-size: 0.92rem;
+		cursor: pointer;
+		box-shadow: 0 18px 44px rgba(0,229,255,0.18), 0 8px 22px rgba(255,77,141,0.14);
+		transition: transform 0.25s var(--ease-cinema), box-shadow 0.25s ease;
+		animation: riseIn 0.8s var(--ease-cinema) 0.55s both;
+	}
+	form { text-align: left; }
+	label { display: block; margin-bottom: 0.45rem; font: 0.62rem "JetBrains Mono", monospace; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.46); }
+	.input-shell { padding: 2px; border-radius: 18px; background: linear-gradient(110deg, rgba(0,229,255,0.55), rgba(168,85,247,0.5), rgba(255,77,141,0.48)); }
+	input { width: 100%; border: 0; outline: 0; border-radius: 16px; padding: 0.95rem 1rem; background: rgba(3,4,9,0.92); color: white; font-size: 1rem; }
+	input::placeholder { color: rgba(255,255,255,0.25); }
+	.error { margin: 0.6rem 0 0; color: #ff8abd; font-size: 0.78rem; }
+	.submit { width: 100%; margin-top: 1rem; animation: none; }
+	.submit:disabled { opacity: 0.7; cursor: wait; }
+	.Loading { font-family: "JetBrains Mono", monospace; font-size: 0.76rem; letter-spacing: 0.08em; }
+	.count-card { gap: 1.5rem; }
+	.count-pair { display: flex; align-items: center; justify-content: center; gap: clamp(1rem, 6vw, 2.4rem); }
 
 	.cta-button:hover, .submit:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 24px 54px rgba(0,229,255,0.25), 0 10px 28px rgba(255,77,141,0.2); }
 

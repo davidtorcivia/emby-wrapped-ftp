@@ -203,6 +203,12 @@ body::after {
 		radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.075) 0%, transparent 24%),
 		linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 34%, rgba(0, 0, 0, 0.22));
 	z-index: 0;
+	animation: cardAura 11s ease-in-out infinite alternate;
+}
+
+@keyframes cardAura {
+	from { opacity: 0.5; transform: translateY(-1.5%) scale(1); }
+	to { opacity: 0.95; transform: translateY(1.5%) scale(1.025); }
 }
 
 .card-bg {
