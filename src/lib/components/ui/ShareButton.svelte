@@ -54,7 +54,7 @@
                     await navigator.share({
                         files: [file],
                         title: `My Emby Wrapped ${WRAPPED_YEAR}`,
-                        text: "Emby Wrapped {WRAPPED_YEAR}",
+                        text: `Emby Wrapped ${WRAPPED_YEAR}`,
                     });
                 } else {
                     downloadImage(image);
