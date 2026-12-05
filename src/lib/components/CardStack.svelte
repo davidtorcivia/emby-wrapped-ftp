@@ -308,6 +308,12 @@
 		pointer-events: auto;
 	}
 
+	/* Phones: the rail stops short of the share button in the top-right corner, so a tap meant for
+	   sharing can't land on a segment. */
+	@media (max-width: 600px) {
+		.progress-container { width: auto; margin: 0 4rem 0 0; }
+	}
+
 	.nav-hints {
 		display: flex;
 		justify-content: center;

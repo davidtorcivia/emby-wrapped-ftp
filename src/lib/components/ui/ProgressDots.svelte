@@ -26,6 +26,8 @@
 	/* Story-style rail drawn in the current scene's ink. */
 	.progress-rail {
 		display: flex;
+		min-width: 0;
+		flex: 1 1 auto;
 		align-items: center;
 		gap: 5px;
 		padding: 8px 4px;
@@ -34,6 +36,8 @@
 	}
 
 	.segment {
+		flex: 0 1 14px;
+		min-width: 6px;
 		width: 14px;
 		height: 14px;
 		padding: 0;
@@ -55,7 +59,7 @@
 	}
 
 	.segment.past span { opacity: 0.7; }
-	.segment.active { width: 34px; }
+	.segment.active { width: 34px; flex: 0 0 30px; }
 	.segment.active span { opacity: 1; }
 	.segment:hover span { opacity: 0.85; }
 </style>
