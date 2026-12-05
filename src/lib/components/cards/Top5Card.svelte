@@ -32,6 +32,7 @@
 </script>
 
 <Scene
+	ghost=""
 	id="top5-{type}-card"
 	{index}
 	{title}

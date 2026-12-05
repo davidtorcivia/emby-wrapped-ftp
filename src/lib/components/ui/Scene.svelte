@@ -16,6 +16,10 @@
 	/** Bottom-anchor content on desktop too (default: centred). */
 	export let anchorBottom = false;
 	export let style = "";
+	/** Oversized backdrop numeral; defaults to the section number. Pass "" for none. */
+	export let ghost: string | null = null;
+
+	$: ghostText = ghost ?? (index ? String(index).padStart(2, "0") : "");
 </script>
 
 <!-- Frame shared by every card: CardStack's fit and the share export both rely on
@@ -35,6 +39,7 @@
 		{#if aside}<span>{aside}</span>{/if}
 	</div>
 
+	{#if ghostText}<div class="ghost font-headline" aria-hidden="true">{ghostText}</div>{/if}
 	<slot name="backdrop" />
 
 	<div class="card-content">
@@ -43,6 +48,27 @@
 </div>
 
 <style>
+	/* Section numeral bleeding off the top-right: fills the open top of bottom-anchored scenes. */
+	.ghost {
+		position: absolute;
+		top: 5.5rem;
+		right: -0.06em;
+		font-size: clamp(15rem, 78vw, 30rem);
+		line-height: 0.8;
+		color: rgb(var(--ink-rgb) / 0.09);
+		pointer-events: none;
+		z-index: 1;
+		animation: ghost-in 1.4s var(--ease-out) both;
+	}
+
+	@keyframes ghost-in {
+		from { opacity: 0; transform: translateY(8%); }
+	}
+
+	@media (max-height: 720px) {
+		.ghost { font-size: clamp(11rem, 58vw, 30rem); top: 5rem; }
+	}
+
 	.share-container {
 		position: absolute;
 		top: 1.5rem;

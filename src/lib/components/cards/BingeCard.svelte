@@ -27,7 +27,7 @@
 		<span class="mask"><span style="--d:550ms">{binge.showName}</span></span>
 	</h2>
 
-	<div class="tiles" aria-hidden="true">
+	<div class="tiles" aria-hidden="true" style="--cols:{binge.episodeCount > 20 ? 20 : 10}">
 		{#each Array(binge.episodeCount) as _, i}
 			<span class="tile" style="--d:{800 + i * 70}ms"></span>
 		{/each}
@@ -57,7 +57,7 @@
 
 	.tiles {
 		display: grid;
-		grid-template-columns: repeat(10, 1fr);
+		grid-template-columns: repeat(var(--cols), 1fr);
 		gap: 4px;
 	}
 

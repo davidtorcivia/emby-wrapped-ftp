@@ -23,7 +23,7 @@
 				<span class="label date">{ticket.watch ? formatDate(ticket.watch.date) : ""}</span>
 			</div>
 			<div class="body">
-				<h3 class="font-headline name">{title(ticket.watch)}</h3>
+				<h3 class="font-headline name" class:long={title(ticket.watch).length > 24}>{title(ticket.watch)}</h3>
 				<span class="label kind">{ticket.watch?.type.toLowerCase() ?? ""}</span>
 			</div>
 		</article>
@@ -87,6 +87,8 @@
 		line-height: 0.92;
 		overflow-wrap: anywhere;
 	}
+
+	.name.long { font-size: clamp(1.3rem, 5.5vw, 1.9rem); line-height: 1.02; }
 
 	.kind { opacity: 0.75; }
 

@@ -98,7 +98,11 @@
 				</h1>
 				<span class="font-serif wrapped-word fx-up" style="--d:450ms">Wrapped</span>
 				<p class="lead font-serif fx-fade" style="--d:700ms">{WRAPPED_TAGLINE}</p>
-				<p class="label cue fx-fade" style="--d:1000ms">Tap or swipe to begin</p>
+				{#if !statsLoading && !serverStats}
+					<button class="go label" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
+				{:else}
+					<p class="label cue fx-fade" style="--d:1000ms">Tap or swipe to begin</p>
+				{/if}
 			</Scene>
 		{/if}
 

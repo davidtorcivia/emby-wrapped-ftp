@@ -19,7 +19,7 @@
 
 <Scene id="clock-card" {index} title="Time of day" bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--rose)">
 	<span class="label lead fx-fade" style="--d:200ms">Peak viewing</span>
-	<h2 class="window font-headline">
+	<h2 class="window font-headline fit-headline" style="--chars:{Math.max(windowText.length, 6)}; --fit-max:8rem">
 		<span class="mask"><span style="--d:300ms">{windowText}</span></span>
 	</h2>
 
@@ -47,10 +47,7 @@
 <style>
 	.lead { color: var(--muted); }
 
-	.window {
-		font-size: clamp(4rem, 22vw, 8rem);
-		color: var(--ink);
-	}
+	.window { color: var(--ink); white-space: nowrap; }
 
 	.chart {
 		height: clamp(100px, calc(100dvh - 560px), 300px);

@@ -13,7 +13,7 @@
 	let imageFailed = false;
 </script>
 
-<Scene id="awards-card" {index} title="Awards" aside={String(stats.year)} bg="var(--carbon)" ink="var(--paper-rgb)" accent="var(--gold)">
+<Scene id="awards-card" {index} ghost="" title="Awards" aside={String(stats.year)} bg="var(--carbon)" ink="var(--paper-rgb)" accent="var(--gold)">
 	<div slot="backdrop" class="spotlight" aria-hidden="true"></div>
 
 	<section class="featured">

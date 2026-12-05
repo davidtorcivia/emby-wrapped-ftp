@@ -138,7 +138,7 @@
 
 	.poster {
 		position: relative;
-		height: clamp(190px, calc(100dvh - 470px), 430px);
+		height: clamp(190px, calc(100dvh - 490px), 430px);
 		aspect-ratio: 2 / 3;
 		overflow: hidden;
 		border-radius: 6px;
