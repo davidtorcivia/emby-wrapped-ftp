@@ -7,18 +7,31 @@
 	export let format: (n: number) => string = (n: number) => n.toLocaleString();
 
 	let el: HTMLSpanElement;
-	let displayValue = 0;
+	// Starts at the final value so it can be measured; counting restarts from 0 when shown.
+	let displayValue = value;
+	let minWidth = "";
 
 	// Slides are mounted ahead of time; count only once this one is on screen.
 	onMount(() => {
-		if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		// Reserve the final width so the layout holds still while counting.
+		// offsetWidth is layout width: unaffected by the card's fit zoom or entrance transforms.
+		const measure = () => (minWidth = `${el.offsetWidth}px`);
+		measure();
+		document.fonts?.ready.then(() => {
+			const shown = displayValue;
 			displayValue = value;
-			return;
-		}
+			minWidth = "";
+			requestAnimationFrame(() => {
+				measure();
+				displayValue = shown;
+			});
+		});
+		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 		return whenActive(el, run);
 	});
 
 	function run() {
+		displayValue = 0;
 		const start = performance.now();
 		const end = value;
 		const step = (now: number) => {
@@ -30,9 +43,8 @@
 	}
 </script>
 
-<!-- Digits are tabular (1ch each), so reserving the final length keeps the layout still while counting.
-     One text node: html2canvas misplaces nested or overlapping spans. -->
-<span class="animated-number" bind:this={el} style="min-width:{format(value).length}ch">{format(displayValue)}</span>
+<!-- One text node: html2canvas misplaces nested or overlapping spans. -->
+<span class="animated-number" bind:this={el} style:min-width={minWidth}>{format(displayValue)}</span>
 
 <style>
 	.animated-number {

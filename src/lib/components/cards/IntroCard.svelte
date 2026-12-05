@@ -12,7 +12,8 @@
 	export let userImageUrl: string | null;
 
 	$: watched = hoursOrMinutes(stats.totalMinutes);
-	$: posters = [...stats.topShows, ...stats.topMovies].map(posterUrl).filter(Boolean);
+	// The whole year's distinct posters (older caches lack the pool: fall back to the top lists).
+	$: posters = (stats.posters?.length ? stats.posters.map((u) => posterUrl({ imageUrl: u })) : [...stats.topShows, ...stats.topMovies].map(posterUrl)).filter(Boolean);
 	$: nameChars = Math.max(stats.username.length, 5);
 </script>
 

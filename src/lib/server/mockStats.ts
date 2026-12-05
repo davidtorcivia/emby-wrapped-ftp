@@ -48,6 +48,7 @@ export function createMockStats(): UserStats {
         ],
         totalGenresExplored: 18,
         monthTitles: Array(12).fill(null),
+        posters: [],
         peakHourTitle: null,
         peakDayTitle: null,
         heatmap: {

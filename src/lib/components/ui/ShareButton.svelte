@@ -13,6 +13,9 @@
         if (!element || isGenerating) return;
 
         isGenerating = true;
+        // html2canvas copies pseudo-elements from the live page, so the ambient grain and light
+        // leak have to be switched off here, not just in the clone.
+        element.classList.add("capturing");
 
         try {
             // Capture with html2canvas
@@ -94,6 +97,7 @@
                 alert("Could not generate image. Please try again.");
             }
         } finally {
+            element.classList.remove("capturing");
             isGenerating = false;
         }
     }

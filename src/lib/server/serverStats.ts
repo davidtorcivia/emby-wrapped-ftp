@@ -4,6 +4,7 @@ import { loadVideoActivity, backdropFor, type TopItem } from '$lib/server/stats'
 import type { EmbyItem } from '$lib/server/emby';
 import { WRAPPED_YEAR, WRAPPED_SERVER_NAME } from '$lib/config';
 import { env } from '$env/dynamic/private';
+import { buildProfiles, viewerInput, type ViewerInput, type ViewerProfile } from '$lib/server/profiles';
 
 export interface ServerStats {
     totalUsers: number;
@@ -24,6 +25,8 @@ export interface ServerStats {
 const CACHE_TTL = 60 * 60 * 1000;
 let cached: { stats: ServerStats; at: number } | null = null;
 let inFlight: Promise<ServerStats> | null = null;
+// Per-viewer personality and twin; kept out of ServerStats, which the landing page ships to browsers.
+let profiles = new Map<string, ViewerProfile>();
 
 function refresh(): Promise<ServerStats> {
     inFlight ??= buildServerStats()
@@ -33,6 +36,12 @@ function refresh(): Promise<ServerStats> {
         })
         .finally(() => { inFlight = null; });
     return inFlight;
+}
+
+/** This viewer's personality and twin (built with the server stats). */
+export async function getProfile(userId: string): Promise<ViewerProfile | null> {
+    await getServerStats();
+    return profiles.get(userId) ?? null;
 }
 
 export async function getServerStats(): Promise<ServerStats> {
@@ -69,6 +78,7 @@ async function buildServerStats(): Promise<ServerStats> {
     type Entry = { name: string; minutes: number; count: number; imageId: string; item?: EmbyItem };
     const showMap = new Map<string, Entry>();
     const movieMap = new Map<string, Entry>();
+    const viewers: ViewerInput[] = [];
 
     // Process users in parallel batches of 10
     const BATCH_SIZE = 10;
@@ -89,7 +99,8 @@ async function buildServerStats(): Promise<ServerStats> {
 
         for (const result of batchResults) {
             if (result.status === 'fulfilled' && result.value) {
-                const { activity, itemDetails } = result.value;
+                const { user, activity, itemDetails } = result.value;
+                viewers.push(viewerInput(user, activity, itemDetails));
 
                 for (const item of activity) {
                     if (!item.date?.startsWith(String(WRAPPED_YEAR))) continue;
@@ -174,6 +185,7 @@ async function buildServerStats(): Promise<ServerStats> {
         posters
     };
 
+    profiles = buildProfiles(viewers);
     console.log(`Server stats generated in ${Date.now() - startTime}ms`);
     return stats;
 }

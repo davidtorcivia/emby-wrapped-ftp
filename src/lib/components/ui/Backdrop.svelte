@@ -5,17 +5,16 @@
 	export let src: string | undefined;
 	/** How far down the scene the art reaches. */
 	export let height = "62%";
-	/** Fade the foot of the art into the scene; off, the art ends on a hard edge. */
-	export let foot = true;
 
 	let failed = false;
 </script>
 
 {#if src && !failed}
-	<div class="backdrop" style="height:{height}" aria-hidden="true">
+	<div class="backdrop" style="height:calc({height} + 18%)" aria-hidden="true">
 		<img src={proxied(src)} alt="" on:error={() => (failed = true)} />
-		<!-- Art shows from its top edge; a light shade keeps the rail visible, the foot fades into the scene. -->
-		<div class="fade" class:foot></div>
+		<!-- Art shows from its top edge; a light shade keeps the rail visible. The lower part stays
+		     partly see-through and feathers out under the content. -->
+		<div class="fade"></div>
 	</div>
 {/if}
 
@@ -26,6 +25,8 @@
 		z-index: 0;
 		overflow: hidden;
 		pointer-events: none;
+		-webkit-mask-image: linear-gradient(#000 0 52%, rgba(0, 0, 0, 0.42) 74%, rgba(0, 0, 0, 0.22) 88%, transparent 100%);
+		mask-image: linear-gradient(#000 0 52%, rgba(0, 0, 0, 0.42) 74%, rgba(0, 0, 0, 0.22) 88%, transparent 100%);
 	}
 
 	img {
@@ -46,7 +47,8 @@
 		background: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 5.5rem);
 	}
 
-	.fade.foot {
+	/* html2canvas ignores masks: exports paint the feather instead. */
+	:global(.snapshot-mode) .fade {
 		background:
 			linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 5.5rem),
 			linear-gradient(transparent 50%, var(--bg) 100%);

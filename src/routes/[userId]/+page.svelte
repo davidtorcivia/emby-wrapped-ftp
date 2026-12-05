@@ -12,11 +12,13 @@
 	import BingeCard from "$lib/components/cards/BingeCard.svelte";
 	import FirstLastWatchCard from "$lib/components/cards/FirstLastWatchCard.svelte";
 	import FinaleCard from "$lib/components/cards/FinaleCard.svelte";
+	import PersonalityCard from "$lib/components/cards/PersonalityCard.svelte";
+	import TwinCard from "$lib/components/cards/TwinCard.svelte";
 	import type { PageData } from "./$types";
 
 	export let data: PageData;
 
-	$: ({ stats, userImageUrl, serverName } = data);
+	$: ({ stats, userImageUrl, serverName, profile } = data);
 
 	interface Card {
 		type: string;
@@ -138,6 +140,12 @@
 			});
 		}
 
+		if (profile?.personality) {
+			cards.push({ type: "personality", component: PersonalityCard, props: { personality: profile.personality, year: stats.year } });
+		}
+		if (profile?.twin) {
+			cards.push({ type: "twin", component: TwinCard, props: { twin: profile.twin, username: stats.username, userImageUrl } });
+		}
 		cards.push({
 			type: "finale",
 			component: FinaleCard,

@@ -10,7 +10,8 @@
 
 	$: watched = hoursOrMinutes(stats.totalMinutes);
 	$: span = formatDuration(stats.totalMinutes);
-	$: posters = [...stats.topShows, ...stats.topMovies].map(posterUrl).filter(Boolean);
+	// The whole year's distinct posters (older caches lack the pool: fall back to the top lists).
+	$: posters = (stats.posters?.length ? stats.posters.map((u) => posterUrl({ imageUrl: u })) : [...stats.topShows, ...stats.topMovies].map(posterUrl)).filter(Boolean);
 	$: counts = [
 		{ value: stats.moviesWatched, label: plural(stats.moviesWatched, "movie") },
 		{ value: stats.episodesWatched, label: plural(stats.episodesWatched, "episode") },

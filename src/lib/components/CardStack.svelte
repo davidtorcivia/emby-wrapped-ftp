@@ -273,7 +273,8 @@
 
 	.card-wrapper.prev {
 		clip-path: inset(0 0 0 0);
-		transform: translateY(-9%) scale(0.92);
+		/* Parallax only: scaling would bare the stage behind at the edges. */
+		transform: translateY(-14%);
 		z-index: 5;
 	}
 

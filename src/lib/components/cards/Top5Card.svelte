@@ -33,7 +33,7 @@
 </script>
 
 <Scene id="top5-{type}-{from}-card" {title} {bg} ink="var(--carbon-rgb)" {accent}>
-	<Backdrop slot="backdrop" src={backdrop} height="52%" foot={false} />
+	<Backdrop slot="backdrop" src={backdrop} height="52%" />
 
 	<!-- Dealt like a hand of cards: each poster flies up from below and fans into place. -->
 	<div class="fan" aria-hidden="true">

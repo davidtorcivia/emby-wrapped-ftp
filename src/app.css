@@ -270,6 +270,58 @@ body::after {
 	isolation: isolate;
 }
 
+/* Always-on motion: nothing ever sits still, even after the entrances finish.
+   ::before is a light leak drifting across the scene; ::after is projector grain. */
+.card-base.scene::before,
+.card-base.scene::after {
+	content: "";
+	position: absolute;
+	pointer-events: none;
+}
+
+.card-base.scene::before {
+	inset: -30%;
+	z-index: 1;
+	background:
+		radial-gradient(closest-side, rgb(255 236 200 / 0.16), transparent) 20% 30% / 60% 60% no-repeat,
+		radial-gradient(closest-side, rgb(255 255 255 / 0.08), transparent) 80% 70% / 50% 50% no-repeat;
+	animation: leak 17s ease-in-out infinite alternate;
+}
+
+@keyframes leak {
+	0% { transform: translate(-8%, -4%) rotate(0deg); }
+	50% { transform: translate(6%, 5%) rotate(8deg); }
+	100% { transform: translate(-3%, 9%) rotate(-6deg); }
+}
+
+.card-base.scene::after {
+	inset: -100%;
+	z-index: 40;
+	opacity: 0.09;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	animation: grain 0.9s steps(6) infinite;
+}
+
+@keyframes grain {
+	0% { transform: translate(0, 0); }
+	17% { transform: translate(-6%, 4%); }
+	33% { transform: translate(5%, -7%); }
+	50% { transform: translate(-3%, 8%); }
+	67% { transform: translate(8%, 2%); }
+	83% { transform: translate(-7%, -5%); }
+}
+
+.snapshot-mode .card-base.scene::before,
+.snapshot-mode .card-base.scene::after,
+.snapshot-mode.card-base.scene::before,
+.snapshot-mode.card-base.scene::after,
+.capturing.card-base.scene::before,
+.capturing.card-base.scene::after { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+	.card-base.scene::before, .card-base.scene::after { animation: none; }
+}
+
 @media (min-width: 768px) {
 	.card-base.scene {
 		align-items: center;

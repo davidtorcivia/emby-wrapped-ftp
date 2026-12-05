@@ -3,7 +3,7 @@ import { emby } from '$lib/server/emby';
 import { tmdb } from '$lib/server/tmdb';
 import { aggregateUserStats, type UserStats, type TopItem } from '$lib/server/stats';
 import { WRAPPED_YEAR } from '$lib/config';
-import { getServerName } from '$lib/server/serverStats';
+import { getServerName, getProfile } from '$lib/server/serverStats';
 import { createMockStats } from '$lib/server/mockStats';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
@@ -39,7 +39,7 @@ function getCachedStats(userId: string): UserStats | null {
         const cached: CachedStats = JSON.parse(raw);
         const age = Date.now() - cached.timestamp;
 
-        if (age < STATS_CACHE_TTL_MS && cached.stats.year === WRAPPED_YEAR && Array.isArray(cached.stats.awards)) {
+        if (age < STATS_CACHE_TTL_MS && cached.stats.year === WRAPPED_YEAR && Array.isArray(cached.stats.awards) && Array.isArray(cached.stats.posters)) {
             return cached.stats;
         }
     } catch {
@@ -158,7 +158,8 @@ export const load: PageServerLoad = async ({ params }) => {
         return {
             stats,
             userImageUrl,
-            serverName: await getServerName()
+            serverName: await getServerName(),
+            profile: await getProfile(userId).catch(() => null)
         };
     } catch (e) {
         if ((e as { status?: number }).status === 404) {

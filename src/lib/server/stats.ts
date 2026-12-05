@@ -113,6 +113,8 @@ export interface UserStats {
     heatmap: HeatmapData;
     /** Most-watched title of each month, null for empty months. */
     monthTitles: ({ name: string; imageUrl: string } | null)[];
+    /** Distinct posters of the year's titles, most-watched first, art confirmed in Emby (for film strips). */
+    posters: string[];
     /** What filled the peak two-hour window and the busiest weekday. */
     peakHourTitle: TitleArt | null;
     peakDayTitle: TitleArt | null;
@@ -160,7 +162,7 @@ export interface UserStats {
     obsessionIndex: number;
 }
 
-function parseDateTime(date: string, time: string): Date {
+export function parseDateTime(date: string, time: string): Date {
     return new Date(`${date}T${time}`);
 }
 
@@ -237,6 +239,21 @@ function topTitles(plays: PlaybackActivity[], itemDetails: Map<string, EmbyItem>
             imageUrl: imageForActivity(activity, item),
             backdropUrl: backdropFor(item)
         }));
+}
+
+/** Distinct posters (series for episodes), most-watched first, only where Emby has a Primary image. */
+export function posterPool(plays: PlaybackActivity[], itemDetails: Map<string, EmbyItem>, n: number): string[] {
+    const byTitle = new Map<string, { minutes: number; url: string }>();
+    for (const activity of plays) {
+        const item = itemDetails.get(String(activity.item_id));
+        const id = item?.SeriesId || String(activity.item_id);
+        const hasArt = item?.SeriesId ? !!item.SeriesPrimaryImageTag : !!item?.ImageTags?.Primary;
+        if (!hasArt) continue;
+        const entry = byTitle.get(id) || { minutes: 0, url: emby.getImageUrl(id, 'Primary', 300) };
+        entry.minutes += parseInt(activity.duration || '0', 10);
+        byTitle.set(id, entry);
+    }
+    return [...byTitle.values()].sort((a, b) => b.minutes - a.minutes).slice(0, n).map(e => e.url);
 }
 
 /** Wide art for a movie, or its series' art for an episode; undefined when Emby has none. */
@@ -829,6 +846,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         topGenres,
         totalGenresExplored,
         monthTitles,
+        posters: posterPool(videoActivity, itemDetails, 60),
         peakHourTitle,
         peakDayTitle,
         heatmap: {
