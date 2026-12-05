@@ -11,7 +11,6 @@
 	export let type: "show" | "movie";
 	export let rank: number = 1;
 	export let share: number = 0;
-	export let index = 1;
 
 	let tone: Tone | null = null;
 	let primaryFailed = false;
@@ -61,16 +60,12 @@
 		<ShareButton targetId={cardId} fileName="emby-wrapped-top-{type}.png" />
 	</div>
 
-	<div class="scene-kicker label">
-		<span>{String(index).padStart(2, "0")} / Most-watched {label}</span>
-		<span>No. {rank}</span>
-	</div>
+	<h2 class="scene-title"><span>Your most-watched {label}</span></h2>
 
 	<Backdrop src={topItem.backdropUrl} />
 
 	<div class="card-content">
 		<div class="stage">
-			<span class="numeral font-headline fx-fade" style="--d:500ms" aria-hidden="true">{rank}</span>
 			<div class="tilt" style="transform: rotateX({tiltX}deg) rotateY({tiltY}deg)">
 				<div class="poster fx-pop" style="--d:250ms">
 					{#if !allFailed && src}
@@ -121,16 +116,6 @@
 		margin-bottom: 0.4rem;
 	}
 
-	.numeral {
-		position: absolute;
-		right: -0.04em;
-		bottom: 0;
-		font-size: clamp(9rem, 48vw, 20rem);
-		color: var(--accent);
-		opacity: 0.9;
-		line-height: 0.75;
-		z-index: 0;
-	}
 
 	.tilt {
 		position: relative;

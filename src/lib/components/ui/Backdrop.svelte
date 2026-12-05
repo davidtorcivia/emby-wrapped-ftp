@@ -12,7 +12,7 @@
 {#if src && !failed}
 	<div class="backdrop" style="height:{height}" aria-hidden="true">
 		<img src={proxied(src)} alt="" on:error={() => (failed = true)} />
-		<!-- Solid scene colour at both edges: the label line stays legible, content sits on flat colour. -->
+		<!-- Art shows from its top edge; a light shade keeps the rail visible, the foot fades into the scene. -->
 		<div class="fade"></div>
 	</div>
 {/if}
@@ -30,7 +30,9 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		object-position: center top;
 		display: block;
+		transform-origin: center top;
 		animation:
 			bd-in 1.8s var(--ease-out) both,
 			bd-drift 24s ease-in-out 1.8s infinite alternate;
@@ -39,7 +41,9 @@
 	.fade {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(var(--bg) 0, var(--bg) 6.5rem, transparent 45%, transparent 55%, var(--bg) 100%);
+		background:
+			linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 5.5rem),
+			linear-gradient(transparent 50%, var(--bg) 100%);
 	}
 
 	@keyframes bd-in {

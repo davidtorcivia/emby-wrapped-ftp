@@ -7,7 +7,6 @@
 
 	export let stats: UserStats;
 	export let userImageUrl: string | null;
-	export let index = 1;
 
 	$: watched = hoursOrMinutes(stats.totalMinutes);
 	$: posters = [...stats.topShows.slice(0, 5), ...stats.topMovies.slice(0, 5)]
@@ -18,14 +17,12 @@
 	$: nameChars = Math.max(stats.username.length, 5);
 </script>
 
-<div class="card-base scene intro-card" id="intro-card" data-index={index}>
+<div class="card-base scene intro-card" id="intro-card">
 	<div class="share-container">
 		<ShareButton targetId="intro-card" fileName="emby-wrapped-intro.png" />
 	</div>
 
-	<div class="scene-kicker label">
-		<span>{WRAPPED_SERVER_NAME} presents</span>
-	</div>
+	<h2 class="scene-title"><span>{WRAPPED_SERVER_NAME} presents</span></h2>
 
 	{#if frames.length}
 		<div class="ribbon fx-fade" style="--d:200ms" aria-hidden="true">

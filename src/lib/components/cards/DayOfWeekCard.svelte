@@ -1,10 +1,10 @@
 <script lang="ts">
 	import Scene from "$lib/components/ui/Scene.svelte";
+	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { formatDayShort, shortDuration } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
-	export let index = 0;
 
 	const FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 	$: days = stats.heatmap.days;
@@ -12,8 +12,10 @@
 	$: peak = days.indexOf(Math.max(...days));
 </script>
 
-<Scene id="dayofweek-card" {index} title="Day of the week" bg="var(--tangerine)" ink="var(--carbon-rgb)" accent="var(--carbon)">
-	<span class="label lead fx-fade" style="--d:200ms">Busiest day</span>
+<Scene id="dayofweek-card" title="Your busiest day" bg="var(--tangerine)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+	<Backdrop slot="backdrop" src={stats.peakDayTitle?.backdropUrl} height="38%" />
+
+	<span class="label lead fx-fade" style="--d:200ms">Busiest day{stats.peakDayTitle ? `, mostly ${stats.peakDayTitle.name}` : ""}</span>
 	<h2 class="day font-headline">
 		<span class="mask"><span style="--d:300ms">{FULL[peak]}</span></span>
 	</h2>

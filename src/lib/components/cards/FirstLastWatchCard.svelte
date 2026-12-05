@@ -1,10 +1,11 @@
 <script lang="ts">
 	import Scene from "$lib/components/ui/Scene.svelte";
+	import Backdrop from "$lib/components/ui/Backdrop.svelte";
+	import { proxied } from "$lib/utils/images";
 	import { formatDate, plural } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
-	export let index = 0;
 
 	type Watch = NonNullable<UserStats["firstWatch"]>;
 	const title = (w: Watch | null) => w?.name.split(" - ")[0] || w?.name || "Unknown";
@@ -13,18 +14,23 @@
 		{ role: "First play", watch: stats.firstWatch },
 		{ role: "Last play", watch: stats.lastWatch },
 	];
+	let failed = new Set<number>();
 </script>
 
-<Scene id="journey-card" {index} title="First and last" bg="var(--paper)" ink="var(--carbon-rgb)" accent="var(--cobalt)">
+<Scene id="journey-card" title="First and last" bg="var(--paper)" ink="var(--carbon-rgb)" accent="var(--cobalt)">
+	<Backdrop slot="backdrop" src={stats.lastWatch?.backdropUrl ?? stats.firstWatch?.backdropUrl} height="50%" />
+
 	{#each tickets as ticket, i}
 		<article class="ticket fx-up" class:last={i === 1} style="--d:{250 + i * 550}ms">
 			<div class="stub">
-				<span class="label">{ticket.role}</span>
-				<span class="label date">{ticket.watch ? formatDate(ticket.watch.date) : ""}</span>
+				{#if ticket.watch?.imageUrl && !failed.has(i)}
+					<img src={proxied(ticket.watch.imageUrl)} alt="" on:error={() => (failed = new Set([...failed, i]))} />
+				{/if}
 			</div>
 			<div class="body">
+				<span class="label">{ticket.role}</span>
 				<h3 class="font-headline name" class:long={title(ticket.watch).length > 24}>{title(ticket.watch)}</h3>
-				<span class="label kind">{ticket.watch?.type.toLowerCase() ?? ""}</span>
+				<span class="label date">{ticket.watch ? formatDate(ticket.watch.date) : ""}</span>
 			</div>
 		</article>
 		{#if i === 0 && stats.totalPlays > 2}
@@ -50,7 +56,7 @@
 	/* Cinema ticket: perforated stub on the left, title on the right. */
 	.ticket {
 		display: grid;
-		grid-template-columns: 6.5rem 1fr;
+		grid-template-columns: 5.2rem 1fr;
 		background: var(--ink);
 		color: var(--bg);
 		border-radius: 6px;
@@ -60,14 +66,20 @@
 
 	.ticket.last { background: var(--accent); color: var(--paper); }
 
+	/* The poster is the stub; the perforation runs down its edge. */
 	.stub {
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 1rem 0.9rem;
-		border-right: 2px dashed currentColor;
-		opacity: 0.85;
+		position: relative;
+		min-height: 7.4rem;
+		border-right: 3px dashed var(--bg);
+		background: rgb(var(--ink-rgb) / 0.2);
+	}
+
+	.stub img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
 	.date { letter-spacing: 0.06em; text-transform: none; font-size: 0.6875rem; }
@@ -76,8 +88,8 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;
-		gap: 0.8rem;
-		padding: 1rem 1.1rem;
+		gap: 0.4rem;
+		padding: 0.9rem 1.1rem;
 		min-width: 0;
 	}
 

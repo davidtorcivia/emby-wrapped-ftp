@@ -5,15 +5,15 @@
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
-	export let index = 0;
 
 	$: awards = stats.awards.slice(0, 4);
 	$: featured = awards[0];
 	$: others = awards.slice(1);
 	let imageFailed = false;
+	const hide = (e: Event) => ((e.currentTarget as HTMLElement).style.display = "none");
 </script>
 
-<Scene id="awards-card" {index} ghost="" title="Awards" aside={String(stats.year)} bg="var(--carbon)" ink="var(--paper-rgb)" accent="var(--gold)">
+<Scene id="awards-card" title="Your {stats.year} awards" bg="var(--carbon)" ink="var(--paper-rgb)" accent="var(--gold)">
 	<div slot="backdrop" class="spotlight" aria-hidden="true"></div>
 
 	<section class="featured">
@@ -33,7 +33,10 @@
 	{#if others.length}
 		<ul class="others">
 			{#each others as award, i}
-				<li class="fx-up" style="--d:{850 + i * 110}ms">
+				<li class="fx-up" class:has-face={award.imageUrl} style="--d:{850 + i * 110}ms">
+					{#if award.imageUrl}
+						<img class="face" class:person={award.key === "actor" || award.key === "director"} src={proxied(award.imageUrl)} alt="" on:error={hide} />
+					{/if}
 					<span class="label category">{award.category}</span>
 					<span class="row">
 						<span class="name font-headline">{award.title}</span>
@@ -119,9 +122,28 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
+		position: relative;
 		padding: 0.7rem 0;
 		border-bottom: 1.5px solid var(--line);
 	}
+
+	/* Headshot (actor, director) or poster beside the award. */
+	.others li.has-face { padding-left: 4.1rem; }
+
+	.face {
+		position: absolute;
+		left: 0;
+		top: 50%;
+		width: 3.2rem;
+		height: 3.2rem;
+		margin-top: -1.6rem;
+		object-fit: cover;
+		object-position: center 20%;
+		border-radius: 4px;
+		border: 2px solid var(--accent);
+	}
+
+	.face.person { border-radius: 50%; }
 
 	.row {
 		display: flex;

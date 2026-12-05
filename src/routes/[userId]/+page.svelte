@@ -72,7 +72,6 @@
 				props: {
 					items: stats.topShows,
 					type: "shows",
-					totalCount: stats.uniqueShows,
 				},
 			});
 		}
@@ -84,7 +83,6 @@
 				props: {
 					items: stats.topMovies,
 					type: "movies",
-					totalCount: stats.uniqueMovies,
 				},
 			});
 		}
@@ -164,7 +162,6 @@
 			<svelte:component
 				this={cards[cardIndex].component}
 				{...cards[cardIndex].props}
-				index={cardIndex + 1}
 			/>
 		{/key}
 	{/if}

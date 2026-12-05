@@ -48,6 +48,8 @@ export function createMockStats(): UserStats {
         ],
         totalGenresExplored: 18,
         monthTitles: Array(12).fill(null),
+        peakHourTitle: null,
+        peakDayTitle: null,
         heatmap: {
             hours: [80, 45, 20, 5, 0, 0, 4, 20, 50, 80, 90, 120, 160, 180, 150, 130, 150, 210, 310, 520, 780, 940, 720, 310],
             days: [1320, 980, 1120, 1060, 1180, 2240, 2460],

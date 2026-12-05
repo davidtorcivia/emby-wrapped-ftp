@@ -5,7 +5,6 @@
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
-	export let index = 0;
 
 	const FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 	let failed = new Set<number>();
@@ -17,7 +16,7 @@
 	$: titles = stats.monthTitles ?? [];
 </script>
 
-<Scene id="monthly-card" {index} ghost="" title="Month by month" bg="var(--violet)" ink="var(--paper-rgb)" accent="var(--lime)">
+<Scene id="monthly-card" title="Month by month" bg="var(--violet)" ink="var(--paper-rgb)" accent="var(--lime)">
 	<span class="label lead fx-fade" style="--d:200ms">Biggest month</span>
 	<h2 class="month font-headline">
 		<span class="mask"><span style="--d:300ms">{FULL[peak]}</span></span>

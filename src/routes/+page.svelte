@@ -5,6 +5,10 @@
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Top5Card from "$lib/components/cards/Top5Card.svelte";
+	import PosterWall from "$lib/components/ui/PosterWall.svelte";
+	import PosterTapes from "$lib/components/ui/PosterTapes.svelte";
+	import Backdrop from "$lib/components/ui/Backdrop.svelte";
+	import { posterUrl } from "$lib/utils/images";
 	import { WRAPPED_YEAR, WRAPPED_SERVER_NAME, WRAPPED_TAGLINE } from "$lib/config";
 
 	let username = "";
@@ -49,6 +53,9 @@
 		}
 	}
 
+	$: posters = serverStats
+		? [...serverStats.topShows, ...serverStats.topMovies].map(posterUrl).filter(Boolean)
+		: [];
 	$: totalHours = serverStats ? Math.round(serverStats.totalMinutes / 60) : 0;
 	$: totalDays = serverStats ? Math.round(serverStats.totalMinutes / 1440) : 0;
 
@@ -60,15 +67,14 @@
 </svelte:head>
 
 {#if showUserForm}
-	<div class="card-base scene entry" style="--bg:var(--paper); --ink-rgb:var(--carbon-rgb); --accent:var(--vermilion)">
-		<div class="scene-kicker label">
-			<button class="back label" on:click={() => (showUserForm = false)}>← Community</button>
-			<span>{WRAPPED_SERVER_NAME}</span>
-		</div>
+	<div class="card-base scene entry" style="--bg:var(--carbon); --ink-rgb:var(--paper-rgb); --accent:var(--vermilion)">
+		<PosterWall {posters} cols={4} />
+		<div class="shade" aria-hidden="true"></div>
+		<button class="back" on:click={() => (showUserForm = false)}>← Back</button>
 		<main class="card-content">
 			<h1 class="entry-title font-headline">
 				<span class="mask"><span style="--d:100ms">Your {WRAPPED_YEAR}</span></span>
-				<span class="mask"><span style="--d:220ms" class="font-sub wrapped-word">Wrapped</span></span>
+				<span class="mask"><span style="--d:220ms" class="accent-word">Wrapped</span></span>
 			</h1>
 			<form class="fx-up" style="--d:400ms" on:submit|preventDefault={handleSubmit}>
 				<label class="label" for="username">Emby username</label>
@@ -83,7 +89,7 @@
 					disabled={isLoading}
 				/>
 				{#if error}<p class="error label">{error}</p>{/if}
-				<button class="go label" type="submit" disabled={isLoading}>
+				<button class="go" type="submit" disabled={isLoading}>
 					{isLoading ? "Loading…" : "Open my Wrapped →"}
 				</button>
 			</form>
@@ -93,32 +99,39 @@
 	<CardStack totalCards={CARD_COUNT} let:currentIndex let:cardIndex let:isActive>
 		{#if cardIndex === 0 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
 			<Scene id="landing-intro" title="{WRAPPED_SERVER_NAME} presents" bg="var(--carbon)" accent="var(--vermilion)">
+				<svelte:fragment slot="backdrop">
+					<PosterWall {posters} />
+					<div class="shade" aria-hidden="true"></div>
+				</svelte:fragment>
 				<h1 class="year font-headline">
-					<span class="mask"><span style="--d:150ms">{WRAPPED_YEAR}</span></span>
+					<span class="mask"><span style="--d:500ms">{WRAPPED_YEAR}</span></span>
 				</h1>
-				<span class="font-sub wrapped-word fx-up" style="--d:450ms">Wrapped</span>
-				<p class="lead font-sub fx-fade" style="--d:700ms">{WRAPPED_TAGLINE}</p>
+				<span class="wrapped-word font-headline">
+					<span class="mask"><span style="--d:700ms">Wrapped</span></span>
+				</span>
+				<p class="lead font-sub fx-fade" style="--d:1000ms">{WRAPPED_TAGLINE}</p>
 				{#if !statsLoading && !serverStats}
-					<button class="go label" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
+					<button class="go" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
 				{:else}
-					<p class="label cue fx-fade" style="--d:1000ms">Tap or swipe to begin</p>
+					<p class="cue label fx-fade" style="--d:1300ms">Swipe up</p>
 				{/if}
 			</Scene>
 		{/if}
 
 		{#if cardIndex === 1 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
-			<Scene id="landing-days" index={1} title="The server" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+			<Scene id="landing-days" title="This year, all of us" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+				<PosterTapes slot="backdrop" {posters} />
 				{#if statsLoading}
 					<p class="label">Loading server statistics…</p>
 				{:else if serverStats}
 					<div class="figure">
-						<strong class="big font-headline"><span class="mask"><span style="--d:150ms"><AnimatedNumber value={totalDays} duration={1400} /></span></span></strong>
-						<span class="font-sub unit fx-up" style="--d:450ms">days</span>
+						<strong class="big font-headline"><span class="mask"><span style="--d:300ms"><AnimatedNumber value={totalDays} duration={1400} /></span></span></strong>
+						<span class="unit font-headline fx-up" style="--d:600ms">days</span>
 					</div>
-					<p class="lead font-sub fx-fade" style="--d:600ms">watched on this server in {WRAPPED_YEAR}</p>
+					<p class="lead font-sub fx-fade" style="--d:750ms">of playback on this server</p>
 					<div class="stat-row">
 						{#each [[totalHours, "hours"], [serverStats.totalUsers, "viewers"], [serverStats.totalMovies + serverStats.totalEpisodes, "plays"]] as [value, label], i}
-							<div class="fx-up" style="--d:{800 + i * 100}ms"><strong class="font-headline">{Number(value).toLocaleString()}</strong><span class="label">{label}</span></div>
+							<div class="fx-up" style="--d:{900 + i * 100}ms"><strong class="font-headline">{Number(value).toLocaleString()}</strong><span class="label">{label}</span></div>
 						{/each}
 					</div>
 				{:else}
@@ -128,17 +141,21 @@
 		{/if}
 
 		{#if cardIndex === 2 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
-			<Scene id="landing-counts" index={2} title="The server" bg="var(--cobalt)" accent="var(--lime)">
+			<Scene id="landing-counts" title="Films vs. episodes" bg="var(--carbon)" accent="var(--lime)">
+				<!-- Split screen: the server's top film above, its top series below. -->
+				<div slot="backdrop" class="split" aria-hidden="true">
+					<div class="half top"><Backdrop src={serverStats?.topMovies[0]?.backdropUrl} height="100%" /></div>
+					<div class="half bottom"><Backdrop src={serverStats?.topShows[0]?.backdropUrl} height="100%" /></div>
+				</div>
 				{#if serverStats}
-					<div class="count">
-						<strong class="big font-headline"><span class="mask"><span style="--d:150ms"><AnimatedNumber value={serverStats.totalMovies} duration={1300} /></span></span></strong>
-						<span class="font-sub unit fx-up" style="--d:400ms">films</span>
+					<div class="count film">
+						<strong class="big font-headline"><span class="mask"><span style="--d:300ms"><AnimatedNumber value={serverStats.totalMovies} duration={1300} /></span></span></strong>
+						<span class="unit font-headline fx-up" style="--d:600ms">films</span>
 					</div>
-					<div class="count">
-						<strong class="big font-headline accent"><span class="mask"><span style="--d:450ms"><AnimatedNumber value={serverStats.totalEpisodes} duration={1600} /></span></span></strong>
-						<span class="font-sub unit fx-up" style="--d:700ms">episodes</span>
+					<div class="count ep">
+						<strong class="big font-headline accent"><span class="mask"><span style="--d:700ms"><AnimatedNumber value={serverStats.totalEpisodes} duration={1600} /></span></span></strong>
+						<span class="unit font-headline fx-up" style="--d:1000ms">episodes</span>
 					</div>
-					<p class="label cue fx-fade" style="--d:1000ms">played on this server in {WRAPPED_YEAR}</p>
 				{:else}
 					<p class="label">Community statistics are unavailable.</p>
 				{/if}
@@ -147,28 +164,31 @@
 
 		{#if cardIndex === 3 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
 			{#if serverStats?.topShows?.length > 0}
-				<Top5Card items={serverStats.topShows} from={0} index={3} title="Server favourites" type="shows" />
+				<Top5Card items={serverStats.topShows} from={0} title="Everyone's favourite series" type="shows" />
 			{:else}
-				<Scene id="landing-shows" index={3} title="Server favourites"><p class="label">Community statistics are unavailable.</p></Scene>
+				<Scene id="landing-shows" title="Everyone's favourite series"><p class="label">Community statistics are unavailable.</p></Scene>
 			{/if}
 		{/if}
 
 		{#if cardIndex === 4 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
 			{#if serverStats?.topMovies?.length > 0}
-				<Top5Card items={serverStats.topMovies} from={0} index={4} title="Server favourites" type="movies" />
+				<Top5Card items={serverStats.topMovies} from={0} title="Everyone's favourite films" type="movies" />
 			{:else}
-				<Scene id="landing-films" index={4} title="Server favourites"><p class="label">Community statistics are unavailable.</p></Scene>
+				<Scene id="landing-films" title="Everyone's favourite films"><p class="label">Community statistics are unavailable.</p></Scene>
 			{/if}
 		{/if}
 
 		{#if cardIndex === 5 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
-			<Scene id="landing-cta" index={5} title="Your turn" bg="var(--paper)" ink="var(--carbon-rgb)" accent="var(--vermilion)">
+			<Scene id="landing-cta" title="Your turn" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--paper)">
+				<svelte:fragment slot="backdrop">
+					<PosterWall posters={[...posters].reverse()} cols={3} />
+					<div class="shade warm" aria-hidden="true"></div>
+				</svelte:fragment>
 				<h2 class="entry-title font-headline">
-					<span class="mask"><span style="--d:150ms">Your {WRAPPED_YEAR}</span></span>
-					<span class="mask"><span style="--d:280ms" class="font-sub wrapped-word">Wrapped</span></span>
+					<span class="mask"><span style="--d:300ms">Your {WRAPPED_YEAR}</span></span>
+					<span class="mask"><span style="--d:450ms">Wrapped</span></span>
 				</h2>
-				<p class="lead font-sub fx-fade" style="--d:500ms">Enter your Emby username to begin.</p>
-				<button class="go label fx-up" style="--d:650ms" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
+				<button class="go fx-up" style="--d:750ms" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
 			</Scene>
 		{/if}
 	</CardStack>
@@ -182,11 +202,39 @@
 	}
 
 	.wrapped-word {
-		font-size: clamp(3rem, 16vw, 5.5rem);
-		line-height: 0.9;
+		font-size: min(9rem, calc((min(100vw, 39rem) - 3rem) / 3.4));
+		line-height: 0.85;
 		color: var(--ink);
-		margin-top: -0.4rem;
-		text-transform: none;
+		margin-top: -0.2rem;
+	}
+
+	/* Poster wall darkens toward the type so the headline reads over it. */
+	.shade {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		pointer-events: none;
+		background: linear-gradient(to top, var(--carbon) 0%, var(--carbon) 34%, rgba(12, 11, 15, 0.55) 62%, rgba(12, 11, 15, 0.2) 100%);
+	}
+
+	.shade.warm {
+		background: linear-gradient(to top, var(--vermilion) 0%, var(--vermilion) 32%, rgba(255, 75, 31, 0.55) 62%, rgba(255, 75, 31, 0.15) 100%);
+	}
+
+	/* Films above, episodes below, each over its No. 1's art. */
+	.split { position: absolute; inset: 0; z-index: 0; display: grid; grid-template-rows: 1fr 1fr; }
+	.half { position: relative; overflow: hidden; }
+	.half::after { content: ""; position: absolute; inset: 0; background: rgba(12, 11, 15, 0.35); }
+	.half.top { animation: slide-l 1.1s var(--ease-out) both; }
+	.half.bottom { animation: slide-r 1.1s var(--ease-out) 0.15s both; border-top: 3px solid var(--accent); }
+
+	@keyframes slide-l { from { transform: translateX(-100%); } }
+	@keyframes slide-r { from { transform: translateX(100%); } }
+
+	:global(#landing-counts > .card-content) { flex: 1; justify-content: space-around; }
+
+	@media (prefers-reduced-motion: reduce) {
+		.half { animation: none !important; }
 	}
 
 	.lead { font-size: 1.35rem; color: var(--muted); margin: 0; }
@@ -231,14 +279,19 @@
 		margin: 0;
 	}
 
-	.entry-title .wrapped-word { color: var(--accent); }
+	.entry-title .accent-word { color: var(--accent); }
 
 	.go {
 		align-self: flex-start;
-		padding: 1rem 1.4rem;
-		border: 1.5px solid var(--ink);
+		padding: 0.9rem 1.4rem 0.8rem;
+		border: none;
 		background: var(--ink);
 		color: var(--bg);
+		font-family: 'Big Shoulders Display', system-ui, sans-serif;
+		font-weight: 900;
+		font-size: 1.6rem;
+		text-transform: uppercase;
+		box-shadow: 5px 5px 0 var(--accent);
 		cursor: pointer;
 		transition: transform 0.2s var(--ease-out);
 	}
@@ -249,10 +302,18 @@
 	.entry { min-height: 100dvh; }
 
 	.back {
-		background: none;
+		position: absolute;
+		top: 1.5rem;
+		left: 1.25rem;
+		z-index: 5;
+		padding: 0.45rem 0.7rem 0.35rem;
+		background: var(--ink);
 		border: none;
-		color: inherit;
-		padding: 0;
+		color: var(--bg);
+		font-family: 'Big Shoulders Display', system-ui, sans-serif;
+		font-weight: 900;
+		font-size: 1.1rem;
+		text-transform: uppercase;
 		cursor: pointer;
 	}
 

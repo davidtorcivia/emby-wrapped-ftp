@@ -1,10 +1,10 @@
 <script lang="ts">
 	import Scene from "$lib/components/ui/Scene.svelte";
+	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { formatHour } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
-	export let index = 0;
 
 	$: hours = stats.heatmap.hours;
 	$: maxHour = Math.max(1, ...hours);
@@ -17,8 +17,10 @@
 	$: windowText = startMer === endMer ? `${startNum}–${endNum} ${endMer}` : `${startNum} ${startMer}–${endNum} ${endMer}`;
 </script>
 
-<Scene id="clock-card" {index} title="Time of day" bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--rose)">
-	<span class="label lead fx-fade" style="--d:200ms">Peak viewing</span>
+<Scene id="clock-card" title="When you watch" bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--rose)">
+	<Backdrop slot="backdrop" src={stats.peakHourTitle?.backdropUrl} height="38%" />
+
+	<span class="label lead fx-fade" style="--d:200ms">Peak viewing{stats.peakHourTitle ? `, mostly ${stats.peakHourTitle.name}` : ""}</span>
 	<h2 class="window font-headline fit-headline" style="--chars:{Math.max(windowText.length, 6)}; --fit-max:8rem">
 		<span class="mask"><span style="--d:300ms">{windowText}</span></span>
 	</h2>

@@ -2,9 +2,10 @@
 	import { hoursOrMinutes, plural } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
+	import PosterWall from "../ui/PosterWall.svelte";
+	import { posterUrl } from "$lib/utils/images";
 
 	export let stats: UserStats;
-	export let index = 1;
 
 	$: watched = hoursOrMinutes(stats.totalMinutes);
 	$: credits = [
@@ -20,6 +21,7 @@
 		{ value: stats.activeDays, label: `active ${plural(stats.activeDays, "day")}` },
 		{ value: stats.totalGenresExplored, label: plural(stats.totalGenresExplored, "genre") },
 	];
+	$: posters = [...stats.topShows, ...stats.topMovies].map(posterUrl).filter(Boolean);
 </script>
 
 <div class="card-base scene finale" id="finale-card">
@@ -27,9 +29,10 @@
 		<ShareButton targetId="finale-card" fileName="emby-wrapped-finale.png" />
 	</div>
 
-	<div class="scene-kicker label">
-		<span>{String(index).padStart(2, "0")} / End credits</span>
-	</div>
+	<h2 class="scene-title"><span>End credits</span></h2>
+
+	<PosterWall {posters} cols={4} />
+	<div class="dim" aria-hidden="true"></div>
 
 	<!-- The roll rests with the summary in frame; it only animates up into place. -->
 	<div class="window">
@@ -76,6 +79,15 @@
 
 	.share-container { position: absolute; top: 1.5rem; right: 1.5rem; z-index: 60; }
 	:global(.snapshot-mode) .share-container { display: none !important; }
+
+	/* Posters stay as texture behind the roll; the summary sits on solid black. */
+	.dim {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		pointer-events: none;
+		background: linear-gradient(to top, var(--carbon) 0%, var(--carbon) 30%, rgba(12, 11, 15, 0.82) 55%, rgba(12, 11, 15, 0.7) 100%);
+	}
 
 	.window {
 		position: absolute;

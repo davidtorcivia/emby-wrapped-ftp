@@ -2,7 +2,8 @@ import { json } from '@sveltejs/kit';
 import { emby } from '$lib/server/emby';
 import { tmdb } from '$lib/server/tmdb';
 import type { RequestHandler } from './$types';
-import { loadVideoActivity, type TopItem } from '$lib/server/stats';
+import { loadVideoActivity, backdropFor, type TopItem } from '$lib/server/stats';
+import type { EmbyItem } from '$lib/server/emby';
 import { WRAPPED_YEAR } from '$lib/config';
 
 export interface ServerStats {
@@ -50,8 +51,10 @@ async function buildServerStats(): Promise<ServerStats> {
     let totalMovies = 0;
     let totalEpisodes = 0;
     const monthlyMinutes = new Array(12).fill(0);
-    const showMap = new Map<string, { name: string; minutes: number; count: number }>();
-    const movieMap = new Map<string, { name: string; minutes: number; count: number }>();
+    // Keyed by Emby id (series id for episodes) so posters and backdrops come from the library.
+    type Entry = { name: string; minutes: number; count: number; imageId: string; item?: EmbyItem };
+    const showMap = new Map<string, Entry>();
+    const movieMap = new Map<string, Entry>();
 
     // Process users in parallel batches of 10
     const BATCH_SIZE = 10;
@@ -62,8 +65,8 @@ async function buildServerStats(): Promise<ServerStats> {
             batch.map(async (user) => {
                 try {
                     const raw = await emby.getUserPlaybackActivity(user.Id, 400);
-                    const { videoActivity: activity } = await loadVideoActivity(user.Id, raw, WRAPPED_YEAR);
-                    return { user, activity };
+                    const { videoActivity: activity, itemDetails } = await loadVideoActivity(user.Id, raw, WRAPPED_YEAR);
+                    return { user, activity, itemDetails };
                 } catch {
                     return null;
                 }
@@ -72,7 +75,7 @@ async function buildServerStats(): Promise<ServerStats> {
 
         for (const result of batchResults) {
             if (result.status === 'fulfilled' && result.value) {
-                const { activity } = result.value;
+                const { activity, itemDetails } = result.value;
 
                 for (const item of activity) {
                     if (!item.date?.startsWith(String(WRAPPED_YEAR))) continue;
@@ -95,20 +98,23 @@ async function buildServerStats(): Promise<ServerStats> {
                     }
 
                     // Count by type
+                    const details = itemDetails.get(String(item.item_id));
                     if (itemType === 'movie') {
                         totalMovies++;
-                        const name = item.item_name;
-                        const existing = movieMap.get(name) || { name, minutes: 0, count: 0 };
+                        const key = String(item.item_id);
+                        const existing = movieMap.get(key) || { name: details?.Name || item.item_name, minutes: 0, count: 0, imageId: key, item: details };
                         existing.minutes += minutes;
                         existing.count += 1;
-                        movieMap.set(name, existing);
+                        movieMap.set(key, existing);
                     } else if (itemType === 'episode') {
                         totalEpisodes++;
-                        const showName = item.item_name.split(' - ')[0] || item.item_name;
-                        const existing = showMap.get(showName) || { name: showName, minutes: 0, count: 0 };
+                        const showName = details?.SeriesName || item.item_name.split(' - ')[0] || item.item_name;
+                        const key = details?.SeriesId || showName;
+                        const existing = showMap.get(key) || { name: showName, minutes: 0, count: 0, imageId: details?.SeriesId || '', item: details };
                         existing.minutes += minutes;
                         existing.count += 1;
-                        showMap.set(showName, existing);
+                        if (!existing.item && details) existing.item = details;
+                        showMap.set(key, existing);
                     }
                 }
             }
@@ -118,39 +124,22 @@ async function buildServerStats(): Promise<ServerStats> {
     // Find peak month
     const peakMonth = monthlyMinutes.indexOf(Math.max(...monthlyMinutes));
 
-    // Get top 5 shows with TMDB images (in parallel)
-    const topShowsRaw = [...showMap.entries()]
-        .sort((a, b) => b[1].minutes - a[1].minutes)
-        .slice(0, 5);
-
-    const topShows: TopItem[] = await Promise.all(topShowsRaw.map(async ([id, data]) => {
-        const tmdbUrl = await tmdb.findPosterUrl(data.name, 'tv');
-        return {
-            id: id.toLowerCase().replace(/\s+/g, '_'),
-            name: data.name,
-            imageUrl: tmdbUrl || '',
-            tmdbImageUrl: tmdbUrl || undefined,
-            minutes: Math.round(data.minutes),
-            count: data.count
-        };
-    }));
-
-    // Get top 5 movies with TMDB images (in parallel)
-    const topMoviesRaw = [...movieMap.entries()]
-        .sort((a, b) => b[1].minutes - a[1].minutes)
-        .slice(0, 5);
-
-    const topMovies: TopItem[] = await Promise.all(topMoviesRaw.map(async ([id, data]) => {
-        const tmdbUrl = await tmdb.findPosterUrl(data.name, 'movie');
-        return {
-            id: id.toLowerCase().replace(/\s+/g, '_'),
-            name: data.name,
-            imageUrl: tmdbUrl || '',
-            tmdbImageUrl: tmdbUrl || undefined,
-            minutes: Math.round(data.minutes),
-            count: data.count
-        };
-    }));
+    // Top 12 of each: the lists show five, the landing's poster walls use the rest.
+    const toTop = (map: Map<string, Entry>, kind: 'tv' | 'movie') => Promise.all(
+        [...map.entries()].sort((a, b) => b[1].minutes - a[1].minutes).slice(0, 12).map(async ([id, data]) => {
+            const tmdbUrl = await tmdb.findPosterUrl(data.name, kind);
+            return {
+                id,
+                name: data.name,
+                imageUrl: data.imageId ? emby.getImageUrl(data.imageId, 'Primary', 400) : tmdbUrl || '',
+                tmdbImageUrl: tmdbUrl || undefined,
+                backdropUrl: backdropFor(data.item),
+                minutes: Math.round(data.minutes),
+                count: data.count
+            } satisfies TopItem;
+        })
+    );
+    const [topShows, topMovies] = await Promise.all([toTop(showMap, 'tv'), toTop(movieMap, 'movie')]);
 
     const stats: ServerStats = {
         totalUsers: users.length,

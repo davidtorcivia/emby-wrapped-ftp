@@ -20,6 +20,15 @@ export interface GenreStat {
     name: string;
     minutes: number;
     percentage: number;
+    /** Posters of the most-watched titles in this genre. */
+    posters?: string[];
+}
+
+/** A title as art: poster plus (when Emby has one) wide backdrop. */
+export interface TitleArt {
+    name: string;
+    imageUrl: string;
+    backdropUrl?: string;
 }
 
 export interface HeatmapData {
@@ -57,6 +66,7 @@ export interface PersonStat {
     name: string;
     minutes: number;
     titles: number;
+    imageUrl?: string;
 }
 
 export interface AwardCandidate {
@@ -103,6 +113,9 @@ export interface UserStats {
     heatmap: HeatmapData;
     /** Most-watched title of each month, null for empty months. */
     monthTitles: ({ name: string; imageUrl: string } | null)[];
+    /** What filled the peak two-hour window and the busiest weekday. */
+    peakHourTitle: TitleArt | null;
+    peakDayTitle: TitleArt | null;
     peakHour: number;
     peakDay: number;
     peakMonth: number;
@@ -124,8 +137,8 @@ export interface UserStats {
     longestBinge: BingeSession | null;
     bingeCount: number;
 
-    firstWatch: { id: string; name: string; date: string; type: string } | null;
-    lastWatch: { id: string; name: string; date: string; type: string } | null;
+    firstWatch: { id: string; name: string; date: string; type: string; imageUrl?: string; backdropUrl?: string } | null;
+    lastWatch: { id: string; name: string; date: string; type: string; imageUrl?: string; backdropUrl?: string } | null;
 
     music?: MusicStats;
 
@@ -206,8 +219,28 @@ function imageForActivity(activity: PlaybackActivity, item?: EmbyItem): string {
     return emby.getImageUrl(imageId, 'Primary', 400);
 }
 
+/** The most-watched titles (series for episodes) among some plays, as art. */
+function topTitles(plays: PlaybackActivity[], itemDetails: Map<string, EmbyItem>, n: number): TitleArt[] {
+    const byTitle = new Map<string, { minutes: number; activity: PlaybackActivity; item?: EmbyItem }>();
+    for (const activity of plays) {
+        const item = itemDetails.get(String(activity.item_id));
+        const key = item?.SeriesId || String(activity.item_id);
+        const entry = byTitle.get(key) || { minutes: 0, activity, item };
+        entry.minutes += parseInt(activity.duration || '0', 10);
+        byTitle.set(key, entry);
+    }
+    return [...byTitle.values()]
+        .sort((a, b) => b.minutes - a.minutes)
+        .slice(0, n)
+        .map(({ activity, item }) => ({
+            name: displayNameForActivity(activity, item),
+            imageUrl: imageForActivity(activity, item),
+            backdropUrl: backdropFor(item)
+        }));
+}
+
 /** Wide art for a movie, or its series' art for an episode; undefined when Emby has none. */
-function backdropFor(item?: EmbyItem): string | undefined {
+export function backdropFor(item?: EmbyItem): string | undefined {
     if (item?.BackdropImageTags?.length) return emby.getImageUrl(item.Id, 'Backdrop', 1280);
     if (item?.ParentBackdropItemId && item.ParentBackdropImageTags?.length) {
         return emby.getImageUrl(item.ParentBackdropItemId, 'Backdrop', 1280);
@@ -331,7 +364,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const showStats = new Map<string, { minutes: number; count: number; name: string; episodes: Set<string>; seriesId?: string }>();
     const genreMinutes = new Map<string, number>();
     const decadeMinutes = new Map<string, number>();
-    const peopleMinutes = new Map<string, { name: string; type: string; minutes: number; titles: Set<string> }>();
+    const peopleMinutes = new Map<string, { name: string; type: string; minutes: number; titles: Set<string>; imageId?: string }>();
     // fullPlays: plays covering at least half the runtime, so skipped-through starts aren't "rewatches"
     const itemPlayStats = new Map<string, { minutes: number; count: number; fullPlays: number; activity: PlaybackActivity }>();
 
@@ -367,7 +400,8 @@ export async function aggregateUserStats(userId: string, username: string, year:
                     name: person.Name,
                     type,
                     minutes: 0,
-                    titles: new Set<string>()
+                    titles: new Set<string>(),
+                    imageId: person.PrimaryImageTag ? person.Id : undefined
                 };
                 existing.minutes += minutes;
                 existing.titles.add(item.SeriesId || itemId);
@@ -465,7 +499,10 @@ export async function aggregateUserStats(userId: string, username: string, year:
             minutes: Math.round(minutes),
             percentage: Math.round((minutes / totalGenreMinutes) * 100)
         }));
-    const topGenres = allGenreStats.slice(0, Math.max(5, Math.min(8, allGenreStats.length)));
+    const topGenres: GenreStat[] = allGenreStats.slice(0, Math.max(5, Math.min(8, allGenreStats.length))).map(genre => ({
+        ...genre,
+        posters: topTitles(videoActivity.filter(a => itemDetails.get(String(a.item_id))?.Genres?.includes(genre.name)), itemDetails, 4).map(t => t.imageUrl)
+    }));
 
     const hours = new Array(24).fill(0);
     const days = new Array(7).fill(0);
@@ -498,6 +535,11 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const peakDay = days.indexOf(Math.max(...days));
     const peakMonth = months.indexOf(Math.max(...months));
     const peakHourMinutes = Math.round(hours[peakHour] || 0);
+    const peakHourTitle = topTitles(videoActivity.filter(a => {
+        const h = parseDateTime(a.date, a.time).getHours();
+        return h === peakHour || h === (peakHour + 1) % 24;
+    }), itemDetails, 1)[0] ?? null;
+    const peakDayTitle = topTitles(videoActivity.filter(a => parseDateTime(a.date, a.time).getDay() === peakDay), itemDetails, 1)[0] ?? null;
     const peakDayMinutes = Math.round(days[peakDay] || 0);
     const peakMonthMinutes = Math.round(months[peakMonth] || 0);
 
@@ -597,18 +639,24 @@ export async function aggregateUserStats(userId: string, username: string, year:
         ? bingeSessions.filter(b => b.episodeCount <= 20).sort((a, b) => b.episodeCount - a.episodeCount)[0] || null
         : null;
 
+    const watchArt = (a: PlaybackActivity) => {
+        const item = itemDetails.get(String(a.item_id));
+        return { imageUrl: imageForActivity(a, item), backdropUrl: backdropFor(item) };
+    };
     const sortedActivity = [...videoActivity].sort((a, b) => parseDateTime(a.date, a.time).getTime() - parseDateTime(b.date, b.time).getTime());
     const firstWatch = sortedActivity.length > 0 ? {
         id: String(sortedActivity[0].item_id),
         name: sortedActivity[0].item_name,
         date: sortedActivity[0].date,
-        type: sortedActivity[0].item_type
+        type: sortedActivity[0].item_type,
+        ...watchArt(sortedActivity[0])
     } : null;
     const lastWatch = sortedActivity.length > 0 ? {
         id: String(sortedActivity[sortedActivity.length - 1].item_id),
         name: sortedActivity[sortedActivity.length - 1].item_name,
         date: sortedActivity[sortedActivity.length - 1].date,
-        type: sortedActivity[sortedActivity.length - 1].item_type
+        type: sortedActivity[sortedActivity.length - 1].item_type,
+        ...watchArt(sortedActivity[sortedActivity.length - 1])
     } : null;
 
     let musicStats: MusicStats | undefined;
@@ -648,10 +696,11 @@ export async function aggregateUserStats(userId: string, username: string, year:
         }));
 
     const people = [...peopleMinutes.values()];
-    const toPersonStat = (person: { name: string; minutes: number; titles: Set<string> }): PersonStat => ({
+    const toPersonStat = (person: { name: string; minutes: number; titles: Set<string>; imageId?: string }): PersonStat => ({
         name: person.name,
         minutes: Math.round(person.minutes),
-        titles: person.titles.size
+        titles: person.titles.size,
+        imageUrl: person.imageId ? emby.getImageUrl(person.imageId, 'Primary', 400) : undefined
     });
     const topActors = people.filter(p => p.type === 'actor').sort((a, b) => b.minutes - a.minutes).slice(0, 5).map(toPersonStat);
     const topDirectors = people.filter(p => p.type === 'director').sort((a, b) => b.minutes - a.minutes).slice(0, 5).map(toPersonStat);
@@ -731,6 +780,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             title: topActors[0].name,
             value: shortDuration(topActors[0].minutes),
             subtitle: `in ${topActors[0].titles} title${topActors[0].titles === 1 ? '' : 's'}`,
+            imageUrl: topActors[0].imageUrl,
             accent: 'cyan'
         });
     }
@@ -741,6 +791,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             title: topDirectors[0].name,
             value: `${topDirectors[0].titles}`,
             subtitle: `across ${topDirectors[0].titles} title${topDirectors[0].titles === 1 ? '' : 's'}`,
+            imageUrl: topDirectors[0].imageUrl,
             accent: 'violet'
         });
     }
@@ -778,6 +829,8 @@ export async function aggregateUserStats(userId: string, username: string, year:
         topGenres,
         totalGenresExplored,
         monthTitles,
+        peakHourTitle,
+        peakDayTitle,
         heatmap: {
             hours: hours.map(h => Math.round(h)),
             days: days.map(d => Math.round(d)),

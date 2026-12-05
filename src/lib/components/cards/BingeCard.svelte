@@ -7,7 +7,6 @@
 
 	export let binge: BingeSession;
 	export let totalBinges: number;
-	export let index = 0;
 
 	let failed = new Set<number>();
 
@@ -22,7 +21,7 @@
 	$: step = Math.min(110, 1300 / binge.episodeCount);
 </script>
 
-<Scene id="binge-card" {index} ghost="" title="Longest sitting" bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+<Scene id="binge-card" title="Your longest binge" bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 	<Backdrop slot="backdrop" src={binge.backdropUrl} height="48%" />
 
 	<div class="count">
