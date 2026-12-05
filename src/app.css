@@ -354,7 +354,8 @@ body::after {
 .fx-grow-y { transform-origin: center bottom; animation: fx-grow-y 1s var(--ease-out) both; animation-delay: var(--d, 0ms); }
 .fx-pop { animation: fx-pop 0.9s var(--ease-spring) both; animation-delay: var(--d, 0ms); }
 
-@keyframes fx-rise { from { transform: translateY(108%); } }
+/* Start a full em below the box: tight line-heights leave glyph tops above it. */
+@keyframes fx-rise { from { transform: translateY(calc(100% + 0.6em)); } }
 @keyframes fx-fade { from { opacity: 0; } }
 @keyframes fx-up { from { opacity: 0; transform: translateY(22px); } }
 @keyframes fx-grow { from { transform: scaleX(0); } }

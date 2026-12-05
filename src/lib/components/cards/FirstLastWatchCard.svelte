@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AnimatedNumber from "../ui/AnimatedNumber.svelte";
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { proxied } from "$lib/utils/images";
@@ -42,11 +43,11 @@
 
 	<div class="totals fx-fade" style="--d:1200ms">
 		<div>
-			<strong class="font-headline">{stats.activeDays}</strong>
+			<strong class="font-headline"><AnimatedNumber value={stats.activeDays} duration={1400} /></strong>
 			<span class="label">active {plural(stats.activeDays, "day")}</span>
 		</div>
 		<div>
-			<strong class="font-headline">{stats.longestStreak}</strong>
+			<strong class="font-headline"><AnimatedNumber value={stats.longestStreak} duration={1400} /></strong>
 			<span class="label">day streak</span>
 		</div>
 	</div>

@@ -33,7 +33,7 @@
 </script>
 
 <Scene id="top5-{type}-{from}-card" {title} {bg} ink="var(--carbon-rgb)" {accent}>
-	<Backdrop slot="backdrop" src={backdrop} height="58%" />
+	<Backdrop slot="backdrop" src={backdrop} height="52%" foot={false} />
 
 	<!-- Dealt like a hand of cards: each poster flies up from below and fans into place. -->
 	<div class="fan" aria-hidden="true">
@@ -64,7 +64,8 @@
 	.fan {
 		position: relative;
 		height: clamp(170px, calc(100dvh - 560px), 280px);
-		margin-bottom: 0.4rem;
+		/* Outer cards drop and swing below the centre card; this keeps them off the list. */
+		margin-bottom: calc(clamp(170px, calc(100dvh - 560px), 280px) * 0.3);
 	}
 
 	.card {
@@ -140,7 +141,6 @@
 	:global(.snapshot-mode) .name { overflow: visible; }
 	/* html2canvas loses images inside rotated boxes that clip; the image rounds itself instead. */
 	:global(.snapshot-mode) .card { overflow: visible; }
-	:global(.snapshot-mode) .fan { margin-bottom: 3rem; }
 	:global(.snapshot-mode) .card img { border-radius: 6px; }
 
 	@media (prefers-reduced-motion: reduce) {

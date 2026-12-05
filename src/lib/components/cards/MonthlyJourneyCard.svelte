@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AnimatedNumber from "../ui/AnimatedNumber.svelte";
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import { formatMonthShort, hoursOrMinutes } from "$lib/utils/format";
 	import { proxied } from "$lib/utils/images";
@@ -41,7 +42,7 @@
 	</ol>
 
 	<p class="fact fx-up" style="--d:1350ms">
-		<strong class="font-headline">{peakTime.value.toLocaleString()}</strong>
+		<strong class="font-headline"><AnimatedNumber value={peakTime.value} duration={1400} /></strong>
 		<span class="font-sub">{peakTime.unit} in {FULL[peak]}{titles[peak] ? `, mostly ${titles[peak]?.name}` : ""}</span>
 	</p>
 </Scene>

@@ -1,19 +1,18 @@
 <script lang="ts">
 	import { hoursOrMinutes, plural } from "$lib/utils/format";
 	import { posterUrl } from "$lib/utils/images";
-	import { WRAPPED_SERVER_NAME } from "$lib/config";
+	import { page } from "$app/stores";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
+	import MarqueeSign from "../ui/MarqueeSign.svelte";
+	import PosterTapes from "../ui/PosterTapes.svelte";
+	import AnimatedNumber from "../ui/AnimatedNumber.svelte";
 
 	export let stats: UserStats;
 	export let userImageUrl: string | null;
 
 	$: watched = hoursOrMinutes(stats.totalMinutes);
-	$: posters = [...stats.topShows.slice(0, 5), ...stats.topMovies.slice(0, 5)]
-		.map(posterUrl)
-		.filter(Boolean);
-	// Enough frames to span the screen, then doubled so the loop is seamless.
-	$: frames = posters.length ? Array.from({ length: Math.max(10, posters.length) }, (_, i) => posters[i % posters.length]) : [];
+	$: posters = [...stats.topShows, ...stats.topMovies].map(posterUrl).filter(Boolean);
 	$: nameChars = Math.max(stats.username.length, 5);
 </script>
 
@@ -22,17 +21,9 @@
 		<ShareButton targetId="intro-card" fileName="emby-wrapped-intro.png" />
 	</div>
 
-	<h2 class="scene-title"><span>{WRAPPED_SERVER_NAME} presents</span></h2>
+	<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline="presents" /></div>
 
-	{#if frames.length}
-		<div class="ribbon fx-fade" style="--d:200ms" aria-hidden="true">
-			<div class="strip">
-				{#each [...frames, ...frames] as src}
-					<div class="frame"><img {src} alt="" loading="eager" /></div>
-				{/each}
-			</div>
-		</div>
-	{/if}
+	<PosterTapes {posters} />
 
 	<div class="card-content">
 		<div class="starring fx-up" style="--d:450ms">
@@ -54,9 +45,9 @@
 		</div>
 
 		<p class="label meta fx-fade" style="--d:1350ms">
-			{watched.value.toLocaleString()} {watched.unit} watched
+			<AnimatedNumber value={watched.value} duration={1600} /> {watched.unit} watched
 			<span class="dot">/</span>
-			{stats.totalPlays.toLocaleString()} {plural(stats.totalPlays, "play")}
+			<AnimatedNumber value={stats.totalPlays} duration={1600} /> {plural(stats.totalPlays, "play")}
 		</p>
 	</div>
 </div>
@@ -71,42 +62,13 @@
 	.share-container { position: absolute; top: 1.5rem; right: 1.5rem; z-index: 60; }
 	:global(.snapshot-mode) .share-container { display: none !important; }
 
-	/* ---- filmstrip ribbon ---- */
-	.ribbon {
-		position: absolute;
-		top: 17%;
-		left: -25%;
-		width: 150%;
-		transform: rotate(-7deg);
-		z-index: 1;
-		pointer-events: none;
-	}
-
-	.strip {
+	/* The sign hangs just under the progress bar. */
+	.sign-slot {
+		position: relative;
+		z-index: 3;
 		display: flex;
-		width: max-content;
-		gap: 10px;
-		padding: 22px 10px;
-		background:
-			radial-gradient(circle, var(--bg) 0 3.5px, transparent 4px) 0 7px / 18px 18px repeat-x,
-			radial-gradient(circle, var(--bg) 0 3.5px, transparent 4px) 0 calc(100% - 7px) / 18px 18px repeat-x,
-			#1c1a21;
-		animation: fx-marquee 60s linear infinite;
-	}
-
-	.frame {
-		width: clamp(92px, 24vw, 150px);
-		aspect-ratio: 2 / 3;
-		overflow: hidden;
-		border-radius: 3px;
-		background: #2a2730;
-	}
-
-	.frame img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		filter: saturate(0.9) contrast(1.05);
+		justify-content: center;
+		margin: -2.6rem 0 1.25rem;
 	}
 
 	/* ---- title block ---- */
@@ -168,15 +130,7 @@
 	/* html2canvas drops the baseline-aligned year lower than the browser does. */
 	:global(.snapshot-mode) .meta { margin-top: 2.25rem; }
 
-	@media (max-height: 720px) {
-		.ribbon { top: 12%; }
-		.frame { width: 78px; }
-		.strip { padding: 18px 8px; }
-	}
-
 	@media (min-width: 768px) {
 		.intro-card { justify-content: flex-end; padding-bottom: 5.5rem; }
-		.ribbon { top: 9%; transform: rotate(-3deg); }
-		.frame { width: clamp(110px, 11vw, 150px); }
 	}
 </style>

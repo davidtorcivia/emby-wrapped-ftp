@@ -4,6 +4,7 @@
 	import ShareButton from "../ui/ShareButton.svelte";
 	import PosterWall from "../ui/PosterWall.svelte";
 	import { posterUrl } from "$lib/utils/images";
+	import AnimatedNumber from "../ui/AnimatedNumber.svelte";
 
 	export let stats: UserStats;
 
@@ -59,14 +60,13 @@
 				<div class="totals">
 					{#each totals as total}
 						<div>
-							<strong class="font-headline">{total.value.toLocaleString()}</strong>
+							<strong class="font-headline"><AnimatedNumber value={Number(total.value)} duration={1600} /></strong>
 							<span class="label">{total.label}</span>
 						</div>
 					{/each}
 				</div>
 			</section>
 		</div>
-		<div class="fade" aria-hidden="true"></div>
 	</div>
 </div>
 
@@ -97,7 +97,13 @@
 		flex-direction: column;
 		justify-content: flex-end;
 		z-index: 2;
+		/* Credits dissolve into the poster wall at the top edge instead of under a painted band. */
+		-webkit-mask-image: linear-gradient(transparent, #000 32%);
+		mask-image: linear-gradient(transparent, #000 32%);
 	}
+
+	/* html2canvas ignores masks: start the window below the title instead. */
+	:global(.snapshot-mode) .window { top: 8.5rem; }
 
 	.roll {
 		width: 100%;
@@ -116,14 +122,6 @@
 		from { transform: translateY(105%); }
 	}
 
-	/* Credits above the summary fade out under the scene's top edge. */
-	.fade {
-		position: absolute;
-		inset: 0 0 auto;
-		height: 38%;
-		background: linear-gradient(var(--bg) 10%, transparent);
-		pointer-events: none;
-	}
 
 	.credit {
 		display: flex;

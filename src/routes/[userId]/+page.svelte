@@ -156,14 +156,10 @@
 	/>
 </svelte:head>
 
-<CardStack totalCards={cards.length} let:currentIndex let:cardIndex let:isActive>
-	{#if isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1}
-		{#key isActive}
-			<svelte:component
-				this={cards[cardIndex].component}
-				{...cards[cardIndex].props}
-			/>
-		{/key}
+<CardStack totalCards={cards.length} let:currentIndex let:cardIndex>
+	<!-- Two slides either side stay mounted, so their art is decoded before they're shown. -->
+	{#if Math.abs(cardIndex - currentIndex) <= 2}
+		<svelte:component this={cards[cardIndex].component} {...cards[cardIndex].props} />
 	{/if}
 </CardStack>
 

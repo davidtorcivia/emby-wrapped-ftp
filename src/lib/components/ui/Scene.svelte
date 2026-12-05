@@ -3,8 +3,8 @@
 
 	/** Element id; the share export captures this element. */
 	export let id: string;
-	/** What this card is about, set large at the top. */
-	export let title: string;
+	/** What this card is about, set large at the top (omit when the card brings its own header). */
+	export let title = "";
 	export let bg = "var(--carbon)";
 	/** Ink as an "r g b" triplet (html2canvas can't parse color-mix). */
 	export let ink = "var(--paper-rgb)";
@@ -19,7 +19,7 @@
 		<ShareButton targetId={id} fileName="emby-wrapped-{id}.png" />
 	</div>
 
-	<h2 class="scene-title"><span>{title}</span></h2>
+	{#if title}<h2 class="scene-title"><span>{title}</span></h2>{/if}
 
 	<slot name="backdrop" />
 

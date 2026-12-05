@@ -95,6 +95,12 @@ class EmbyClient {
         return response.json();
     }
 
+    /** The server's own display name, as set in Emby's dashboard. */
+    async getServerName(): Promise<string> {
+        const info = await this.fetch<{ ServerName?: string }>('/System/Info/Public');
+        return info.ServerName || '';
+    }
+
     /**
      * Get all users from the Emby server
      */

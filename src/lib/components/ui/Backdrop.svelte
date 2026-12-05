@@ -5,6 +5,8 @@
 	export let src: string | undefined;
 	/** How far down the scene the art reaches. */
 	export let height = "62%";
+	/** Fade the foot of the art into the scene; off, the art ends on a hard edge. */
+	export let foot = true;
 
 	let failed = false;
 </script>
@@ -13,7 +15,7 @@
 	<div class="backdrop" style="height:{height}" aria-hidden="true">
 		<img src={proxied(src)} alt="" on:error={() => (failed = true)} />
 		<!-- Art shows from its top edge; a light shade keeps the rail visible, the foot fades into the scene. -->
-		<div class="fade"></div>
+		<div class="fade" class:foot></div>
 	</div>
 {/if}
 
@@ -41,6 +43,10 @@
 	.fade {
 		position: absolute;
 		inset: 0;
+		background: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 5.5rem);
+	}
+
+	.fade.foot {
 		background:
 			linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 5.5rem),
 			linear-gradient(transparent 50%, var(--bg) 100%);

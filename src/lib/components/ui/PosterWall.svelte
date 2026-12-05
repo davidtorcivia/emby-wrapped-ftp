@@ -1,18 +1,37 @@
 <script lang="ts">
+	import { onMount, tick } from "svelte";
 	/** Proxied poster URLs. */
 	export let posters: string[];
 	export let cols = 4;
 
+	// Wide screens get twice the columns, so posters stay poster-sized.
+	let n = cols;
+
+	let wall: HTMLDivElement;
+	let ready = false;
+
+	// Hold the wall until the posters have decoded (4s cap), so it never fills in piecemeal.
+	onMount(async () => {
+		if (!wall) return;
+		if (innerWidth > 900) {
+			n = cols * 2;
+			await tick();
+		}
+		const imgs = [...wall.querySelectorAll("img")].slice(0, posters.length);
+		await Promise.race([Promise.all(imgs.map((img) => img.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 4000))]);
+		ready = true;
+	});
+
 	// Deal posters round-robin into columns, tripled so the vertical loop never shows a gap.
-	$: columns = Array.from({ length: cols }, (_, c) => {
-		const own = posters.filter((_, i) => i % cols === c);
+	$: columns = Array.from({ length: n }, (_, c) => {
+		const own = posters.filter((_, i) => i % n === c);
 		const list = own.length ? own : posters;
 		return [...list, ...list, ...list];
 	});
 </script>
 
 {#if posters.length}
-	<div class="wall" style="--cols:{cols}" aria-hidden="true">
+	<div class="wall" class:ready bind:this={wall} style="--cols:{n}" aria-hidden="true">
 		{#each columns as col, c}
 			<div class="col" class:down={c % 2 === 1} style="--dur:{46 + c * 9}s">
 				{#each col as src}
@@ -33,8 +52,10 @@
 		transform: rotate(-11deg);
 		z-index: 0;
 		pointer-events: none;
-		animation: wall-in 1.8s var(--ease-out) both;
 	}
+
+	.wall:not(.ready) { visibility: hidden; }
+	.wall.ready { animation: wall-in 1.8s var(--ease-out) both; }
 
 	@keyframes wall-in {
 		from { opacity: 0; transform: rotate(-24deg) scale(1.6); }

@@ -37,7 +37,7 @@
 	<div class="counts">
 		{#each counts as count, i}
 			<div class="fx-up" style="--d:{1000 + i * 100}ms">
-				<strong class="font-headline">{count.value.toLocaleString()}</strong>
+				<strong class="font-headline"><AnimatedNumber value={count.value} duration={1400} /></strong>
 				<span class="label">{count.label}</span>
 			</div>
 		{/each}
@@ -68,6 +68,9 @@
 	.unit { font-size: clamp(2.2rem, 10vw, 3.6rem); }
 
 	.span { color: var(--muted); margin: -0.3rem 0 0; }
+
+	/* html2canvas draws the baseline-aligned hero number lower than the browser does. */
+	:global(.snapshot-mode) .span { margin-top: 2rem; }
 
 
 

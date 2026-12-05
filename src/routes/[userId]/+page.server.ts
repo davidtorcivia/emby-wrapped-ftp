@@ -2,7 +2,8 @@ import { error } from '@sveltejs/kit';
 import { emby } from '$lib/server/emby';
 import { tmdb } from '$lib/server/tmdb';
 import { aggregateUserStats, type UserStats, type TopItem } from '$lib/server/stats';
-import { WRAPPED_SERVER_NAME, WRAPPED_YEAR } from '$lib/config';
+import { WRAPPED_YEAR } from '$lib/config';
+import { getServerName } from '$lib/server/serverStats';
 import { createMockStats } from '$lib/server/mockStats';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
@@ -111,7 +112,7 @@ export const load: PageServerLoad = async ({ params }) => {
             return {
                 stats: createMockStats(),
                 userImageUrl: null,
-                serverName: WRAPPED_SERVER_NAME
+                serverName: await getServerName()
             };
         }
 
@@ -157,7 +158,7 @@ export const load: PageServerLoad = async ({ params }) => {
         return {
             stats,
             userImageUrl,
-            serverName: WRAPPED_SERVER_NAME
+            serverName: await getServerName()
         };
     } catch (e) {
         if ((e as { status?: number }).status === 404) {

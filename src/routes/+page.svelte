@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from "svelte";
 	import { goto } from "$app/navigation";
 	import CardStack from "$lib/components/CardStack.svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
@@ -9,25 +8,18 @@
 	import PosterTapes from "$lib/components/ui/PosterTapes.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { posterUrl } from "$lib/utils/images";
-	import { WRAPPED_YEAR, WRAPPED_SERVER_NAME, WRAPPED_TAGLINE } from "$lib/config";
+	import MarqueeSign from "$lib/components/ui/MarqueeSign.svelte";
+	import { page } from "$app/stores";
+	import { WRAPPED_YEAR } from "$lib/config";
 
 	let username = "";
 	let isLoading = false;
 	let error = "";
-	let serverStats: any = null;
-	let statsLoading = true;
-	let showUserForm = false;
+	export let data;
 
-	onMount(async () => {
-		try {
-			const response = await fetch("/api/server-stats");
-			if (response.ok) serverStats = await response.json();
-		} catch (e) {
-			console.warn("Failed to load server stats:", e);
-		} finally {
-			statsLoading = false;
-		}
-	});
+	// Community stats come with the page, so the art is there at first paint.
+	const serverStats: any = data.serverStats;
+	let showUserForm = false;
 
 	async function handleSubmit(event: Event) {
 		event.preventDefault();
@@ -53,9 +45,12 @@
 		}
 	}
 
+	// Distinct posters only; the walls and strips never show one twice.
 	$: posters = serverStats
-		? [...serverStats.topShows, ...serverStats.topMovies].map(posterUrl).filter(Boolean)
+		? [...new Set<string>(serverStats.posters?.length ? serverStats.posters.map((u: string) => posterUrl({ imageUrl: u })) : [...serverStats.topShows, ...serverStats.topMovies].map(posterUrl))].filter(Boolean)
 		: [];
+	const yearChars = [...String(WRAPPED_YEAR)];
+	const wrappedChars = [..."Wrapped"];
 	$: totalHours = serverStats ? Math.round(serverStats.totalMinutes / 60) : 0;
 	$: totalDays = serverStats ? Math.round(serverStats.totalMinutes / 1440) : 0;
 
@@ -63,7 +58,7 @@
 </script>
 
 <svelte:head>
-	<title>{WRAPPED_YEAR} Wrapped · {WRAPPED_SERVER_NAME}</title>
+	<title>{WRAPPED_YEAR} Wrapped · {$page.data.serverName}</title>
 </svelte:head>
 
 {#if showUserForm}
@@ -96,42 +91,39 @@
 		</main>
 	</div>
 {:else}
-	<CardStack totalCards={CARD_COUNT} let:currentIndex let:cardIndex let:isActive>
-		{#if cardIndex === 0 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
-			<Scene id="landing-intro" title="{WRAPPED_SERVER_NAME} presents" bg="var(--carbon)" accent="var(--vermilion)">
+	<CardStack totalCards={CARD_COUNT} let:currentIndex let:cardIndex>
+		{#if cardIndex === 0 && Math.abs(cardIndex - currentIndex) <= 2}
+			<Scene id="landing-intro" bg="var(--carbon)" accent="var(--vermilion)">
 				<svelte:fragment slot="backdrop">
 					<PosterWall {posters} />
 					<div class="shade" aria-hidden="true"></div>
+					<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline="presents" /></div>
 				</svelte:fragment>
-				<h1 class="year font-headline">
-					<span class="mask"><span style="--d:500ms">{WRAPPED_YEAR}</span></span>
+				<!-- 2026 drops in digit by digit and keeps an echo; WRAPPED flips up letter by letter. -->
+				<h1 class="headline font-headline" aria-label="{WRAPPED_YEAR} Wrapped">
+					<span class="year" aria-hidden="true">{#each yearChars as ch, i}<span class="ch drop" style="--i:{i}">{ch}</span>{/each}</span>
+					<span class="wrapped-word" aria-hidden="true">{#each wrappedChars as ch, i}<span class="ch flip" style="--i:{i}">{ch}</span>{/each}</span>
 				</h1>
-				<span class="wrapped-word font-headline">
-					<span class="mask"><span style="--d:700ms">Wrapped</span></span>
-				</span>
-				<p class="lead font-sub fx-fade" style="--d:1000ms">{WRAPPED_TAGLINE}</p>
-				{#if !statsLoading && !serverStats}
+				{#if !serverStats}
 					<button class="go" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
 				{:else}
-					<p class="cue label fx-fade" style="--d:1300ms">Swipe up</p>
+					<p class="cue label fx-fade" style="--d:2300ms">Swipe up</p>
 				{/if}
 			</Scene>
 		{/if}
 
-		{#if cardIndex === 1 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+		{#if cardIndex === 1 && Math.abs(cardIndex - currentIndex) <= 2}
 			<Scene id="landing-days" title="This year, all of us" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 				<PosterTapes slot="backdrop" {posters} />
-				{#if statsLoading}
-					<p class="label">Loading server statistics…</p>
-				{:else if serverStats}
+				{#if serverStats}
 					<div class="figure">
-						<strong class="big font-headline"><span class="mask"><span style="--d:300ms"><AnimatedNumber value={totalDays} duration={1400} /></span></span></strong>
-						<span class="unit font-headline fx-up" style="--d:600ms">days</span>
+						<strong class="big font-headline"><AnimatedNumber value={totalDays} duration={1600} /></strong>
+						<span class="unit font-headline fx-up" style="--d:500ms">days</span>
 					</div>
-					<p class="lead font-sub fx-fade" style="--d:750ms">of playback on this server</p>
+					<p class="lead font-sub fx-fade" style="--d:650ms">of playback on this server</p>
 					<div class="stat-row">
 						{#each [[totalHours, "hours"], [serverStats.totalUsers, "viewers"], [serverStats.totalMovies + serverStats.totalEpisodes, "plays"]] as [value, label], i}
-							<div class="fx-up" style="--d:{900 + i * 100}ms"><strong class="font-headline">{Number(value).toLocaleString()}</strong><span class="label">{label}</span></div>
+							<div class="fx-up" style="--d:{800 + i * 100}ms"><strong class="font-headline"><AnimatedNumber value={Number(value)} duration={1800} /></strong><span class="label">{label}</span></div>
 						{/each}
 					</div>
 				{:else}
@@ -140,7 +132,7 @@
 			</Scene>
 		{/if}
 
-		{#if cardIndex === 2 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+		{#if cardIndex === 2 && Math.abs(cardIndex - currentIndex) <= 2}
 			<Scene id="landing-counts" title="Films vs. episodes" bg="var(--carbon)" accent="var(--lime)">
 				<!-- Split screen: the server's top film above, its top series below. -->
 				<div slot="backdrop" class="split" aria-hidden="true">
@@ -162,7 +154,7 @@
 			</Scene>
 		{/if}
 
-		{#if cardIndex === 3 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+		{#if cardIndex === 3 && Math.abs(cardIndex - currentIndex) <= 2}
 			{#if serverStats?.topShows?.length > 0}
 				<Top5Card items={serverStats.topShows} from={0} title="Everyone's favourite series" type="shows" />
 			{:else}
@@ -170,7 +162,7 @@
 			{/if}
 		{/if}
 
-		{#if cardIndex === 4 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+		{#if cardIndex === 4 && Math.abs(cardIndex - currentIndex) <= 2}
 			{#if serverStats?.topMovies?.length > 0}
 				<Top5Card items={serverStats.topMovies} from={0} title="Everyone's favourite films" type="movies" />
 			{:else}
@@ -178,7 +170,7 @@
 			{/if}
 		{/if}
 
-		{#if cardIndex === 5 && (isActive || cardIndex === currentIndex - 1 || cardIndex === currentIndex + 1)}
+		{#if cardIndex === 5 && Math.abs(cardIndex - currentIndex) <= 2}
 			<Scene id="landing-cta" title="Your turn" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--paper)">
 				<svelte:fragment slot="backdrop">
 					<PosterWall posters={[...posters].reverse()} cols={3} />
@@ -195,17 +187,63 @@
 {/if}
 
 <style>
+	.headline { margin: 0; display: flex; flex-direction: column; }
+
+	.ch { display: inline-block; }
+
 	.year {
-		font-size: min(14rem, calc((min(100vw, 39rem) - 3rem) / 2));
+		font-size: min(15rem, calc((min(100vw, 39rem) - 3rem) / 2.05));
+		white-space: nowrap;
 		color: var(--accent);
-		line-height: 0.8;
+		line-height: 0.82;
+		padding-top: 0.06em;
+		animation: echo 2.6s ease-in-out 2.2s infinite alternate;
+	}
+
+	/* Each digit falls in and lands with a bounce. */
+	.drop { animation: drop 0.9s var(--ease-spring) calc(1.1s + var(--i) * 0.13s) both; }
+
+	@keyframes drop {
+		0% { opacity: 0; transform: translateY(-120%) rotate(-14deg) scale(1.5); }
+		55% { opacity: 1; transform: translateY(5%) rotate(3deg) scale(0.98); }
+		100% { transform: none; }
+	}
+
+	/* Once landed, the year throws a stacked shadow that breathes. */
+	@keyframes echo {
+		from { text-shadow: 0 0 0 var(--paper), 0 0 0 var(--lime); }
+		to { text-shadow: 0.035em 0.035em 0 var(--paper), 0.07em 0.07em 0 var(--lime); }
 	}
 
 	.wrapped-word {
-		font-size: min(9rem, calc((min(100vw, 39rem) - 3rem) / 3.4));
+		font-size: min(9.6rem, calc((min(100vw, 39rem) - 3rem) / 3.6));
+		white-space: nowrap;
 		line-height: 0.85;
 		color: var(--ink);
-		margin-top: -0.2rem;
+		margin-top: 0.1rem;
+		perspective: 700px;
+	}
+
+	/* WRAPPED flips up off its baseline, one letter at a time. */
+	.flip {
+		transform-origin: 50% 100%;
+		animation: flip 0.75s var(--ease-out) calc(1.75s + var(--i) * 0.06s) both;
+	}
+
+	@keyframes flip {
+		from { opacity: 0; transform: rotateX(-100deg) translateY(20%); }
+	}
+
+	.sign-slot {
+		position: relative;
+		z-index: 3;
+		display: flex;
+		justify-content: center;
+		margin: -2.6rem 0 auto;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.year, .drop, .flip { animation: none; }
 	}
 
 	/* Poster wall darkens toward the type so the headline reads over it. */
@@ -214,7 +252,7 @@
 		inset: 0;
 		z-index: 1;
 		pointer-events: none;
-		background: linear-gradient(to top, var(--carbon) 0%, var(--carbon) 34%, rgba(12, 11, 15, 0.55) 62%, rgba(12, 11, 15, 0.2) 100%);
+		background: linear-gradient(to top, rgba(12, 11, 15, 0.92) 0%, rgba(12, 11, 15, 0.6) 30%, rgba(12, 11, 15, 0) 62%);
 	}
 
 	.shade.warm {
@@ -268,7 +306,7 @@
 
 	.stat-row div { display: flex; flex-direction: column; gap: 0.3rem; }
 
-	.stat-row strong { font-size: clamp(2rem, 9vw, 3rem); line-height: 0.85; }
+	.stat-row strong { font-size: clamp(2.4rem, 11vw, 3.6rem); line-height: 0.85; }
 
 	.stat-row .label { color: var(--muted); }
 

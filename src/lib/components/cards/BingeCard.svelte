@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AnimatedNumber from "../ui/AnimatedNumber.svelte";
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { headlineChars, hoursMinutes } from "$lib/utils/format";
@@ -55,7 +56,7 @@
 	</div>
 
 	<p class="fact fx-up" style="--d:1250ms">
-		<strong class="font-headline">{totalBinges}</strong>
+		<strong class="font-headline"><AnimatedNumber value={totalBinges} duration={1400} /></strong>
 		<span class="font-sub">days with 3+ episodes of one show</span>
 	</p>
 </Scene>

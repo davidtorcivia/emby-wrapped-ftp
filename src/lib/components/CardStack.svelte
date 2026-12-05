@@ -9,6 +9,9 @@
 	const dispatch = createEventDispatcher<{ cardChange: { index: number } }>();
 
 	let currentCard = 0;
+	let direction: "forward" | "back" = "forward";
+	/** Matches the .card-wrapper transition below. */
+	const TRANSITION_MS = 900;
 	let isTransitioning = false;
 	let containerEl: HTMLDivElement;
 
@@ -22,40 +25,56 @@
 		if (index === currentCard) return;
 
 		isTransitioning = true;
+		direction = index > currentCard ? "forward" : "back";
 		currentCard = index;
 		if (onCardChange) onCardChange(index);
 		dispatch("cardChange", { index });
 
 		setTimeout(() => {
 			isTransitioning = false;
-		}, 500);
+		}, TRANSITION_MS);
 	}
 
-	// Short screens: shrink a card whose content is taller than the space between
-	// the progress bar and the nav buttons, instead of letting it run under them.
-	function fitActiveCard() {
-		const inner = containerEl?.querySelector<HTMLElement>(
-			".card-wrapper.active .card-base > .card-content, .card-wrapper.active .card-base > .content",
-		);
-		const scene = containerEl?.querySelector<HTMLElement>(".card-wrapper.active .card-base");
+	// Short screens: shrink a card whose content is taller than the space between the
+	// progress bar and the nav buttons. Every mounted card is fitted ahead of time (and
+	// again as its images load), so nothing re-zooms after it arrives.
+	function fitCard(scene: HTMLElement) {
+		const inner = scene.querySelector<HTMLElement>(":scope > .card-content, :scope > .content");
+		if (!inner) return;
+		inner.style.zoom = "";
+		const pad = getComputedStyle(scene);
+		const available = scene.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom);
+		// Layout height of the children (offsets ignore transforms): cards are fitted while their
+		// entrances are still parked off-position, which scrollHeight would count.
+		const kids = [...inner.children] as HTMLElement[];
+		const height = kids.length ? Math.max(...kids.map((k) => k.offsetTop + k.offsetHeight)) : 0;
+		if (height > available) inner.style.zoom = String(Math.max(0.6, available / height));
+	}
+
+	function fitCards() {
+		if (!containerEl) return;
+		containerEl.querySelectorAll<HTMLElement>(".card-wrapper > .card-base").forEach(fitCard);
+		const scene = containerEl.querySelector<HTMLElement>(".card-wrapper.active > .card-base");
 		if (scene) {
 			const cs = getComputedStyle(scene);
 			containerEl.style.setProperty("--chrome-ink", cs.getPropertyValue("--ink").trim() || "#fff");
 			containerEl.style.setProperty("--chrome-bg", cs.getPropertyValue("--bg").trim() || "#000");
 		}
-		if (!inner) return;
-		inner.style.zoom = "";
-		const pad = scene ? getComputedStyle(scene) : null;
-		const available = (scene?.clientHeight ?? window.innerHeight) - (pad ? parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom) : 150);
-		const height = inner.scrollHeight;
-		if (height > available) inner.style.zoom = String(Math.max(0.6, available / height));
 	}
 
-	// Refit on every card change; again after posters and fonts have loaded.
+	let fitQueued = false;
+	function queueFit() {
+		if (fitQueued) return;
+		fitQueued = true;
+		requestAnimationFrame(() => {
+			fitQueued = false;
+			fitCards();
+		});
+	}
+
 	async function fitAfterChange(_card: number) {
 		await tick();
-		fitActiveCard();
-		setTimeout(fitActiveCard, 800);
+		fitCards();
 	}
 	$: if (containerEl) fitAfterChange(currentCard);
 
@@ -135,7 +154,7 @@
 	});
 </script>
 
-<svelte:window on:keydown={handleKeydown} on:click={handleClick} on:resize={fitActiveCard} />
+<svelte:window on:keydown={handleKeydown} on:click={handleClick} on:resize={fitCards} />
 
 <div
 	class="card-stack"
@@ -146,7 +165,8 @@
 	on:touchend={handleTouchEnd}
 >
 	<!-- Cards -->
-	<div class="cards-container">
+	<!-- Images inside any slide (load doesn't bubble, so capture it) refit their slide. -->
+	<div class="cards-container" data-direction={direction} on:load|capture={queueFit}>
 		{#each Array(totalCards) as _, i}
 			<div
 				class="card-wrapper"
@@ -214,15 +234,31 @@
 		transform-style: preserve-3d;
 	}
 
-	/* Scene change: the incoming card wipes over the outgoing one like a
-	   curtain; the outgoing card collapses only after it is covered. */
+	/* Scene change, forward: the incoming card wipes up over the outgoing one, which sinks
+	   back and darkens. Back: the current card wipes away downward, uncovering the previous
+	   one as it rises back into place. Both cards move at once; nothing waits. */
 	.card-wrapper {
+		--ease-scene: cubic-bezier(0.77, 0, 0.18, 1);
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
 		z-index: 1;
 		clip-path: inset(100% 0 0 0);
-		transition: clip-path 0s linear 0.75s;
+		transition:
+			clip-path 0.9s var(--ease-scene),
+			transform 0.9s var(--ease-scene);
+	}
+
+	/* Dark veil over a card as it recedes. */
+	.card-wrapper::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: #000;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.9s var(--ease-scene);
+		z-index: 200;
 	}
 
 	.card-wrapper:not(.active) :global(button) {
@@ -233,16 +269,25 @@
 		clip-path: inset(0 0 0 0);
 		pointer-events: auto;
 		z-index: 10;
-		transition: clip-path 0.75s cubic-bezier(0.7, 0, 0.2, 1);
 	}
 
 	.card-wrapper.prev {
-		clip-path: inset(0 0 100% 0);
+		clip-path: inset(0 0 0 0);
+		transform: translateY(-9%) scale(0.92);
 		z-index: 5;
 	}
 
+	.card-wrapper.prev::after { opacity: 0.65; }
+
+	/* Going back, the card being left sits on top while it wipes away. */
+	[data-direction="back"] > .card-wrapper.next { z-index: 11; }
+
+	/* Off-screen slides hold their entrance until they are shown. */
+	.card-wrapper:not(.active) :global(*) { animation-play-state: paused !important; }
+
 	@media (prefers-reduced-motion: reduce) {
-		.card-wrapper, .card-wrapper.active { transition: none; }
+		.card-wrapper, .card-wrapper::after { transition: none; }
+		.card-wrapper.prev { transform: none; }
 	}
 
 	.nav-overlay {

@@ -1,16 +1,17 @@
 <script lang="ts">
 	import "../app.css";
-	import { WRAPPED_TITLE, WRAPPED_YEAR, WRAPPED_SERVER_NAME } from "$lib/config";
+	import { WRAPPED_TITLE, WRAPPED_YEAR } from "$lib/config";
+	import { page } from "$app/stores";
 	import AudioPlayer from "$lib/components/ui/AudioPlayer.svelte";
 
 	export let data;
 </script>
 
 <svelte:head>
-	<title>{WRAPPED_TITLE} ◈ {WRAPPED_SERVER_NAME}</title>
+	<title>{WRAPPED_TITLE} ◈ {$page.data.serverName}</title>
 	<meta
 		name="description"
-		content={`Viewing statistics from ${WRAPPED_SERVER_NAME} in ${WRAPPED_YEAR}.`}
+		content={`Viewing statistics from ${$page.data.serverName} in ${WRAPPED_YEAR}.`}
 	/>
 	<meta property="og:title" content={`Emby Wrapped ${WRAPPED_YEAR}`} />
 	<meta
@@ -26,6 +27,10 @@
 
 <div class="app">
 	<AudioPlayer />
+	<!-- Horizontal-only blur for film strips moving at speed. -->
+	<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+		<filter id="film-motion-blur" x="-10%" width="120%"><feGaussianBlur stdDeviation="18 0" /></filter>
+	</svg>
 	<slot />
 </div>
 
