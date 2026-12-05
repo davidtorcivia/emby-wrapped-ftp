@@ -835,7 +835,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const rated = all.filter(t => t.rating && t.minutes >= 45);
     const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-    // Order is priority: the card shows the first eight that exist.
+    // Order is the order the card presents them in.
     const add = (a: AwardStat | null | undefined | false) => { if (a) awards.push(a); };
     add(mostRewatched && {
         key: 'rewatch', category: 'Most rewatched', title: mostRewatched.name, value: `${mostRewatched.count}×`,
