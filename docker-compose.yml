@@ -12,6 +12,9 @@ services:
       - EMBY_API_KEY=${EMBY_API_KEY}
       - TMDB_API_KEY=${TMDB_API_KEY:-}
       - PUBLIC_URL=${PUBLIC_URL:-}
+      - JELLYFIN_URL=${JELLYFIN_URL:-}
+      - JELLYFIN_API_KEY=${JELLYFIN_API_KEY:-}
+      - JELLYFIN_USER_MAP=${JELLYFIN_USER_MAP:-}
     volumes:
       # Mount custom music files (optional)
       - ./music:/app/static/music:ro

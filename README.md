@@ -170,6 +170,9 @@ npm run preview
 | `EMBY_API_KEY` | API key from Emby Dashboard | Yes |
 | `TMDB_API_KEY` | TMDB API key for enhanced poster images (get one free at themoviedb.org) | No |
 | `PUBLIC_URL` | Public URL for share links (defaults to request origin) | No |
+| `JELLYFIN_URL` | A Jellyfin server whose plays should count too (needs its Playback Reporting plugin; titles are matched to the Emby library) | No |
+| `JELLYFIN_API_KEY` | API key from Jellyfin Dashboard → API Keys | No |
+| `JELLYFIN_USER_MAP` | Users whose names differ between servers, as `jellyfinName=embyName,...` (others match by username) | No |
 | `ANALYTICS_SCRIPT` | Analytics script tag (e.g., Umami, Plausible) to inject into page head | No |
 
 ## Background Music

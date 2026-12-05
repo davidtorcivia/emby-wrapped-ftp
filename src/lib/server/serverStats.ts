@@ -1,4 +1,5 @@
 import { emby } from '$lib/server/emby';
+import { getPlaybackActivity } from './jellyfin';
 import { tmdb } from '$lib/server/tmdb';
 import { loadVideoActivity, backdropFor, type TopItem } from '$lib/server/stats';
 import type { EmbyItem } from '$lib/server/emby';
@@ -88,7 +89,7 @@ async function buildServerStats(): Promise<ServerStats> {
         const batchResults = await Promise.allSettled(
             batch.map(async (user) => {
                 try {
-                    const raw = await emby.getUserPlaybackActivity(user.Id, 400);
+                    const raw = await getPlaybackActivity(user, 400);
                     const { videoActivity: activity, itemDetails } = await loadVideoActivity(user.Id, raw, WRAPPED_YEAR);
                     return { user, activity, itemDetails };
                 } catch {

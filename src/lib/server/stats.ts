@@ -1,4 +1,5 @@
 import { WRAPPED_YEAR } from '$lib/config';
+import { getPlaybackActivity } from './jellyfin';
 import { hoursMinutes, shortDuration } from '$lib/utils/format';
 import { emby, type PlaybackActivity, type EmbyItem } from './emby';
 
@@ -380,7 +381,7 @@ export function normalizeGenres(genres: string[]): string[] {
  * Aggregate playback data into a rich year-in-review story.
  */
 export async function aggregateUserStats(userId: string, username: string, year: number = WRAPPED_YEAR): Promise<UserStats> {
-    const allActivity = await emby.getUserPlaybackActivity(userId, 400);
+    const allActivity = await getPlaybackActivity({ Id: userId, Name: username }, 400);
     const { videoActivity, liveTvMinutes, itemDetails } = await loadVideoActivity(userId, allActivity, year);
 
     const audioActivity = allActivity.filter(a => {

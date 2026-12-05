@@ -74,7 +74,7 @@ class EmbyClient {
         return env.EMBY_API_KEY || '';
     }
 
-    private async fetch<T>(endpoint: string, params: Record<string, string> = {}): Promise<T> {
+    async fetch<T>(endpoint: string, params: Record<string, string> = {}): Promise<T> {
         const url = new URL(`${this.baseUrl}${endpoint}`);
         url.searchParams.set('api_key', this.apiKey);
 
