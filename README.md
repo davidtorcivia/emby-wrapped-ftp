@@ -1,6 +1,6 @@
 # Emby Wrapped
 
-A beautiful, Spotify Wrapped-style year-in-review experience for your Emby media server. See your viewing stats, top shows, favorite genres, and more in an interactive, animated presentation.
+A Spotify Wrapped-style year in review for your Emby media server: a swipeable, full-screen story of your 2026 in shows and films, with your server's artwork on every slide and motion that never sits still. It can also count plays from a Jellyfin server alongside Emby.
 
 ![Emby Wrapped](https://img.shields.io/badge/Emby-Wrapped-1db954?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
@@ -9,21 +9,34 @@ A beautiful, Spotify Wrapped-style year-in-review experience for your Emby media
 ## Screenshots
 
 <p align="center">
-  <img src="https://images.disinfo.zone/uploads/cUxT3h3VqZUrNWHnFaJl2S7MVNkFDZA11ZndwHET.jpg" width="250" alt="Top Shows" />
-  <img src="https://images.disinfo.zone/uploads/SNPzSbEtNqFrd4CmQSBvbtUhe9QFP4Hjuz8kYD8s.jpg" width="250" alt="Viewing Stats" />
-  <img src="https://images.disinfo.zone/uploads/FI4PJKqYrcASPtrKS64KO4QC87jcu47KjT4BkFK6.jpg" width="250" alt="Genre Breakdown" />
+  <img src="docs/screenshots/landing.jpg" width="200" alt="The 2026 Wrapped landing page under a theatre marquee" />
+  <img src="docs/screenshots/year-on-screen.jpg" width="200" alt="Your year on screen: total hours under a cinema screen" />
+  <img src="docs/screenshots/top-series.jpg" width="200" alt="Your most-watched series" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/when-you-watch.jpg" width="200" alt="When you watch: viewing by hour of day" />
+  <img src="docs/screenshots/awards.jpg" width="200" alt="Your 2026 awards: a turning carousel of gold coins" />
+  <img src="docs/screenshots/personality.jpg" width="200" alt="Your watching personality" />
 </p>
 
 ## Features
 
-- **Total Watch Time** - See how many days/hours you've spent watching
-- **Top Shows and Movies** - Your most-watched content with beautiful poster displays
-- **Genre Breakdown** - Discover your viewing preferences
-- **Viewing Patterns** - Peak hours and favorite days of the week
-- **Viewing Personality** - Fun personality type based on your habits
-- **Binge Sessions** - See your longest viewing marathons
-- **Monthly Journey** - Track your viewing across the year
-- **Share Cards** - Download individual stat cards to share
+Each viewer gets a story of about sixteen full-screen slides:
+
+- **Your year on screen** - total watch time, on a cinema screen that cycles through the year's titles
+- **Most-watched series and film** - your No. 1s, with their artwork, and your full top fives
+- **Genres** - what you watched most, by share of your time
+- **Your awards** - most rewatched, most-watched actor and director, highest rated, guilty pleasure, comfort watch, after-midnight pick, right on time, time traveller, longest film, one and done, and favourite decade, presented as a turning carousel of gold coins
+- **When you watch** - your peak hours and busiest day of the week
+- **Month by month** and **your longest binge**
+- **First and last** - the first and last things you played this year
+- **Your watching personality** - which of seven viewer types you are, measured against everyone on your server
+- **Your viewing twin** - the person on your server whose taste is closest to yours
+- **End credits** - the year in numbers
+
+The landing page shows the whole server's year: everyone's combined hours and the most-watched titles, under a theatre marquee with your server's name.
+
+Every slide has a **Share** button that saves it as an image. No backdrop repeats across a story, and if you also run Jellyfin, those plays count too (see [Configuration](#configuration)).
 
 ## Requirements
 
@@ -40,6 +53,10 @@ A beautiful, Spotify Wrapped-style year-in-review experience for your Emby media
    - Go to Emby Dashboard → API Keys
    - Create a new API key for "Emby Wrapped"
    - Copy the key for configuration
+
+### Jellyfin (Optional)
+
+To count plays from a Jellyfin server as well, install the **Playback Reporting** plugin there too and create a Jellyfin API key (Dashboard → API Keys). Jellyfin plays are matched to the same titles in your Emby library, so artwork and details still come from Emby.
 
 ## Quick Start with Docker (Recommended)
 
@@ -64,6 +81,9 @@ services:
       - EMBY_API_KEY=your-api-key-here
       - TMDB_API_KEY=  # Optional: for enhanced poster images
       - PUBLIC_URL=    # Optional: for share links
+      - JELLYFIN_URL=      # Optional: also count plays from a Jellyfin server
+      - JELLYFIN_API_KEY=
+      - JELLYFIN_USER_MAP= # Optional: jellyfinName=embyName,... where usernames differ
     volumes:
       - ./music:/app/static/music:ro  # Optional: custom background music
     restart: unless-stopped
@@ -188,23 +208,23 @@ For Docker deployments, mount a volume to `/app/static/music/` (see docker-compo
 ## Usage
 
 1. Navigate to the app in your browser
-2. Select your user from the list
-3. Enjoy your personalized Emby Wrapped experience!
-4. Use the Share button on any card to download it as an image
+2. Enter your Emby username
+3. Swipe, scroll or use the arrow keys to move through your story
+4. Use the Share button on any slide to save it as an image
 
 ## Tech Stack
 
 - **Framework**: SvelteKit
-- **Styling**: Tailwind CSS
-- **Animations**: CSS animations + Svelte transitions
+- **Styling**: Tailwind CSS and component CSS
+- **Animations**: CSS animations and transitions
 - **Image Capture**: html2canvas
-- **Fonts**: Space Grotesk, JetBrains Mono
+- **Fonts**: Big Shoulders Display and Big Shoulders Text
 
 ## Security Considerations
 
 - API keys are stored server-side only and never exposed to the client
-- All Emby API requests are proxied through the server
-- No user data is stored - stats are fetched fresh each time
+- All Emby (and Jellyfin) API requests, artwork included, are made by the server
+- Stats are computed on the server and kept in a temporary cache for an hour; nothing is written to a database
 - CORS is handled server-side
 
 ## Troubleshooting
@@ -216,7 +236,9 @@ For Docker deployments, mount a volume to `/app/static/music/` (see docker-compo
 ### Stats seem incomplete
 - Make sure the **Playback Reporting** plugin is installed
 - The plugin needs time to collect data - it only tracks plays after installation
-- Check the date range - Emby Wrapped shows current year stats
+- Check the date range - Emby Wrapped shows 2026 stats
+- Watching on a Jellyfin server too? Set `JELLYFIN_URL` and `JELLYFIN_API_KEY` so those plays count, and map any usernames that differ with `JELLYFIN_USER_MAP`
+- A title only counts from Jellyfin if the Emby library has it as well (it's matched by IMDb/TMDB/TVDB id)
 
 ### Images not loading
 - Ensure your Emby server is accessible from the Emby Wrapped container/server
