@@ -116,7 +116,12 @@
     disabled={isGenerating}
     aria-label="Share this card"
 >
-    <span class="icon">↗</span>
+    <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="2.6" /><circle cx="6" cy="12" r="2.6" /><circle cx="18" cy="19" r="2.6" />
+            <path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3" />
+        </svg>
+    </span>
     <span class="label">{isGenerating ? "..." : label}</span>
 </button>
 
@@ -175,9 +180,11 @@
     }
 
     .icon {
-        font-size: 1rem;
+        display: flex;
         line-height: 1;
     }
+
+    .icon svg { display: block; }
 
     .label {
         line-height: 1;

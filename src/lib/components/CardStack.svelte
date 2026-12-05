@@ -9,6 +9,9 @@
 	const dispatch = createEventDispatcher<{ cardChange: { index: number } }>();
 
 	let currentCard = 0;
+	/** The card the last transition finished on. Slides two either side of it stay mounted; the
+	   window only moves once a transition is over, so nothing is built while one is running. */
+	let settledCard = 0;
 	let direction: "forward" | "back" = "forward";
 	/** Matches the .card-wrapper transition below. */
 	const TRANSITION_MS = 900;
@@ -32,6 +35,7 @@
 
 		setTimeout(() => {
 			isTransitioning = false;
+			settledCard = currentCard;
 		}, TRANSITION_MS);
 	}
 
@@ -179,6 +183,7 @@
 					currentIndex={currentCard}
 					cardIndex={i}
 					isActive={i === currentCard}
+					mounted={i === currentCard || Math.abs(i - settledCard) <= 2}
 				/>
 			</div>
 		{/each}
@@ -241,11 +246,21 @@
 		inset: 0;
 		pointer-events: none;
 		z-index: 1;
-		clip-path: inset(100% 0 0 0);
-		transition:
-			clip-path 0.9s var(--ease-scene),
-			transform 0.9s var(--ease-scene);
+		/* The wipe is two opposite translations, both run by the GPU: the frame slides up from
+		   below while the scene inside slides down by as much, so the scene holds still and is
+		   uncovered from the bottom edge. (Animating clip-path repaints the whole slide each frame.) */
+		overflow: hidden;
+		transform: translateY(100%);
+		transition: transform 0.9s var(--ease-scene);
 	}
+
+	.card-wrapper > :global(*) {
+		transform: translateY(-100%);
+		transition: transform 0.9s var(--ease-scene);
+	}
+
+	.card-wrapper.active > :global(*),
+	.card-wrapper.prev > :global(*) { transform: none; }
 
 	/* Dark veil over a card as it recedes. */
 	.card-wrapper::after {
@@ -264,13 +279,12 @@
 	}
 
 	.card-wrapper.active {
-		clip-path: inset(0 0 0 0);
+		transform: none;
 		pointer-events: auto;
 		z-index: 10;
 	}
 
 	.card-wrapper.prev {
-		clip-path: inset(0 0 0 0);
 		/* Parallax only: scaling would bare the stage behind at the edges. */
 		transform: translateY(-14%);
 		z-index: 5;
@@ -285,7 +299,7 @@
 	.card-wrapper:not(.active) :global(*) { animation-play-state: paused !important; }
 
 	@media (prefers-reduced-motion: reduce) {
-		.card-wrapper, .card-wrapper::after { transition: none; }
+		.card-wrapper, .card-wrapper::after, .card-wrapper > :global(*) { transition: none; }
 		.card-wrapper.prev { transform: none; }
 	}
 

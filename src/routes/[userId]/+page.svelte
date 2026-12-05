@@ -193,9 +193,9 @@
 	/>
 </svelte:head>
 
-<CardStack totalCards={cards.length} let:currentIndex let:cardIndex>
+<CardStack totalCards={cards.length} let:cardIndex let:mounted>
 	<!-- Two slides either side stay mounted, so their art is decoded before they're shown. -->
-	{#if Math.abs(cardIndex - currentIndex) <= 2}
+	{#if mounted}
 		<svelte:component this={cards[cardIndex].component} {...cards[cardIndex].props} />
 	{/if}
 </CardStack>

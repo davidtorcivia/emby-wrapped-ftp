@@ -91,8 +91,8 @@
 		</main>
 	</div>
 {:else}
-	<CardStack totalCards={CARD_COUNT} let:currentIndex let:cardIndex>
-		{#if cardIndex === 0 && Math.abs(cardIndex - currentIndex) <= 2}
+	<CardStack totalCards={CARD_COUNT} let:cardIndex let:mounted>
+		{#if cardIndex === 0 && mounted}
 			<Scene id="landing-intro" bg="var(--carbon)" accent="var(--vermilion)">
 				<svelte:fragment slot="backdrop">
 					<PosterWall {posters} />
@@ -112,7 +112,7 @@
 			</Scene>
 		{/if}
 
-		{#if cardIndex === 1 && Math.abs(cardIndex - currentIndex) <= 2}
+		{#if cardIndex === 1 && mounted}
 			<Scene id="landing-days" title="This year, all of us" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 				<PosterTapes slot="backdrop" {posters} />
 				{#if serverStats}
@@ -132,7 +132,7 @@
 			</Scene>
 		{/if}
 
-		{#if cardIndex === 2 && Math.abs(cardIndex - currentIndex) <= 2}
+		{#if cardIndex === 2 && mounted}
 			<Scene id="landing-counts" title="Films vs. episodes" bg="var(--carbon)" accent="var(--lime)">
 				<!-- Split screen: the server's top film above, its top series below. -->
 				<div slot="backdrop" class="split" aria-hidden="true">
@@ -154,7 +154,7 @@
 			</Scene>
 		{/if}
 
-		{#if cardIndex === 3 && Math.abs(cardIndex - currentIndex) <= 2}
+		{#if cardIndex === 3 && mounted}
 			{#if serverStats?.topShows?.length > 0}
 				<Top5Card items={serverStats.topShows} from={0} title="Everyone's favourite series" type="shows" />
 			{:else}
@@ -162,7 +162,7 @@
 			{/if}
 		{/if}
 
-		{#if cardIndex === 4 && Math.abs(cardIndex - currentIndex) <= 2}
+		{#if cardIndex === 4 && mounted}
 			{#if serverStats?.topMovies?.length > 0}
 				<Top5Card items={serverStats.topMovies} from={0} title="Everyone's favourite films" type="movies" />
 			{:else}
@@ -170,7 +170,7 @@
 			{/if}
 		{/if}
 
-		{#if cardIndex === 5 && Math.abs(cardIndex - currentIndex) <= 2}
+		{#if cardIndex === 5 && mounted}
 			<Scene id="landing-cta" title="Your turn" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--paper)">
 				<svelte:fragment slot="backdrop">
 					<PosterWall posters={[...posters].reverse()} cols={3} />
