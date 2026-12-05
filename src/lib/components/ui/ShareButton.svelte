@@ -34,7 +34,7 @@
                         const caption = clonedDoc.createElement("div");
                         const userMatch = clonedDoc.title.match(/^(.+?)'s/);
                         caption.textContent = userMatch ? `${userMatch[1]} · Emby Wrapped ${WRAPPED_YEAR}` : `Emby Wrapped ${WRAPPED_YEAR}`;
-                        caption.style.cssText = "position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:monospace;font-size:18px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.58);z-index:80;";
+                        caption.style.cssText = "position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:monospace;font-size:18px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink, #fff);opacity:0.6;z-index:80;";
                         clonedElement.appendChild(caption);
 
                         const view = clonedDoc.defaultView!;
@@ -49,8 +49,8 @@
                             const cs = view.getComputedStyle(el);
                             if (cs.backgroundClip === "text" || cs.getPropertyValue("-webkit-background-clip") === "text") {
                                 el.style.backgroundImage = "none";
-                                el.style.setProperty("-webkit-text-fill-color", "white");
-                                el.style.color = "white";
+                                el.style.setProperty("-webkit-text-fill-color", "var(--ink, white)");
+                                el.style.color = "var(--ink, white)";
                             }
                         }
                     }
@@ -122,15 +122,16 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
-        background: rgba(20, 20, 20, 0.9);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 0.5rem 1rem;
+        background: transparent;
+        border: 1.5px solid var(--line, rgba(255, 255, 255, 0.4));
+        padding: 0.55rem 1rem;
         border-radius: 999px;
-        color: rgba(255, 255, 255, 0.7);
-        font-family: inherit;
+        color: var(--ink, #fff);
+        font-family: "JetBrains Mono", monospace;
         font-size: 0.75rem;
-        font-weight: 600;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
         cursor: pointer;
         transition: all 0.2s ease;
         z-index: 50;
@@ -143,7 +144,6 @@
             height: 36px;
             padding: 0;
             border-radius: 50%;
-            opacity: 0.6;
         }
 
         .share-btn:active {
@@ -156,9 +156,8 @@
     }
 
     .share-btn:hover:not(:disabled) {
-        background: rgba(0, 229, 255, 0.3);
-        border-color: rgba(0, 229, 255, 0.5);
-        transform: scale(1.05);
+        background: var(--ink, #fff);
+        color: var(--bg, #000);
     }
 
     .share-btn:active:not(:disabled) {

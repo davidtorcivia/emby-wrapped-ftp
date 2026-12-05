@@ -1,310 +1,93 @@
 <script lang="ts">
-	import { onMount } from "svelte";
+	import Scene from "$lib/components/ui/Scene.svelte";
 	import { formatHour } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
-	import ShareButton from "../ui/ShareButton.svelte";
 
 	export let stats: UserStats;
+	export let index = 0;
 
-	let visible = false;
-	let phase = 0; // 0=hidden, 1=title, 2=clock, 3=peak info, 4=personality
-
-	onMount(() => {
-		setTimeout(() => {
-			visible = true;
-			startNarrative();
-		}, 100);
-	});
-
-	function startNarrative() {
-		const timeline = [
-			{ phase: 1, delay: 0 }, // Title
-			{ phase: 2, delay: 600 }, // Clock appears
-			{ phase: 3, delay: 2200 }, // Peak info (slower)
-			{ phase: 4, delay: 3000 }, // Personality badge
-		];
-		timeline.forEach(({ phase: p, delay }) => {
-			setTimeout(() => {
-				phase = p;
-			}, delay);
-		});
-	}
-
-	$: maxHour = Math.max(...stats.heatmap.hours);
-
-	function getHourIntensity(hour: number): number {
-		return maxHour > 0 ? stats.heatmap.hours[hour] / maxHour : 0;
-	}
-
+	$: hours = stats.heatmap.hours;
+	$: maxHour = Math.max(1, ...hours);
 	$: peakStart = stats.peakHour;
 	$: peakEnd = (stats.peakHour + 2) % 24;
+	$: inPeak = (h: number) => (h - peakStart + 24) % 24 < 2;
+	// "8–10 PM" when both ends share a meridiem, else "11 PM–1 AM".
+	$: [startNum, startMer] = formatHour(peakStart).split(" ");
+	$: [endNum, endMer] = formatHour(peakEnd).split(" ");
+	$: windowText = startMer === endMer ? `${startNum}–${endNum} ${endMer}` : `${startNum} ${startMer}–${endNum} ${endMer}`;
 </script>
 
-<div class="card-base" class:visible id="clock-card">
-	<div class="share-container">
-		<ShareButton targetId="clock-card" fileName="emby-wrapped-clock.png" />
+<Scene id="clock-card" {index} title="Time of day" bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--rose)">
+	<span class="label lead fx-fade" style="--d:200ms">Peak viewing</span>
+	<h2 class="window font-headline">
+		<span class="mask"><span style="--d:300ms">{windowText}</span></span>
+	</h2>
+
+	<div class="chart" aria-label="Viewing by hour of day">
+		{#each hours as minutes, h}
+			<span class="col">
+				<span
+					class="bar fx-grow-y"
+					class:peak={inPeak(h)}
+					style="height:{Math.max(3, (minutes / maxHour) * 100)}%; --d:{500 + h * 35}ms"
+				></span>
+			</span>
+		{/each}
+	</div>
+	<div class="axis label" aria-hidden="true">
+		<span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span>
 	</div>
 
-	<div class="card-content">
-		<!-- Title -->
-		<div class="title-section" class:show={phase >= 1}>
-			<h2 class="section-title font-display">Viewing by hour</h2>
-		</div>
-
-		<!-- Clock visualization -->
-		<div class="clock-container" class:show={phase >= 2}>
-			<svg viewBox="0 0 200 200" class="clock">
-				<!-- Clock background -->
-				<circle
-					cx="100"
-					cy="100"
-					r="90"
-					fill="rgba(20, 20, 20, 0.6)"
-					stroke="rgba(255,255,255,0.1)"
-					stroke-width="1"
-				/>
-
-				<!-- Hour segments -->
-				{#each Array(24) as _, i}
-					{@const angle = (i / 24) * 360 - 90}
-					{@const intensity = getHourIntensity(i)}
-					{@const innerRadius = 35}
-					{@const outerRadius = 35 + intensity * 45}
-					{@const startAngle = (angle - 7) * (Math.PI / 180)}
-					{@const endAngle = (angle + 7) * (Math.PI / 180)}
-					{@const x1 = 100 + innerRadius * Math.cos(startAngle)}
-					{@const y1 = 100 + innerRadius * Math.sin(startAngle)}
-					{@const x2 = 100 + outerRadius * Math.cos(startAngle)}
-					{@const y2 = 100 + outerRadius * Math.sin(startAngle)}
-					{@const x3 = 100 + outerRadius * Math.cos(endAngle)}
-					{@const y3 = 100 + outerRadius * Math.sin(endAngle)}
-					{@const x4 = 100 + innerRadius * Math.cos(endAngle)}
-					{@const y4 = 100 + innerRadius * Math.sin(endAngle)}
-
-					<path
-						d="M{x1},{y1} L{x2},{y2} L{x3},{y3} L{x4},{y4} Z"
-						fill="rgba(0, 229, 255, {0.2 + intensity * 0.8})"
-						class="segment"
-						class:animate={phase >= 2}
-						style="--delay: {i * 40}ms"
-					/>
-				{/each}
-
-				<!-- Hour markers -->
-				{#each [0, 6, 12, 18] as hour}
-					{@const angle = (hour / 24) * 360 - 90}
-					{@const x = 100 + 82 * Math.cos((angle * Math.PI) / 180)}
-					{@const y = 100 + 82 * Math.sin((angle * Math.PI) / 180)}
-					<text
-						{x}
-						{y}
-						text-anchor="middle"
-						dominant-baseline="middle"
-						class="hour-label"
-					>
-						{hour === 0
-							? "12a"
-							: hour === 12
-								? "12p"
-								: hour === 6
-									? "6a"
-									: "6p"}
-					</text>
-				{/each}
-
-				<!-- Center circle -->
-				<circle
-					cx="100"
-					cy="100"
-					r="28"
-					fill="rgba(10, 10, 10, 0.9)"
-					stroke="rgba(255,255,255,0.1)"
-					stroke-width="1"
-				/>
-				<text
-					x="100"
-					y="100"
-					text-anchor="middle"
-					dominant-baseline="middle"
-					class="center-text"
-				>
-					{formatHour(stats.peakHour)}
-				</text>
-			</svg>
-		</div>
-
-		<!-- Peak time info -->
-		<div class="peak-info" class:show={phase >= 3}>
-			<p class="peak-label">Peak viewing time</p>
-			<p class="peak-time font-mono">
-				{formatHour(peakStart)} — {formatHour(peakEnd)}
-			</p>
-		</div>
-
-		<!-- Personality badge -->
-		<div class="personality" class:show={phase >= 4}>
-			<span class="personality-label">{stats.lateNightPercentage}% of viewing started after 10 PM</span>
-		</div>
-	</div>
-</div>
+	<p class="fact fx-up" style="--d:1400ms">
+		<strong class="font-headline">{stats.lateNightPercentage}%</strong>
+		<span class="font-serif">of viewing started after 10 PM</span>
+	</p>
+</Scene>
 
 <style>
-	.card-base {
-		position: relative;
+	.lead { color: var(--muted); }
+
+	.window {
+		font-size: clamp(4rem, 22vw, 8rem);
+		color: var(--ink);
+	}
+
+	.chart {
+		height: clamp(100px, calc(100dvh - 560px), 300px);
+		display: grid;
+		grid-template-columns: repeat(24, 1fr);
+		gap: 3px;
+		align-items: end;
+		margin-top: 0.6rem;
+	}
+
+	.col { height: 100%; display: flex; align-items: flex-end; }
+
+	.bar {
 		width: 100%;
-		min-height: 100%;
+		border-radius: 2px 2px 0 0;
+		background: rgb(var(--ink-rgb) / 0.32);
+	}
+
+	.bar.peak { background: var(--accent); }
+
+	.axis {
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		align-items: center;
-		padding: 2rem;
-		opacity: 0;
-		transition: opacity 0.4s ease;
+		justify-content: space-between;
+		color: var(--muted);
+		margin-top: -0.6rem;
 	}
 
-	.card-base.visible {
-		opacity: 1;
-	}
-
-	.share-container {
-		position: absolute;
-		top: 1.5rem;
-		right: 1.5rem;
-		z-index: 50;
-	}
-
-	:global(.snapshot-mode) .share-container {
-		display: none !important;
-	}
-
-	.card-content {
+	.fact {
 		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 1.5rem;
+		align-items: baseline;
+		gap: 0.6rem;
+		margin: 0.4rem 0 0;
+		padding-top: 1rem;
+		border-top: 1.5px solid var(--line);
 	}
 
-	/* Title */
-	.title-section {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		opacity: 0;
-		transform: translateY(-20px);
-		transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
+	.fact strong { font-size: clamp(2.4rem, 11vw, 3.4rem); line-height: 0.85; color: var(--accent); }
 
-	.title-section.show {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-
-	.section-title {
-		font-size: 1.5rem;
-		font-weight: 700;
-		color: white;
-		margin: 0;
-	}
-
-	/* Clock */
-	.clock-container {
-		width: 260px;
-		max-width: 70vw;
-		aspect-ratio: 1;
-		opacity: 0;
-		transform: scale(0.8);
-		transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-
-	.clock-container.show {
-		opacity: 1;
-		transform: scale(1);
-	}
-
-	.clock {
-		width: 100%;
-		height: 100%;
-	}
-
-	.segment {
-		opacity: 0;
-		transform-origin: center;
-		transition: opacity 0.3s ease;
-		transition-delay: var(--delay, 0ms);
-	}
-
-	.segment.animate {
-		opacity: 1;
-	}
-
-	.hour-label {
-		font-family: "JetBrains Mono", monospace;
-		font-size: 8px;
-		fill: rgba(255, 255, 255, 0.4);
-	}
-
-	.center-text {
-		font-family: "Space Grotesk", sans-serif;
-		font-size: 12px;
-		font-weight: 600;
-		fill: white;
-	}
-
-	/* Peak info */
-	.peak-info {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.25rem;
-		opacity: 0;
-		transform: translateY(20px);
-		transition: all 0.5s ease;
-	}
-
-	.peak-info.show {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-	.peak-label {
-		font-size: 0.75rem;
-		color: rgba(255, 255, 255, 0.5);
-		margin: 0;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-	}
-
-	.peak-time {
-		font-size: 1.25rem;
-		font-weight: 600;
-		color: white;
-		margin: 0;
-	}
-
-	/* Personality */
-	.personality {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.75rem 1.25rem;
-		background: rgba(124, 58, 237, 0.15);
-		border-radius: 10px;
-		border: 1px solid rgba(124, 58, 237, 0.3);
-		opacity: 0;
-		transform: translateY(20px);
-		transition: all 0.5s ease;
-	}
-
-	.personality.show {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-
-	.personality-label {
-		font-size: 1rem;
-		font-weight: 500;
-		color: white;
-	}
+	.fact .font-serif { font-size: 1.25rem; color: var(--muted); }
 </style>

@@ -1,240 +1,161 @@
 <script lang="ts">
-	import { onMount } from "svelte";
-	import ShareButton from "../ui/ShareButton.svelte";
+	import Scene from "$lib/components/ui/Scene.svelte";
+	import { headlineChars } from "$lib/utils/format";
+	import { proxied } from "$lib/utils/images";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
+	export let index = 0;
 
-	let visible = false;
-	let phase = 0;
-
-	onMount(() => {
-		setTimeout(() => {
-			visible = true;
-			[0, 220, 500, 750, 1000, 1250].forEach((delay, index) => {
-				setTimeout(() => (phase = index + 1), delay);
-			});
-		}, 100);
-	});
-
-	$: awards = stats.awards.slice(0, 5);
+	$: awards = stats.awards.slice(0, 4);
 	$: featured = awards[0];
-	$: remaining = awards.slice(1);
-
-	function accentColor(accent?: string): string {
-		return {
-			cyan: "#00e5ff",
-			violet: "#a855f7",
-			gold: "#ffd166",
-			rose: "#ff4d8d"
-		}[accent || "cyan"] || "#00e5ff";
-	}
+	$: others = awards.slice(1);
+	let imageFailed = false;
 </script>
 
-<div class="card-base awards-card" class:visible id="awards-card">
-	<div class="share-container">
-		<ShareButton targetId="awards-card" fileName="emby-wrapped-awards.png" />
-	</div>
+<Scene id="awards-card" {index} title="Awards" aside={String(stats.year)} bg="var(--carbon)" ink="var(--paper-rgb)" accent="var(--gold)">
+	<div slot="backdrop" class="spotlight" aria-hidden="true"></div>
 
-	<div class="spotlight one"></div>
-	<div class="spotlight two"></div>
-
-	<div class="content">
-
-		<h2 class="title font-display" class:show={phase >= 1}>Your {stats.year} awards</h2>
-
-		{#if featured}
-			<section class="featured-award" class:show={phase >= 2} style="--accent:{accentColor(featured.accent)}">
-				{#if featured.imageUrl}
-					<div class="award-image-wrap">
-						<img src="/api/proxy-image?url={encodeURIComponent(featured.imageUrl)}" alt="" />
-					</div>
-				{/if}
-				<div class="award-copy">
-					<span class="category">{featured.category}</span>
-					<strong class="award-title">{featured.title}</strong>
-					<p>{featured.subtitle}</p>
-				</div>
-				<div class="award-value font-display">{featured.value}</div>
-			</section>
+	<section class="featured">
+		{#if featured.imageUrl && !imageFailed}
+			<img class="poster fx-pop" style="--d:300ms" src={proxied(featured.imageUrl)} alt="" on:error={() => (imageFailed = true)} />
 		{/if}
-
-		<div class="award-grid">
-			{#each remaining as award, index}
-				<section
-					class="award-tile"
-					class:show={phase >= 3 + index}
-					style="--accent:{accentColor(award.accent)}; transition-delay:{index * 80}ms"
-				>
-					<div class="tile-topline">
-						<span class="tile-category">{award.category}</span>
-						<span class="tile-value font-mono">{award.value}</span>
-					</div>
-					<strong>{award.title}</strong>
-					<p>{award.subtitle}</p>
-				</section>
-			{/each}
+		<div class="featured-copy">
+			<span class="label category fx-fade" style="--d:200ms">{featured.category}</span>
+			<h2 class="title font-headline fit-headline" style="--chars:{headlineChars(featured.title) + (featured.imageUrl ? 4 : 0)}; --fit-max:4.5rem">
+				<span class="mask"><span style="--d:350ms">{featured.title}</span></span>
+			</h2>
+			<span class="font-serif subtitle fx-fade" style="--d:600ms">{featured.subtitle}</span>
 		</div>
+		<strong class="value font-headline fx-pop" style="--d:700ms">{featured.value}</strong>
+	</section>
 
-	</div>
-</div>
+	{#if others.length}
+		<ul class="others">
+			{#each others as award, i}
+				<li class="fx-up" style="--d:{850 + i * 110}ms">
+					<span class="label category">{award.category}</span>
+					<span class="row">
+						<span class="name font-headline">{award.title}</span>
+						<span class="font-headline small-value">{award.value}</span>
+					</span>
+					<span class="font-serif note">{award.subtitle}</span>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</Scene>
 
 <style>
-	.awards-card {
-		padding: 2rem 1.25rem;
-		opacity: 0;
-		transition: opacity 0.5s ease;
-	}
-
-	.awards-card.visible { opacity: 1; }
-
-	.share-container {
-		position: absolute;
-		top: 1.5rem;
-		right: 1.5rem;
-		z-index: 50;
-	}
-
-	:global(.snapshot-mode) .share-container { display: none !important; }
-
+	/* A stage light that sweeps once, then rests on the featured award. */
 	.spotlight {
 		position: absolute;
-		width: 46vw;
-		height: 46vw;
-		max-width: 520px;
-		max-height: 520px;
-		border-radius: 50%;
-		filter: blur(70px);
-		opacity: 0.18;
+		top: -20%;
+		left: 50%;
+		width: 140%;
+		height: 90%;
+		transform: translateX(-50%);
+		background: radial-gradient(ellipse at 50% 0%, rgba(255, 201, 60, 0.22), transparent 62%);
+		animation: sweep 1.6s var(--ease-out) both;
 		pointer-events: none;
-	}
-
-	.spotlight.one { left: -12%; top: -10%; background: var(--accent-gold); animation: spotlightDrift 9s ease-in-out infinite alternate; }
-	.spotlight.two { right: -14%; bottom: -15%; background: var(--accent-rose); animation: spotlightDrift 11s ease-in-out infinite alternate-reverse; }
-	@keyframes spotlightDrift { to { transform: translate(7%, 5%) scale(1.16); opacity: 0.28; } }
-
-	.content {
-		position: relative;
-		z-index: 2;
-		width: min(100%, 500px);
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 1.1rem;
-	}
-
-	.title {
-		margin: 0 0 0.35rem;
-		font-size: clamp(1.75rem, 7vw, 3.4rem);
-		line-height: 0.98;
-		text-align: center;
-		opacity: 0;
-		transform: translateY(16px);
-		transition: all 0.65s var(--ease-cinema);
-	}
-
-	.title.show { opacity: 1; transform: translateY(0); }
-
-	.featured-award {
-		position: relative;
-		width: 100%;
-		min-height: 148px;
-		display: grid;
-		grid-template-columns: 76px 1fr auto;
-		align-items: center;
-		gap: 1rem;
-		padding: 1rem;
-		border-radius: 28px;
-		background:
-			linear-gradient(135deg, rgba(0,229,255,0.08), rgba(255,255,255,0.035)),
-			rgba(255,255,255,0.04);
-		border: 1px solid rgba(255,255,255,0.13);
-		box-shadow: 0 22px 52px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.1);
-		opacity: 0;
-		transform: translateY(24px) scale(0.96);
-		transition: all 0.7s var(--ease-cinema);
-		overflow: hidden;
-	}
-
-	.featured-award::after {
-		content: "";
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,0.12) 48%, transparent 72%);
-		transform: translateX(-120%);
-		animation: sweep 3.8s ease-in-out 1.2s infinite;
-		pointer-events: none;
+		z-index: 1;
 	}
 
 	@keyframes sweep {
-		0%, 45% { transform: translateX(-120%); }
-		75%, 100% { transform: translateX(120%); }
+		from { opacity: 0; transform: translateX(-90%) rotate(-12deg); }
 	}
 
-	.featured-award.show { opacity: 1; transform: translateY(0) scale(1); }
-
-	.award-image-wrap {
-		width: 76px;
-		aspect-ratio: 2/3;
-		border-radius: 14px;
-		overflow: hidden;
-		box-shadow: 0 12px 28px rgba(0,0,0,0.38);
-		transform: rotate(-3deg);
-	}
-
-	.award-image-wrap img { width: 100%; height: 100%; object-fit: cover; }
-
-	.award-copy { min-width: 0; text-align: left; }
-	.category { display: block; margin-bottom: 0.28rem; font-family: "JetBrains Mono", monospace; font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
-	.award-title { display: block; color: white; font-size: clamp(1rem, 4vw, 1.35rem); line-height: 1.15; }
-	.award-copy p { margin: 0.35rem 0 0; font-size: 0.77rem; line-height: 1.35; color: rgba(255,255,255,0.56); }
-	.award-value { padding-right: 0.2rem; font-size: clamp(1.7rem, 7vw, 2.7rem); color: var(--accent); text-shadow: 0 0 28px rgba(0,229,255,0.18); }
-
-	.award-grid {
-		width: 100%;
+	.featured {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.75rem;
+		grid-template-columns: auto 1fr;
+		grid-template-areas: "poster copy" "value value";
+		gap: 0.9rem 1rem;
+		align-items: end;
+		padding-bottom: 1.1rem;
+		border-bottom: 1.5px solid var(--accent);
 	}
 
-	/* An odd tile out spans the row instead of leaving a hole. */
-	.award-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-
-	.award-tile {
-		min-height: 116px;
-		padding: 0.9rem;
-		border-radius: 20px;
-		background: rgba(255,255,255,0.045);
-		border: 1px solid rgba(255,255,255,0.085);
-		box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
-		opacity: 0;
-		transform: translateY(18px);
-		transition: all 0.55s var(--ease-cinema);
+	.poster {
+		grid-area: poster;
+		width: clamp(84px, 26vw, 120px);
+		aspect-ratio: 2 / 3;
+		object-fit: cover;
+		border-radius: 4px;
+		box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7);
 	}
 
-	.award-tile.show { opacity: 1; transform: translateY(0); }
+	.featured-copy {
+		grid-area: copy;
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		min-width: 0;
+	}
 
-	.tile-topline { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.6rem; }
-	.tile-category { font-family: "JetBrains Mono", monospace; font-size: 0.56rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
-	.tile-value { font-size: 0.95rem; font-weight: 700; color: white; }
-	.award-tile strong { display: block; font-size: 0.92rem; line-height: 1.2; color: white; }
-	.award-tile p { margin: 0.35rem 0 0; color: rgba(255,255,255,0.5); font-size: 0.7rem; line-height: 1.32; }
+	.featured:not(:has(.poster)) .featured-copy { grid-column: 1 / -1; }
 
-	@media (max-width: 500px) {
-		.content { gap: 0.85rem; }
-		.featured-award {
-			grid-template-columns: 58px 1fr;
-			min-height: 128px;
-			padding: 0.85rem;
-		}
-		.award-image-wrap { width: 58px; border-radius: 11px; }
-		.award-value {
-			grid-column: 1 / -1;
-			justify-self: end;
-			margin-top: -1rem;
-			font-size: 1.8rem;
-		}
-		.award-grid { gap: 0.55rem; }
-		.award-tile { min-height: 104px; padding: 0.72rem; }
+	.category { color: var(--accent); }
+
+	.subtitle { font-size: 1.2rem; color: var(--muted); }
+
+	.value, .small-value { text-transform: none; }
+
+	.value {
+		grid-area: value;
+		font-size: clamp(4.5rem, 24vw, 8rem);
+		line-height: 0.8;
+		color: var(--accent);
+	}
+
+	.others {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.others li {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		padding: 0.7rem 0;
+		border-bottom: 1.5px solid var(--line);
+	}
+
+	.row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 1rem;
+	}
+
+	.name {
+		font-size: clamp(1.4rem, 6vw, 1.8rem);
+		line-height: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.small-value {
+		font-size: clamp(1.4rem, 6vw, 1.8rem);
+		line-height: 1;
+		color: var(--accent);
+		flex-shrink: 0;
+	}
+
+	.note { font-size: 1rem; color: var(--muted); }
+
+	/* html2canvas crops glyph tops inside clipped boxes. */
+	:global(.snapshot-mode) .name { overflow: visible; }
+
+	:global(.snapshot-mode) .spotlight { display: none; }
+
+	@media (max-height: 720px) {
+		.note { display: none; }
+		.poster { width: 76px; }
+		.value { font-size: 4rem; }
 	}
 </style>

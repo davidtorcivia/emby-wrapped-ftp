@@ -1,263 +1,190 @@
 <script lang="ts">
 	import { hoursOrMinutes, plural } from "$lib/utils/format";
-	import { onMount } from "svelte";
-	import ShareButton from "../ui/ShareButton.svelte";
 	import type { UserStats } from "$lib/server/stats";
+	import ShareButton from "../ui/ShareButton.svelte";
 
 	export let stats: UserStats;
+	export let index = 1;
 
-	let visible = false;
-	let phase = 0;
-
-	onMount(() => {
-		setTimeout(() => {
-			visible = true;
-			[80, 400, 800, 1200].forEach((delay, index) => {
-				setTimeout(() => (phase = index + 1), delay);
-			});
-		}, 100);
-	});
-
-	$: collageItems = [...stats.topShows.slice(0, 3), ...stats.topMovies.slice(0, 3)];
-
-
-	const sparks = Array(28).fill(null).map((_, i) => ({
-		left: (i * 37) % 100,
-		delay: (i % 10) * 0.42,
-		duration: 5 + (i % 5) * 0.9,
-		hue: [186, 272, 333, 43][i % 4],
-		size: 3 + (i % 4)
-	}));
 	$: watched = hoursOrMinutes(stats.totalMinutes);
+	$: credits = [
+		{ role: "Series", names: stats.topShows.slice(0, 5).map((s) => s.name) },
+		{ role: "Films", names: stats.topMovies.slice(0, 5).map((m) => m.name) },
+		{ role: "Featuring", names: stats.topActors.slice(0, 3).map((p) => p.name) },
+		{ role: "Directed by", names: stats.topDirectors.slice(0, 1).map((p) => p.name) },
+		{ role: "Genres", names: stats.topGenres.slice(0, 3).map((g) => g.name) },
+	].filter((c) => c.names.length > 0);
+	$: totals = [
+		{ value: watched.value, label: watched.unit },
+		{ value: stats.totalPlays, label: plural(stats.totalPlays, "play") },
+		{ value: stats.activeDays, label: `active ${plural(stats.activeDays, "day")}` },
+		{ value: stats.totalGenresExplored, label: plural(stats.totalGenresExplored, "genre") },
+	];
 </script>
 
-<div class="card-base finale-card" class:visible id="finale-card">
+<div class="card-base scene finale" id="finale-card">
 	<div class="share-container">
 		<ShareButton targetId="finale-card" fileName="emby-wrapped-finale.png" />
 	</div>
 
-	<div class="poster-nebula" aria-hidden="true">
-		{#each collageItems as item, index}
-			<img
-				src="/api/proxy-image?url={encodeURIComponent(item.tmdbImageUrl || item.imageUrl)}"
-				alt=""
-				class="nebula-poster poster-{index}"
-			/>
-		{/each}
+	<div class="scene-kicker label">
+		<span>{String(index).padStart(2, "0")} / End credits</span>
 	</div>
-	<div class="nebula-vignette"></div>
 
-	<div class="spark-field" aria-hidden="true">
-		{#if phase >= 2}
-			{#each sparks as spark}
-				<span
-					class="spark"
-					style="left:{spark.left}%; animation-delay:{spark.delay}s; animation-duration:{spark.duration}s; width:{spark.size}px; height:{spark.size * 3}px; background:hsl({spark.hue}, 95%, 66%)"
-				></span>
+	<!-- The roll rests with the summary in frame; it only animates up into place. -->
+	<div class="window">
+		<div class="roll">
+			<section class="credit">
+				<span class="label role">Starring</span>
+				<strong class="font-headline star">{stats.username}</strong>
+			</section>
+
+			{#each credits as credit}
+				<section class="credit">
+					<span class="label role">{credit.role}</span>
+					{#each credit.names as name}
+						<span class="font-serif name">{name}</span>
+					{/each}
+				</section>
 			{/each}
-		{/if}
-	</div>
 
-	<div class="content">
-
-		<h1 class="title font-display" class:show={phase >= 1}>
-			<span>{stats.year}</span>
-			<span>Wrapped</span>
-		</h1>
-
-		<div class="final-stats" class:show={phase >= 3}>
-			<div>
-				<strong class="font-mono">
-					{watched.value.toLocaleString()}
-				</strong>
-				<span>{watched.unit}</span>
-			</div>
-			<div>
-				<strong class="font-mono">
-					{stats.totalPlays.toLocaleString()}
-				</strong>
-				<span>{plural(stats.totalPlays, "play")}</span>
-			</div>
-			<div>
-				<strong class="font-mono">
-					{stats.activeDays.toLocaleString()}
-				</strong>
-				<span>active {plural(stats.activeDays, "day")}</span>
-			</div>
-			<div>
-				<strong class="font-mono">
-					{stats.totalGenresExplored.toLocaleString()}
-				</strong>
-				<span>{plural(stats.totalGenresExplored, "genre")}</span>
-			</div>
+			<section class="summary">
+				<div class="lockup">
+					<span class="font-headline year">{stats.year}</span>
+					<span class="font-serif wrapped">Wrapped</span>
+				</div>
+				<div class="totals">
+					{#each totals as total}
+						<div>
+							<strong class="font-headline">{total.value.toLocaleString()}</strong>
+							<span class="label">{total.label}</span>
+						</div>
+					{/each}
+				</div>
+			</section>
 		</div>
-
-		<p class="thanks" class:show={phase >= 4}>Generated from your playback history.</p>
+		<div class="fade" aria-hidden="true"></div>
 	</div>
 </div>
 
 <style>
-	.finale-card {
-		padding: 2rem 1.25rem 5.5rem;
-		opacity: 0;
-		transform: translateY(18px);
-		transition: opacity 0.6s ease, transform 0.6s ease;
+	.finale {
+		--bg: var(--carbon);
+		--ink-rgb: var(--paper-rgb);
+		--accent: var(--vermilion);
 	}
 
-	.finale-card.visible { opacity: 1; transform: translateY(0); }
 	.share-container { position: absolute; top: 1.5rem; right: 1.5rem; z-index: 60; }
 	:global(.snapshot-mode) .share-container { display: none !important; }
 
-	.poster-nebula {
+	.window {
 		position: absolute;
-		inset: -10%;
-		pointer-events: none;
-		opacity: 0.42;
-		filter: saturate(1.2);
-	}
-
-	.nebula-poster {
-		position: absolute;
-		width: clamp(110px, 22vw, 210px);
-		aspect-ratio: 2/3;
-		object-fit: cover;
-		border-radius: 22px;
-		filter: blur(2px) brightness(0.72);
-		box-shadow: 0 30px 90px rgba(0,0,0,0.48);
-		animation: posterFloat 12s ease-in-out infinite alternate;
-	}
-
-	.poster-0 { left: 5%; top: 7%; transform: rotate(-14deg); }
-	.poster-1 { right: 7%; top: 3%; transform: rotate(12deg); animation-delay: -3s; }
-	.poster-2 { left: 11%; bottom: 3%; transform: rotate(9deg); animation-delay: -6s; }
-	.poster-3 { right: 12%; bottom: 7%; transform: rotate(-8deg); animation-delay: -2s; }
-	.poster-4 { left: 41%; top: -2%; transform: rotate(5deg); animation-delay: -5s; }
-	.poster-5 { right: 38%; bottom: -4%; transform: rotate(-5deg); animation-delay: -8s; }
-
-	@keyframes posterFloat {
-		from { margin-top: -8px; }
-		to { margin-top: 12px; }
-	}
-
-	.nebula-vignette {
-		position: absolute;
-		inset: 0;
-		background:
-			radial-gradient(circle at 50% 45%, rgba(3,4,9,0.24) 0%, rgba(3,4,9,0.72) 58%, rgba(3,4,9,0.92) 100%),
-			linear-gradient(180deg, rgba(3,4,9,0.15), rgba(3,4,9,0.72));
-		z-index: 1;
-	}
-
-	.spark-field {
-		position: absolute;
-		inset: 0;
+		inset: 6.5rem 1.5rem 6.25rem;
 		overflow: hidden;
-		z-index: 3;
-		pointer-events: none;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		z-index: 2;
 	}
 
-	.spark {
-		position: absolute;
-		top: -30px;
-		border-radius: 99px;
-		box-shadow: 0 0 14px currentColor;
-		animation: sparkFall linear infinite;
-		opacity: 0;
-	}
-
-	@keyframes sparkFall {
-		0% { transform: translateY(-8vh) rotate(0deg); opacity: 0; }
-		8% { opacity: 0.9; }
-		100% { transform: translateY(112vh) rotate(320deg); opacity: 0; }
-	}
-
-	:global(.snapshot-mode) .spark-field { display: none !important; }
-
-	.content {
-		position: relative;
-		z-index: 5;
-		width: min(100%, 560px);
+	.roll {
+		width: 100%;
+		max-width: 30rem;
+		margin: 0 auto;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		gap: 2.25rem;
 		text-align: center;
-		gap: 1.15rem;
-	}
-	.title, .final-stats, .signature, .thanks {
-		opacity: 0;
-		transform: translateY(20px);
-		transition: all 0.7s var(--ease-cinema);
-	}
-	.title.show, .final-stats.show, .signature.show, .thanks.show {
-		opacity: 1;
-		transform: translateY(0);
+		padding-bottom: 0.75rem;
+		animation: roll 5s cubic-bezier(0.22, 0.61, 0.36, 1) 0.4s both;
 	}
 
-	.title {
-		margin: 0;
-		font-size: clamp(2.5rem, 11vw, 6.4rem);
-		line-height: 0.84;
-		font-weight: 800;
-		text-transform: uppercase;
-	}
-	.title span { display: block; }
-	.title span:first-child { color: white; }
-	.title span:last-child {
-		background: linear-gradient(110deg, var(--accent-primary), var(--accent-violet), var(--accent-rose), var(--accent-gold));
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-clip: text;
-		filter: drop-shadow(0 0 28px rgba(0,229,255,0.18));
+	@keyframes roll {
+		from { transform: translateY(105%); }
 	}
 
-	.final-stats {
+	/* Credits above the summary fade out under the scene's top edge. */
+	.fade {
+		position: absolute;
+		inset: 0 0 auto;
+		height: 38%;
+		background: linear-gradient(var(--bg) 10%, transparent);
+		pointer-events: none;
+	}
+
+	.credit {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	.role {
+		color: var(--accent);
+		margin-bottom: 0.2rem;
+	}
+
+	.star {
+		font-size: clamp(2.6rem, 13vw, 4.5rem);
+		overflow-wrap: anywhere;
+	}
+
+	.name {
+		font-size: var(--t-sub);
+		line-height: 1.15;
+	}
+
+	.summary {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1.5rem;
+		padding-top: 1.5rem;
+		border-top: 1.5px solid var(--line);
+	}
+
+	.lockup {
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
+	}
+
+	.year {
+		font-size: clamp(5.5rem, 30vw, 10rem);
+		color: var(--accent);
+		line-height: 0.8;
+	}
+
+	.wrapped { font-size: clamp(2rem, 9vw, 3.5rem); }
+
+	.totals {
 		width: 100%;
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
-		gap: 0.6rem;
-		padding: 0.75rem;
-		border-radius: 24px;
-		background: rgba(255,255,255,0.045);
-		border: 1px solid rgba(255,255,255,0.08);
-		backdrop-filter: blur(18px);
-	}
-	.final-stats div { padding: 0.55rem 0.25rem; }
-	.final-stats strong { display: block; font-size: clamp(1.15rem, 5vw, 2rem); color: white; }
-	.final-stats span { display: block; margin-top: 0.2rem; font-size: 0.58rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.43); }
-
-	.signature {
-		margin: 0.2rem 0 0;
-		max-width: 420px;
-		font-size: 0.92rem;
-		line-height: 1.45;
-		color: rgba(255,255,255,0.68);
-	}
-	.thanks {
-		margin: 0;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.62rem;
-		color: rgba(255,255,255,0.48);
+		gap: 0.5rem;
 	}
 
-	:global(.snapshot-mode) .poster-nebula { opacity: 0.72; }
-	:global(.snapshot-mode) .nebula-poster { filter: blur(1px) brightness(0.92); }
-	:global(.snapshot-mode) .nebula-vignette {
-		background:
-			radial-gradient(circle at 50% 42%, rgba(3,4,9,0.08) 0%, rgba(3,4,9,0.48) 58%, rgba(3,4,9,0.8) 100%),
-			linear-gradient(180deg, rgba(3,4,9,0.08), rgba(3,4,9,0.56));
+	.totals div {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.35rem;
 	}
-	:global(.snapshot-mode) .content { gap: 1.15rem; }
-	:global(.snapshot-mode) .title,
-	:global(.snapshot-mode) .final-stats,
-	:global(.snapshot-mode) .thanks {
-		opacity: 1 !important;
-		transform: none !important;
-	}
-	:global(.snapshot-mode) .title { font-size: 3.55rem; line-height: 0.92; }
-	:global(.snapshot-mode) .final-stats { grid-template-columns: repeat(2, 1fr); margin-top: 0.35rem; }
 
-	@media (max-width: 520px) {
-		.content { gap: 0.85rem; }
-		.final-stats { grid-template-columns: repeat(2, 1fr); gap: 0.2rem; }
+	.totals strong {
+		font-size: clamp(1.9rem, 8.5vw, 3rem);
+		line-height: 0.85;
+	}
+
+	.totals .label { color: var(--muted); font-size: 0.6875rem; letter-spacing: 0.1em; }
+
+	@media (min-width: 768px) {
+		.window { inset: 7rem 7rem 6rem; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.roll { animation: none; }
 	}
 </style>

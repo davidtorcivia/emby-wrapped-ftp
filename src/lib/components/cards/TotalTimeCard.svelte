@@ -1,265 +1,126 @@
 <script lang="ts">
-	import { onMount } from "svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
-	import {
-		formatDuration,
-	} from "$lib/utils/format";
+	import Scene from "$lib/components/ui/Scene.svelte";
+	import { formatDuration, hoursOrMinutes, plural } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
-	import ShareButton from "../ui/ShareButton.svelte";
 
 	export let stats: UserStats;
+	export let index = 0;
 
-	let visible = false;
-	let phase = 0; // 0=hidden, 1=lead, 2=number, 3=breakdown, 4=comparison, 5=counts
-
-	$: duration = formatDuration(stats.totalMinutes);
-
-	onMount(() => {
-		setTimeout(() => {
-			visible = true;
-			startNarrative();
-		}, 100);
-	});
-
-	// Re-add startNarrative function as it's used in onMount and phase is used in HTML
-	function startNarrative() {
-		const timeline = [
-			{ phase: 1, delay: 0 }, // "You watched"
-			{ phase: 2, delay: 250 }, // Big number
-			{ phase: 3, delay: 750 }, // Hours/minutes breakdown
-			{ phase: 4, delay: 1200 }, // Comparison
-			{ phase: 5, delay: 1650 }, // Movies/episodes/shows
-		];
-
-		timeline.forEach(({ phase: p, delay }) => {
-			setTimeout(() => {
-				phase = p;
-			}, delay);
-		});
-	}
+	$: watched = hoursOrMinutes(stats.totalMinutes);
+	$: span = formatDuration(stats.totalMinutes);
+	$: yearShare = (stats.totalMinutes / (365 * 1440)) * 100;
+	// One square per 1% of the year; any viewing at all lights at least one.
+	$: litCells = stats.totalMinutes > 0 ? Math.max(1, Math.round(yearShare)) : 0;
+	$: counts = [
+		{ value: stats.moviesWatched, label: plural(stats.moviesWatched, "movie") },
+		{ value: stats.episodesWatched, label: plural(stats.episodesWatched, "episode") },
+		{ value: stats.uniqueShows, label: plural(stats.uniqueShows, "show") },
+	];
 </script>
 
-<div class="card-base" class:visible id="total-time-card">
-	<!-- Background gradient -->
-	<div class="bg-gradient"></div>
+<Scene id="total-time-card" {index} title="Time watched" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+	<div class="figure">
+		<strong class="number font-headline">
+			<span class="mask"><span style="--d:200ms"><AnimatedNumber value={watched.value} duration={1400} /></span></span>
+		</strong>
+		<span class="unit font-serif fx-up" style="--d:500ms">{watched.unit}</span>
+	</div>
 
-	{#if visible}
-		<div class="share-container">
-			<ShareButton
-				targetId="total-time-card"
-				fileName="emby-wrapped-time.png"
-			/>
-		</div>
+	{#if span.days > 0}
+		<p class="span label fx-fade" style="--d:700ms">
+			= {span.days} {plural(span.days, "day")}{span.hours ? `, ${span.hours} ${plural(span.hours, "hour")}` : ""}
+		</p>
 	{/if}
 
-	<div class="card-content">
-		<!-- Phase 1: Lead -->
-
-		<!-- Phase 2: Big Number -->
-		<div class="big-number" class:show={phase >= 2}>
-			{#if duration.days > 0}
-				<span class="number font-display">
-					<AnimatedNumber value={duration.days} duration={2500} />
-				</span>
-				<span class="unit">{duration.days === 1 ? "DAY" : "DAYS"}</span>
-				<span class="exact font-mono">{duration.hours}h {duration.minutes}m</span>
-			{:else if duration.hours > 0}
-				<span class="number font-display">
-					<AnimatedNumber value={duration.hours} duration={2000} />
-				</span>
-				<span class="unit">{duration.hours === 1 ? "HOUR" : "HOURS"}</span>
-				{#if duration.minutes > 0}<span class="exact font-mono">{duration.minutes}m</span>{/if}
-			{:else}
-				<span class="number font-display">
-					<AnimatedNumber value={duration.minutes} duration={2000} />
-				</span>
-				<span class="unit">{duration.minutes === 1 ? "MINUTE" : "MINUTES"}</span>
-			{/if}
+	<div class="year fx-fade" style="--d:800ms">
+		<div class="grid" aria-hidden="true">
+			{#each Array(100) as _, i}
+				<span class="cell" class:lit={i < litCells} style="--i:{i}"></span>
+			{/each}
 		</div>
-
-
-		<div class="year-share" class:show={phase >= 3}>
-			<div class="year-track"><div class="year-fill" style="width:{Math.min(100, (stats.totalMinutes / (365 * 1440)) * 100)}%"></div></div>
-			<span>{((stats.totalMinutes / (365 * 1440)) * 100).toFixed(1)}% of {stats.year}</span>
-		</div>
-
-		<!-- Phase 5: Content counts -->
-		<div class="content-counts" class:show={phase >= 5}>
-			<div class="count-item">
-				<span class="count-value font-mono">
-					<AnimatedNumber
-						value={stats.moviesWatched}
-						duration={1500}
-					/>
-				</span>
-				<span class="count-label">movies</span>
-			</div>
-			<div class="count-item">
-				<span class="count-value font-mono">
-					<AnimatedNumber
-						value={stats.episodesWatched}
-						duration={1800}
-					/>
-				</span>
-				<span class="count-label">episodes</span>
-			</div>
-			<div class="count-item">
-				<span class="count-value font-mono">
-					<AnimatedNumber value={stats.uniqueShows} duration={1600} />
-				</span>
-				<span class="count-label">shows</span>
-			</div>
-		</div>
-
-		{#if stats.liveTvMinutes >= 60}
-			<p class="live-tv font-mono" class:show={phase >= 5}>
-				+ {Math.round(stats.liveTvMinutes / 60).toLocaleString()} hours of live TV
-			</p>
-		{/if}
+		<span class="label">
+			{yearShare >= 0.1 ? yearShare.toFixed(1) : "<0.1"}% of {stats.year}, one square = 1%
+		</span>
 	</div>
-</div>
+
+	<div class="counts">
+		{#each counts as count, i}
+			<div class="fx-up" style="--d:{1000 + i * 100}ms">
+				<strong class="font-headline">{count.value.toLocaleString()}</strong>
+				<span class="label">{count.label}</span>
+			</div>
+		{/each}
+	</div>
+
+	{#if stats.liveTvMinutes >= 60}
+		<p class="live label fx-fade" style="--d:1400ms">
+			+ {Math.round(stats.liveTvMinutes / 60).toLocaleString()} hours of live TV
+		</p>
+	{/if}
+</Scene>
 
 <style>
-	.card-base {
-		position: relative;
-		width: 100%;
-		min-height: 100%;
+	.figure {
 		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		align-items: center;
-		padding: 2rem;
-		text-align: center;
-		opacity: 0;
-		transition: opacity 0.4s ease;
-	}
-
-	.card-base.visible {
-		opacity: 1;
-	}
-
-	.bg-gradient {
-		position: absolute;
-		inset: 0;
-		background: radial-gradient(
-			ellipse at center,
-			rgba(0, 229, 255, 0.12) 0%,
-			transparent 60%
-		);
-		pointer-events: none;
-	}
-
-	.card-content {
-		position: relative;
-		z-index: 1;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.75rem;
-	}
-	.big-number, .year-share, .content-counts, .live-tv {
-		opacity: 0;
-		transform: translateY(20px);
-		transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-	.big-number.show, .year-share.show, .content-counts.show, .live-tv.show {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-	/* Big number gets special treatment */
-	.big-number {
-		transform: translateY(30px) scale(0.8);
-	}
-
-	.big-number.show {
-		transform: translateY(0) scale(1);
-	}
-
-	.big-number {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		margin: 0.5rem 0;
+		align-items: baseline;
+		gap: 0.6rem;
+		flex-wrap: wrap;
 	}
 
 	.number {
-		font-size: clamp(5rem, 20vw, 10rem);
-		font-weight: 700;
-		line-height: 1;
-		background: linear-gradient(
-			135deg,
-			#00e5ff 0%,
-			#67e8f9 50%,
-			#6366f1 100%
-		);
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-clip: text;
+		font-size: var(--t-hero);
+		line-height: 0.8;
 	}
 
-	.share-container {
-		position: absolute;
-		top: 1.5rem;
-		right: 1.5rem;
-		z-index: 50;
-		animation: fadeIn 0.5s ease 1s backwards;
-	}
+	.number :global(.animated-number) { font-family: inherit; }
 
-	.unit {
-		font-size: 1.5rem;
-		font-weight: 600;
-		color: rgba(255, 255, 255, 0.5);
-		letter-spacing: 0.3em;
-		margin-top: 0.5rem;
-	}
+	.unit { font-size: clamp(2.2rem, 10vw, 3.6rem); }
 
-	.exact { display: block; margin-top: 0.35rem; font-size: clamp(1rem, 3vw, 1.5rem); color: rgba(255,255,255,0.58); }
-	.year-share { width:min(100%,380px); display:flex; flex-direction:column; gap:0.55rem; align-items:center; color:rgba(255,255,255,0.58); font-family:"JetBrains Mono",monospace; font-size:0.68rem; }
-	.year-track { width:100%; height:5px; border-radius:99px; background:rgba(255,255,255,0.09); overflow:hidden; }
-	.year-fill { height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--accent-primary),var(--accent-violet)); box-shadow:0 0 18px rgba(0,229,255,0.28); }
+	.span { color: var(--muted); margin: -0.3rem 0 0; }
 
-	.content-counts {
-		display: flex;
-		gap: 2rem;
-		margin-top: 2rem;
-	}
-
-	.count-item {
+	.year {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
+		gap: 0.6rem;
+		color: var(--muted);
 	}
 
-	.count-value {
-		font-size: 1.5rem;
-		font-weight: 700;
-		color: white;
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(20, 1fr);
+		gap: 3px;
 	}
 
-	.count-label {
-		font-size: 0.75rem;
-		color: rgba(255, 255, 255, 0.5);
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
+	.cell {
+		aspect-ratio: 1;
+		border-radius: 2px;
+		background: var(--line);
 	}
 
-	.live-tv {
-		margin-top: 1.5rem;
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.75);
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
+	.cell.lit {
+		background: var(--ink);
+		animation: fx-pop 0.5s var(--ease-out) both;
+		animation-delay: calc(900ms + var(--i) * 60ms);
 	}
 
-	/* Snapshot Overrides */
-	:global(.snapshot-mode) .share-container {
-		display: none !important;
+	.counts {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.5rem;
+		padding-top: 1rem;
+		border-top: 1.5px solid var(--line);
 	}
 
-	:global(.snapshot-mode) .number {
-		background: none !important;
-		-webkit-text-fill-color: initial !important;
-		color: white !important; /* Fallback to solid white for readabilty */
+	.counts div { display: flex; flex-direction: column; gap: 0.3rem; }
+
+	.counts strong { font-size: clamp(2.2rem, 10vw, 3.2rem); line-height: 0.85; }
+
+	.counts .label { color: var(--muted); }
+
+	.live { margin: 0; }
+
+	@media (prefers-reduced-motion: reduce) {
+		.cell.lit { animation: none; }
 	}
 </style>

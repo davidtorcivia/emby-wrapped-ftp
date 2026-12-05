@@ -238,11 +238,10 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: rgba(20, 20, 20, 0.9);
-		backdrop-filter: blur(10px);
-		border: 1px solid rgba(255, 255, 255, 0.1);
+		background: #0c0b0f;
+		border: 1.5px solid rgba(243, 236, 224, 0.25);
 		border-radius: 50%;
-		color: rgba(255, 255, 255, 0.7);
+		color: #f3ece0;
 		cursor: pointer;
 		transition: all 0.2s ease;
 		opacity: 0;
@@ -263,9 +262,9 @@
 	}
 
 	.audio-btn:hover {
-		color: white;
-		background: rgba(0, 229, 255, 0.3);
-		border-color: rgba(0, 229, 255, 0.5);
+		color: #0c0b0f;
+		background: #f3ece0;
+		border-color: #f3ece0;
 	}
 
 	/* More subtle on mobile */
@@ -277,7 +276,7 @@
 		}
 
 		.audio-btn.visible {
-			opacity: 0.6;
+			opacity: 0.9;
 		}
 
 		.audio-btn:active {
@@ -295,9 +294,9 @@
 		align-items: center;
 		gap: 0.5rem;
 		padding: 0.75rem 1.25rem;
-		background: rgba(0, 229, 255, 0.9);
-		border-radius: 20px;
-		color: white;
+		background: #f3ece0;
+		border-radius: 999px;
+		color: #0c0b0f;
 		font-size: 0.875rem;
 		font-weight: 500;
 		animation:

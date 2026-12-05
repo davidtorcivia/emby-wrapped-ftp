@@ -185,3 +185,14 @@ export function hoursMinutes(minutes: number): string {
     const m = Math.round(minutes);
     return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
 }
+
+/**
+ * Characters per line when a headline may wrap to at most 3 lines; feed it to
+ * CSS as --chars to size condensed type to the column instead of the viewport.
+ */
+export function headlineChars(text: string): number {
+    const n = Math.max(text.length, 5);
+    const lines = n <= 11 ? 1 : n <= 24 ? 2 : 3;
+    const longestWord = Math.max(...text.split(/\s+/).map(w => w.length));
+    return Math.max(Math.ceil(n / lines), longestWord, 5);
+}

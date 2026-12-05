@@ -1,343 +1,101 @@
 <script lang="ts">
-	import { onMount } from "svelte";
+	import Scene from "$lib/components/ui/Scene.svelte";
 	import { formatDayShort, shortDuration } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
-	import ShareButton from "../ui/ShareButton.svelte";
 
 	export let stats: UserStats;
+	export let index = 0;
 
-	let visible = false;
-	let phase = 0; // 0=hidden, 1=title, 2=chart, 3=personality
-
-	onMount(() => {
-		setTimeout(() => {
-			visible = true;
-			startNarrative();
-		}, 100);
-	});
-
-	function startNarrative() {
-		const timeline = [
-			{ phase: 1, delay: 0 }, // Title
-			{ phase: 2, delay: 500 }, // Chart bars animate
-			{ phase: 3, delay: 2200 }, // Personality badge
-		];
-		timeline.forEach(({ phase: p, delay }) => {
-			setTimeout(() => {
-				phase = p;
-			}, delay);
-		});
-	}
-
-	$: maxDay = Math.max(...stats.heatmap.days);
-
-	function getDayHeight(value: number): number {
-		return maxDay > 0 ? (value / maxDay) * 100 : 0;
-	}
-
-	function getDayColor(dayIndex: number): string {
-		if (dayIndex === 0 || dayIndex === 6) {
-			return "weekend";
-		}
-		return "weekday";
-	}
-
-	function getDayHours(value: number): number {
-		return Math.round(value / 60);
-	}
+	const FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+	$: days = stats.heatmap.days;
+	$: maxDay = Math.max(1, ...days);
+	$: peak = days.indexOf(Math.max(...days));
 </script>
 
-<div class="card-base" class:visible id="dayofweek-card">
-	<div class="share-container">
-		<ShareButton
-			targetId="dayofweek-card"
-			fileName="emby-wrapped-week.png"
-		/>
+<Scene id="dayofweek-card" {index} title="Day of the week" bg="var(--tangerine)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+	<span class="label lead fx-fade" style="--d:200ms">Busiest day</span>
+	<h2 class="day font-headline">
+		<span class="mask"><span style="--d:300ms">{FULL[peak]}</span></span>
+	</h2>
+
+	<div class="chart">
+		{#each days as minutes, d}
+			<div class="col">
+				<span class="value label fx-fade" style="--d:{700 + d * 60}ms">{minutes > 0 ? shortDuration(minutes) : ""}</span>
+				<span class="track">
+					<span
+						class="bar fx-grow-y"
+						class:peak={d === peak}
+						style="height:{Math.max(2, (minutes / maxDay) * 100)}%; --d:{500 + d * 60}ms"
+					></span>
+				</span>
+				<span class="name font-headline" class:peak={d === peak}>{formatDayShort(d).charAt(0)}</span>
+			</div>
+		{/each}
 	</div>
 
-	<div class="card-content">
-		<!-- Title -->
-		<div class="title-section" class:show={phase >= 1}>
-			<h2 class="section-title font-display">Viewing by day</h2>
-		</div>
-
-		<!-- Chart -->
-		<div class="chart-wrapper" class:show={phase >= 2}>
-			<div class="chart">
-				{#each stats.heatmap.days as value, i}
-					<div class="day-column">
-						<div class="bar-area">
-							<span
-								class="bar-value font-mono"
-								class:visible={phase >= 2}
-							>
-								{value > 0 ? shortDuration(value) : ""}
-							</span>
-							<div
-								class="bar {getDayColor(i)}"
-								class:animate={phase >= 2}
-								class:peak={i === stats.peakDay}
-								style="--target-height: {getDayHeight(
-									value,
-								)}%; --delay: {i * 80}ms"
-							></div>
-						</div>
-						<span
-							class="day-label"
-							class:peak={i === stats.peakDay}
-						>
-							{formatDayShort(i)}
-						</span>
-					</div>
-				{/each}
-			</div>
-
-			<!-- Legend -->
-			<div class="legend">
-				<div class="legend-item">
-					<span class="legend-dot weekday"></span>
-					<span>Weekdays</span>
-				</div>
-				<div class="legend-item">
-					<span class="legend-dot weekend"></span>
-					<span>Weekends</span>
-				</div>
-			</div>
-		</div>
-
-		<!-- Personality Badge -->
-		<div class="personality-badge" class:show={phase >= 3}>
-			<h3 class="badge-title font-display">{stats.weekendPercentage}%</h3>
-			<p class="badge-tagline">of viewing happened on weekends</p>
-		</div>
-	</div>
-</div>
+	<p class="fact fx-up" style="--d:1200ms">
+		<strong class="font-headline">{stats.weekendPercentage}%</strong>
+		<span class="font-serif">of viewing happened on weekends</span>
+	</p>
+</Scene>
 
 <style>
-	.card-base {
-		position: relative;
-		width: 100%;
-		min-height: 100%;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		align-items: center;
-		padding: 2rem 1rem;
-		opacity: 0;
-		transition: opacity 0.4s ease;
-	}
+	.lead { color: var(--muted); }
 
-	.card-base.visible {
-		opacity: 1;
-	}
-
-	.share-container {
-		position: absolute;
-		top: 1.5rem;
-		right: 1.5rem;
-		z-index: 50;
-	}
-
-	:global(.snapshot-mode) .share-container {
-		display: none !important;
-	}
-
-	.card-content {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 2rem;
-		width: 100%;
-		max-width: 400px;
-	}
-
-	/* Title */
-	.title-section {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		opacity: 0;
-		transform: translateY(-20px);
-		transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-
-	.title-section.show {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-
-	.section-title {
-		font-size: 1.5rem;
-		font-weight: 700;
-		color: white;
-		margin: 0;
-	}
-
-	/* Chart */
-	.chart-wrapper {
-		width: 100%;
-		padding: 1.5rem;
-		background: rgba(20, 20, 20, 0.6);
-		border-radius: 16px;
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		opacity: 0;
-		transform: translateY(20px);
-		transition: all 0.5s ease;
-	}
-
-	.chart-wrapper.show {
-		opacity: 1;
-		transform: translateY(0);
+	.day {
+		font-size: min(7rem, calc((min(100vw, 39rem) - 3rem) / 5));
 	}
 
 	.chart {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-end;
-		height: 140px;
-		gap: 8px;
-		margin-bottom: 1rem;
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: 6px;
+		margin-top: 0.4rem;
 	}
 
-	.day-column {
-		flex: 1;
+	.col {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		height: 100%;
+		gap: 0.4rem;
 	}
 
-	.bar-area {
-		flex: 1;
+	.value { color: var(--muted); min-height: 1em; font-size: 0.6875rem; letter-spacing: 0.04em; text-transform: none; }
+
+	.track {
 		width: 100%;
+		height: clamp(100px, calc(100dvh - 560px), 300px);
 		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: flex-end;
-		position: relative;
-	}
-
-	.bar-value {
-		font-size: 0.625rem;
-		color: rgba(255, 255, 255, 0.4);
-		margin-bottom: 0.25rem;
-		opacity: 0;
-		transition: opacity 0.3s ease 1.5s;
-	}
-
-	.bar-value.visible {
-		opacity: 1;
+		align-items: flex-end;
 	}
 
 	.bar {
 		width: 100%;
-		max-width: 36px;
-		height: 0%;
-		border-radius: 6px 6px 2px 2px;
-		min-height: 4px;
-		transition: height 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-		transition-delay: var(--delay, 0ms);
+		border-radius: 3px 3px 0 0;
+		background: rgb(var(--ink-rgb) / 0.22);
 	}
 
-	.bar.animate {
-		height: var(--target-height);
+	.bar.peak { background: var(--ink); }
+
+	.name {
+		font-size: 1.6rem;
+		line-height: 1;
+		color: var(--muted);
 	}
 
-	.bar.weekday {
-		background: linear-gradient(to top, #00e5ff, #22d3ee);
-	}
+	.name.peak { color: var(--ink); }
 
-	.bar.weekend {
-		background: linear-gradient(to top, #7c3aed, #a855f7);
-	}
-
-	.bar.peak {
-		box-shadow: 0 0 16px rgba(124, 58, 237, 0.5);
-	}
-
-	.day-label {
-		font-size: 0.75rem;
-		color: rgba(255, 255, 255, 0.4);
-		margin-top: 0.5rem;
-		font-weight: 500;
-		transition: color 0.3s ease;
-	}
-
-	.day-label.peak {
-		color: #7c3aed;
-		font-weight: 600;
-	}
-
-	/* Legend */
-	.legend {
+	.fact {
 		display: flex;
-		justify-content: center;
-		gap: 1.5rem;
+		align-items: baseline;
+		gap: 0.6rem;
+		margin: 0.2rem 0 0;
+		padding-top: 1rem;
+		border-top: 1.5px solid var(--line);
 	}
 
-	.legend-item {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.75rem;
-		color: rgba(255, 255, 255, 0.5);
-	}
+	.fact strong { font-size: clamp(2.4rem, 11vw, 3.4rem); line-height: 0.85; }
 
-	.legend-dot {
-		width: 10px;
-		height: 10px;
-		border-radius: 3px;
-	}
-
-	.legend-dot.weekday {
-		background: linear-gradient(135deg, #00e5ff, #22d3ee);
-	}
-
-	.legend-dot.weekend {
-		background: linear-gradient(135deg, #7c3aed, #a855f7);
-	}
-
-	/* Personality Badge */
-	.personality-badge {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.375rem;
-		padding: 1.25rem 2rem;
-		background: linear-gradient(
-			135deg,
-			rgba(124, 58, 237, 0.15) 0%,
-			rgba(0, 229, 255, 0.15) 100%
-		);
-		border-radius: 16px;
-		border: 1px solid rgba(124, 58, 237, 0.25);
-		opacity: 0;
-		transform: scale(0.9);
-		transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-
-	.personality-badge.show {
-		opacity: 1;
-		transform: scale(1);
-	}
-
-
-	.badge-title {
-		font-size: 1.75rem;
-		font-weight: 700;
-		color: white;
-		margin: 0;
-		background: linear-gradient(135deg, #7c3aed 0%, #00e5ff 100%);
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-clip: text;
-	}
-
-	.badge-tagline {
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.5);
-		margin: 0;
-		font-style: italic;
-	}
+	.fact .font-serif { font-size: 1.25rem; color: var(--muted); }
 </style>

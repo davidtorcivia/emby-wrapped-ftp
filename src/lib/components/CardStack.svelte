@@ -33,14 +33,20 @@
 
 	// Short screens: shrink a card whose content is taller than the space between
 	// the progress bar and the nav buttons, instead of letting it run under them.
-	const CHROME_PX = 150;
 	function fitActiveCard() {
 		const inner = containerEl?.querySelector<HTMLElement>(
 			".card-wrapper.active .card-base > .card-content, .card-wrapper.active .card-base > .content",
 		);
+		const scene = containerEl?.querySelector<HTMLElement>(".card-wrapper.active .card-base");
+		if (scene) {
+			const cs = getComputedStyle(scene);
+			containerEl.style.setProperty("--chrome-ink", cs.getPropertyValue("--ink").trim() || "#fff");
+			containerEl.style.setProperty("--chrome-bg", cs.getPropertyValue("--bg").trim() || "#000");
+		}
 		if (!inner) return;
 		inner.style.zoom = "";
-		const available = window.innerHeight - CHROME_PX;
+		const pad = scene ? getComputedStyle(scene) : null;
+		const available = (scene?.clientHeight ?? window.innerHeight) - (pad ? parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom) : 150);
 		const height = inner.scrollHeight;
 		if (height > available) inner.style.zoom = String(Math.max(0.6, available / height));
 	}
@@ -208,20 +214,15 @@
 		transform-style: preserve-3d;
 	}
 
+	/* Scene change: the incoming card wipes over the outgoing one like a
+	   curtain; the outgoing card collapses only after it is covered. */
 	.card-wrapper {
 		position: absolute;
 		inset: 0;
-		opacity: 0;
-		/* Default state (hidden) */
-		transform: scale(0.9) translateY(28px) rotateX(5deg);
 		pointer-events: none;
-		filter: blur(8px);
-		transition:
-			opacity 0.72s cubic-bezier(0.19, 1, 0.22, 1),
-			transform 0.72s cubic-bezier(0.19, 1, 0.22, 1),
-			filter 0.72s cubic-bezier(0.19, 1, 0.22, 1);
 		z-index: 1;
-		will-change: transform, opacity, filter;
+		clip-path: inset(100% 0 0 0);
+		transition: clip-path 0s linear 0.75s;
 	}
 
 	.card-wrapper:not(.active) :global(button) {
@@ -229,26 +230,19 @@
 	}
 
 	.card-wrapper.active {
-		opacity: 1;
-		transform: scale(1) translateY(0);
-		filter: blur(0);
+		clip-path: inset(0 0 0 0);
 		pointer-events: auto;
 		z-index: 10;
+		transition: clip-path 0.75s cubic-bezier(0.7, 0, 0.2, 1);
 	}
 
 	.card-wrapper.prev {
-		opacity: 0;
-		transform: scale(1.08) translateY(-58px) rotateX(-8deg);
-		filter: blur(16px);
+		clip-path: inset(0 0 100% 0);
 		z-index: 5;
 	}
 
-	.card-wrapper.next {
-		/* Adjusted for coming from below */
-		opacity: 0;
-		transform: scale(0.94) translateY(58px) rotateX(8deg);
-		filter: blur(8px);
-		z-index: 5;
+	@media (prefers-reduced-motion: reduce) {
+		.card-wrapper, .card-wrapper.active { transition: none; }
 	}
 
 	.nav-overlay {
@@ -281,34 +275,30 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 40px;
-		height: 40px;
-		background: rgba(20, 20, 20, 0.9);
-		backdrop-filter: blur(10px);
-		border: 1px solid rgba(255, 255, 255, 0.1);
+		width: 44px;
+		height: 44px;
+		background: transparent;
+		border: 1.5px solid color-mix(in srgb, var(--chrome-ink, #fff) 40%, transparent);
 		border-radius: 50%;
-		color: rgba(255, 255, 255, 0.7);
-		font-family: "JetBrains Mono", monospace;
-		font-size: 1.25rem;
+		color: var(--chrome-ink, #fff);
 		cursor: pointer;
 		pointer-events: auto;
-		transition: all 0.2s ease;
+		transition: background 0.2s ease, color 0.2s ease, border-color 0.4s ease;
 	}
 
 	.triangle {
 		width: 0;
 		height: 0;
-		border-left: 7px solid transparent;
-		border-right: 7px solid transparent;
+		border-left: 6px solid transparent;
+		border-right: 6px solid transparent;
 	}
 
-	.triangle-up { border-bottom: 10px solid currentColor; }
-	.triangle-down { border-top: 10px solid currentColor; }
+	.triangle-up { border-bottom: 9px solid currentColor; }
+	.triangle-down { border-top: 9px solid currentColor; }
 
 	.nav-btn:hover {
-		background: rgba(0, 229, 255, 0.2);
-		border-color: rgba(0, 229, 255, 0.3);
-		color: #00e5ff;
+		background: var(--chrome-ink, #fff);
+		color: var(--chrome-bg, #000);
 	}
 
 	/* Mobile: position at bottom inline with audio controls */
@@ -323,9 +313,8 @@
 		}
 
 		.nav-btn {
-			width: 36px;
-			height: 36px;
-			opacity: 0.6;
+			width: 40px;
+			height: 40px;
 		}
 
 		.nav-btn:active {

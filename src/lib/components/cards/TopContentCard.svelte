@@ -1,528 +1,211 @@
 <script lang="ts">
-	import { hoursOrMinutes, plural } from "$lib/utils/format";
-	import { onMount } from "svelte";
-	import { UNICODE } from "$lib/utils/format";
+	import { headlineChars, hoursOrMinutes, plural } from "$lib/utils/format";
+	import { proxied } from "$lib/utils/images";
+	import { posterTone, type Tone } from "$lib/utils/posterTone";
 	import type { TopItem } from "$lib/server/stats";
+	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import ShareButton from "../ui/ShareButton.svelte";
 
 	export let topItem: TopItem;
 	export let type: "show" | "movie";
 	export let rank: number = 1;
 	export let share: number = 0;
+	export let index = 1;
 
-	let visible = false;
-	let phase = 0; // 0=hidden, 1=label, 2=poster, 3=title, 4=stats
-	let imageLoaded = false;
-	let primaryImageError = false;
-	let fallbackImageError = false;
+	let tone: Tone | null = null;
+	let primaryFailed = false;
+	let allFailed = false;
+	let tiltX = 0;
+	let tiltY = 0;
 
-	onMount(() => {
-		setTimeout(() => {
-			visible = true;
-			startNarrative();
-		}, 100);
-	});
-
-	function startNarrative() {
-		const timeline = [
-			{ phase: 1, delay: 0 }, // "Your #1 Show/Movie"
-			{ phase: 2, delay: 600 }, // Poster reveal (dramatic)
-			{ phase: 3, delay: 1800 }, // Title appears
-			{ phase: 4, delay: 2600 }, // Stats fade in
-		];
-		timeline.forEach(({ phase: p, delay }) => {
-			setTimeout(() => {
-				phase = p;
-			}, delay);
-		});
-	}
-
-	$: hours = Math.round(topItem.minutes / 60);
-	$: watched = hoursOrMinutes(topItem.minutes);
 	$: label = type === "show" ? "series" : "film";
-	function proxiedImage(url: string | undefined): string {
-		return url ? `/api/proxy-image?url=${encodeURIComponent(url)}` : "";
-	}
-
-	$: currentImageUrl = proxiedImage(
-		primaryImageError && topItem.tmdbImageUrl
-			? topItem.tmdbImageUrl
-			: topItem.imageUrl,
-	);
-	$: showFallbackGradient =
-		primaryImageError && (fallbackImageError || !topItem.tmdbImageUrl);
 	$: cardId = `top-${type}-${rank}-card`;
+	$: src = proxied(primaryFailed ? topItem.tmdbImageUrl : topItem.tmdbImageUrl || topItem.imageUrl);
+	$: watched = hoursOrMinutes(topItem.minutes);
+	type Fact = { value: number; label: string; suffix?: string };
+	let facts: Fact[] = [];
+	$: facts = [
+		...(type === "show" && topItem.episodes ? [{ value: topItem.episodes, label: plural(topItem.episodes, "episode") }] : []),
+		{ value: watched.value, label: watched.unit },
+		...(type === "movie" && topItem.count > 1 ? [{ value: topItem.count, label: "plays" }] : []),
+		...(share > 0 ? [{ value: share, label: "of your viewing", suffix: "%" }] : []),
+	];
 
-	function getGradientFromName(name: string): string {
-		let hash = 0;
-		for (let i = 0; i < name.length; i++) {
-			hash = name.charCodeAt(i) + ((hash << 5) - hash);
-		}
-		const hue1 = Math.abs(hash % 360);
-		const hue2 = (hue1 + 40) % 360;
-		return `linear-gradient(135deg, hsl(${hue1}, 70%, 35%) 0%, hsl(${hue2}, 60%, 25%) 100%)`;
+	function onLoad(event: Event) {
+		tone = posterTone(event.currentTarget as HTMLImageElement);
 	}
 
-	$: fallbackGradient = getGradientFromName(topItem.name);
-
-	function handlePrimaryError() {
-		primaryImageError = true;
+	function onError() {
+		if (!primaryFailed && topItem.tmdbImageUrl && topItem.imageUrl) primaryFailed = true;
+		else allFailed = true;
 	}
-	function handleFallbackError() {
-		fallbackImageError = true;
+
+	function onPointerMove(event: PointerEvent) {
+		if (event.pointerType === "touch") return;
+		const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+		tiltY = ((event.clientX - rect.left) / rect.width - 0.5) * 14;
+		tiltX = -((event.clientY - rect.top) / rect.height - 0.5) * 10;
 	}
 </script>
 
-<div class="card-base" class:visible id={cardId}>
+<div
+	class="card-base scene hero {type}"
+	id={cardId}
+	style={tone ? `--bg:${tone.bg};--ink-rgb:${tone.inkRgb};--accent:${tone.accent}` : ""}
+	on:pointermove={onPointerMove}
+	on:pointerleave={() => (tiltX = tiltY = 0)}
+	role="presentation"
+>
 	<div class="share-container">
 		<ShareButton targetId={cardId} fileName="emby-wrapped-top-{type}.png" />
 	</div>
 
-	<!-- Background image - blurred -->
-	{#if !showFallbackGradient}
-		<div class="bg-image" class:loaded={imageLoaded && phase >= 2}>
-			<img
-				src={currentImageUrl}
-				alt=""
-				on:load={() => (imageLoaded = true)}
-				on:error={primaryImageError
-					? handleFallbackError
-					: handlePrimaryError}
-			/>
-		</div>
-	{/if}
-	<div
-		class="bg-fallback"
-		class:show={showFallbackGradient}
-		style="background: {fallbackGradient}"
-	></div>
-	<div class="bg-overlay"></div>
+	<div class="scene-kicker label">
+		<span>{String(index).padStart(2, "0")} / Most-watched {label}</span>
+		<span>No. {rank}</span>
+	</div>
 
 	<div class="card-content">
-		<!-- Phase 1: Label with dramatic entrance -->
-		<div class="label-section" class:show={phase >= 1}>
-			<p class="label">#{rank} {label}</p>
-		</div>
-
-		<!-- Phase 2: Poster with scale reveal -->
-		<div class="poster-section" class:show={phase >= 2}>
-			<div class="rank-watermark" aria-hidden="true">#{rank}</div>
-			<div class="poster-frame">
-				{#if !showFallbackGradient}
-					<img
-						src={currentImageUrl}
-						alt={topItem.name}
-						class="poster"
-						on:error={primaryImageError
-							? handleFallbackError
-							: handlePrimaryError}
-					/>
-				{:else}
-					<div
-						class="poster-fallback"
-						style="background: {fallbackGradient}"
-					>
-						<span class="fallback-initial"
-							>{topItem.name.charAt(0)}</span
-						>
-						<span class="fallback-title">{topItem.name}</span>
-					</div>
-				{/if}
+		<div class="stage">
+			<span class="numeral font-headline fx-fade" style="--d:500ms" aria-hidden="true">{rank}</span>
+			<div class="tilt" style="transform: rotateX({tiltX}deg) rotateY({tiltY}deg)">
+				<div class="poster fx-pop" style="--d:250ms">
+					{#if !allFailed && src}
+						<img {src} alt={topItem.name} crossorigin="anonymous" on:load={onLoad} on:error={onError} />
+					{:else}
+						<div class="poster-fallback font-headline">{topItem.name.charAt(0)}</div>
+					{/if}
+					<span class="glint" aria-hidden="true"></span>
+				</div>
 			</div>
-			<div class="poster-glow"></div>
 		</div>
 
-		<!-- Phase 3: Title -->
-		<div class="title-section" class:show={phase >= 3}>
-			<h2 class="title font-display">{topItem.name}</h2>
-		</div>
+		<h2 class="title font-headline fit-headline" style="--chars:{headlineChars(topItem.name)}; --fit-max:5.5rem">
+			<span class="mask"><span style="--d:650ms">{topItem.name}</span></span>
+		</h2>
 
-		<!-- Phase 4: Stats -->
-		<div class="stats-section" class:show={phase >= 4}>
-			{#if type === "show" && topItem.episodes}
-				<div class="stat">
-					<span class="stat-value font-mono">{topItem.episodes}</span>
-					<span class="stat-label">{plural(topItem.episodes, "episode")}</span>
+		<div class="facts">
+			{#each facts as fact, i}
+				<div class="fact fx-up" style="--d:{900 + i * 120}ms">
+					<strong class="font-headline">
+						<AnimatedNumber value={fact.value} duration={1200} />{fact.suffix ?? ""}
+					</strong>
+					<span class="label">{fact.label}</span>
 				</div>
-				<span class="stat-divider">{UNICODE.separator}</span>
-			{/if}
-			<div class="stat">
-				<span class="stat-value font-mono">{watched.value}</span>
-				<span class="stat-label">{watched.unit}</span>
-			</div>
-			{#if topItem.count > 1}
-				<span class="stat-divider">{UNICODE.separator}</span>
-				<div class="stat">
-					<span class="stat-value font-mono">{topItem.count}</span>
-					<span class="stat-label">plays</span>
-				</div>
-			{/if}
-			{#if share > 0}
-				<span class="stat-divider">{UNICODE.separator}</span>
-				<div class="stat">
-					<span class="stat-value font-mono">{share}%</span>
-					<span class="stat-label">of viewing</span>
-				</div>
-			{/if}
+			{/each}
 		</div>
 	</div>
 </div>
 
 <style>
-	.card-base {
+	.hero {
+		--bg: #14232b;
+		--ink-rgb: var(--paper-rgb);
+		--accent: var(--lime);
+		transition: background-color 0.9s ease;
+	}
+
+	.hero.movie { --bg: #2b1216; --accent: var(--gold); }
+
+	.share-container { position: absolute; top: 1.5rem; right: 1.5rem; z-index: 60; }
+	:global(.snapshot-mode) .share-container { display: none !important; }
+
+	.stage {
 		position: relative;
-		width: 100%;
-		min-height: 100%;
 		display: flex;
-		flex-direction: column;
 		justify-content: center;
-		align-items: center;
-		padding: 2rem;
-		opacity: 0;
-		transition: opacity 0.4s ease;
-		overflow: hidden;
+		perspective: 900px;
+		margin-bottom: 0.4rem;
 	}
 
-	.card-base.visible {
-		opacity: 1;
-	}
-
-	.share-container {
+	.numeral {
 		position: absolute;
-		top: 1.5rem;
-		right: 1.5rem;
-		z-index: 50;
-	}
-
-	:global(.snapshot-mode) .share-container {
-		display: none !important;
-	}
-
-	/* Background */
-	.bg-image {
-		position: absolute;
-		inset: -30px;
-		opacity: 0;
-		transition: opacity 1.2s ease;
-	}
-
-	.bg-image.loaded {
-		opacity: 1;
-	}
-
-	.bg-image img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		filter: blur(34px) brightness(0.42) saturate(1.45);
-		transform: scale(1.15);
-	}
-
-	.bg-fallback {
-		position: absolute;
-		inset: 0;
-		opacity: 0;
-		transition: opacity 0.5s ease;
-	}
-
-	.bg-fallback.show {
-		opacity: 1;
-	}
-
-	.bg-overlay {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			to bottom,
-			rgba(3, 4, 9, 0.18) 0%,
-			rgba(3, 4, 9, 0.45) 50%,
-			rgba(3, 4, 9, 0.9) 100%
-		);
-	}
-
-	.card-content {
-		position: relative;
-		z-index: 1;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 1.5rem;
-		max-width: 400px;
-		text-align: center;
-	}
-
-	/* Label Section */
-	.label-section {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-		width: 100%;
-		opacity: 0;
-		transform: translateY(-30px);
-		transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-
-	.label-section.show {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-
-
-
-	.label {
-		font-size: 0.875rem;
-		color: rgba(255, 255, 255, 0.6);
-		margin: 0;
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		white-space: nowrap;
-	}
-
-
-	/* Poster Section */
-	.poster-section {
-		position: relative;
-		opacity: 0;
-		transform: translateY(40px) scale(0.7);
-		transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-
-	.poster-section.show {
-		opacity: 1;
-		transform: translateY(0) scale(1);
-	}
-
-	.rank-watermark {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		transform: translate(-50%, -52%);
+		right: -0.04em;
+		bottom: 0;
+		font-size: clamp(9rem, 48vw, 20rem);
+		color: var(--accent);
+		opacity: 0.9;
+		line-height: 0.75;
 		z-index: 0;
-		font-family: "Unbounded", sans-serif;
-		font-size: clamp(7rem, 34vw, 13rem);
-		font-weight: 800;
-		line-height: 1;
-		color: rgba(255,255,255,0.08);
-		text-shadow: 0 0 42px rgba(0,229,255,0.14);
-		pointer-events: none;
 	}
 
-	.poster-frame {
-		width: 224px;
-		animation: posterLevitate 6s ease-in-out infinite alternate;
-		max-width: 58vw;
-		aspect-ratio: 2/3;
-		border-radius: 16px;
-		overflow: hidden;
-		box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+	.tilt {
 		position: relative;
 		z-index: 1;
-	}
-
-	.poster-frame::after {
-		content: "";
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(115deg, transparent 25%, rgba(255,255,255,0.24) 48%, transparent 62%);
-		transform: translateX(-130%);
-		animation: posterSheen 5.5s ease-in-out infinite;
-		pointer-events: none;
-	}
-
-	@keyframes posterLevitate {
-		from { transform: translateY(0) rotate(-0.6deg); }
-		to { transform: translateY(-8px) rotate(0.8deg); }
-	}
-
-	@keyframes posterSheen {
-		0%, 48% { transform: translateX(-130%); opacity: 0; }
-		58% { opacity: 0.55; }
-		78%, 100% { transform: translateX(130%); opacity: 0; }
+		transition: transform 0.4s var(--ease-out);
+		transform-style: preserve-3d;
 	}
 
 	.poster {
+		position: relative;
+		height: clamp(190px, calc(100dvh - 470px), 430px);
+		aspect-ratio: 2 / 3;
+		overflow: hidden;
+		border-radius: 6px;
+		background: var(--line);
+		box-shadow: 0 30px 60px -18px rgba(0, 0, 0, 0.65);
+		animation-name: hero-poster;
+	}
+
+	@keyframes hero-poster {
+		from { opacity: 0; transform: translateY(40px) rotate(-4deg) scale(0.92); }
+	}
+
+	.poster img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		display: block;
 	}
 
 	.poster-fallback {
 		width: 100%;
 		height: 100%;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
+		display: grid;
+		place-items: center;
+		font-size: 7rem;
+		color: var(--accent);
 	}
 
-	.fallback-initial {
-		font-size: 5rem;
-		font-weight: 700;
-		color: rgba(255, 255, 255, 0.2);
-		font-family: "Space Grotesk", sans-serif;
-	}
-
-	.fallback-title {
-		font-size: 1rem;
-		color: rgba(255, 255, 255, 0.5);
-		margin-top: 0.5rem;
-		text-align: center;
-		line-height: 1.3;
-	}
-
-	.poster-glow {
+	/* One light sweep across the poster as it lands. Rests off-frame. */
+	.glint {
 		position: absolute;
-		inset: -40px;
-		border-radius: 50px;
-		background: radial-gradient(
-			circle,
-			rgba(0, 229, 255, 0.3) 0%,
-			transparent 70%
-		);
-		z-index: 0;
-		opacity: 0;
-		animation: none;
+		inset: 0;
+		background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.42) 50%, transparent 65%);
+		transform: translateX(-120%);
+		animation: glint 1.3s var(--ease-out) 0.9s both;
+		pointer-events: none;
 	}
 
-	.poster-section.show .poster-glow {
-		animation: glowPulse 2s ease-out;
+	@keyframes glint {
+		from { transform: translateX(-120%); }
+		to { transform: translateX(120%); }
 	}
 
-	@keyframes glowPulse {
-		0% {
-			opacity: 0;
-			transform: scale(0.6);
-		}
-		50% {
-			opacity: 1;
-		}
-		100% {
-			opacity: 0;
-			transform: scale(1.2);
-		}
-	}
+	.title { color: var(--ink); }
 
-	/* Title Section */
-	.title-section {
-		opacity: 0;
-		transform: translateY(30px);
-		transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-	}
-
-	.title-section.show {
-		opacity: 1;
-		transform: translateY(0);
-	}
-
-	.title {
-		font-size: clamp(1.75rem, 7vw, 2.75rem);
-		font-weight: 700;
-		margin: 0;
-		line-height: 1.15;
-		background: linear-gradient(135deg, #ffffff 0%, #a0a0a0 100%);
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-clip: text;
-	}
-
-	/* Stats Section */
-	.stats-section {
+	.facts {
 		display: flex;
-		align-items: center;
-		gap: 1.25rem;
-		padding: 1rem 1.5rem;
-		background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.035));
-		border-radius: 12px;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		backdrop-filter: blur(10px);
-		opacity: 0;
-		transform: translateY(20px);
-		transition: all 0.5s ease;
+		flex-wrap: wrap;
+		gap: 0.6rem 1.75rem;
+		padding-top: 1rem;
+		border-top: 1.5px solid var(--line);
 	}
 
-	.stats-section.show {
-		opacity: 1;
-		transform: translateY(0);
+	.fact { display: flex; flex-direction: column; gap: 0.3rem; }
+
+	.fact strong {
+		font-size: clamp(2.4rem, 11vw, 3.5rem);
+		line-height: 0.85;
+		color: var(--accent);
 	}
 
-	.stat {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
+	.fact strong :global(.animated-number) { font-family: inherit; }
 
-	.stat-value {
-		font-size: 1.375rem;
-		font-weight: 600;
-		color: white;
-	}
+	.fact .label { color: var(--muted); }
 
-	.stat-label {
-		font-size: 0.625rem;
-		color: rgba(255, 255, 255, 0.5);
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-		margin-top: 0.125rem;
-		white-space: nowrap;
-	}
-
-	.stat-divider {
-		font-family: "JetBrains Mono", monospace;
-		color: rgba(255, 255, 255, 0.2);
-		font-size: 1.25rem;
-	}
-
-	/* Mobile Compression */
-	@media (max-width: 480px) {
-		.card-base {
-			padding: 1.25rem;
-		}
-
-		.card-content {
-			gap: 1rem;
-		}
-
-		.label {
-			font-size: 0.75rem;
-		}
-
-		.label-section {
-			gap: 0.5rem;
-		}
-
-		.poster-frame {
-			width: 184px;
-			max-width: 52vw;
-			border-radius: 12px;
-		}
-
-		.poster-glow {
-			inset: -25px;
-		}
-
-		.title {
-			font-size: clamp(1.25rem, 6vw, 1.75rem);
-		}
-
-		.stats-section {
-			gap: 0.75rem;
-			padding: 0.75rem 1rem;
-			border-radius: 10px;
-		}
-
-		.stat-value {
-			font-size: 1.125rem;
-		}
-
-		.stat-label {
-			font-size: 0.5625rem;
-		}
-
-		.stat-divider {
-			font-size: 1rem;
-		}
+	@media (prefers-reduced-motion: reduce) {
+		.glint { display: none; }
+		.tilt { transition: none; }
 	}
 </style>

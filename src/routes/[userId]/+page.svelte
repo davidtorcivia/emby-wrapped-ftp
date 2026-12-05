@@ -71,10 +71,8 @@
 				component: Top5Card,
 				props: {
 					items: stats.topShows,
-					title: "Most-watched series",
 					type: "shows",
 					totalCount: stats.uniqueShows,
-					totalLabel: "series watched",
 				},
 			});
 		}
@@ -85,10 +83,8 @@
 				component: Top5Card,
 				props: {
 					items: stats.topMovies,
-					title: "Most-watched films",
 					type: "movies",
 					totalCount: stats.uniqueMovies,
-					totalLabel: "films watched",
 				},
 			});
 		}
@@ -168,6 +164,7 @@
 			<svelte:component
 				this={cards[cardIndex].component}
 				{...cards[cardIndex].props}
+				index={cardIndex + 1}
 			/>
 		{/key}
 	{/if}

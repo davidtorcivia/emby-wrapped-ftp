@@ -23,57 +23,39 @@
 </div>
 
 <style>
+	/* Story-style rail drawn in the current scene's ink. */
 	.progress-rail {
 		display: flex;
 		align-items: center;
-		gap: 4px;
-		padding: 7px 9px;
-		background: rgba(4, 6, 14, 0.58);
-		backdrop-filter: blur(16px) saturate(1.2);
-		border-radius: 999px;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 8px 24px rgba(0,0,0,0.24);
+		gap: 5px;
+		padding: 8px 4px;
+		color: var(--chrome-ink, #fff);
+		transition: color 0.5s ease;
 	}
 
 	.segment {
-		width: 13px;
-		height: 10px;
+		width: 14px;
+		height: 14px;
 		padding: 0;
 		border: none;
 		background: transparent;
 		cursor: pointer;
 		display: flex;
 		align-items: center;
-		transition: width 0.35s var(--ease-cinema);
+		transition: width 0.45s var(--ease-out);
 	}
 
 	.segment span {
 		width: 100%;
 		height: 3px;
 		border-radius: 99px;
-		background: rgba(255, 255, 255, 0.18);
-		transition: all 0.35s var(--ease-cinema);
+		background: currentColor;
+		opacity: 0.25;
+		transition: opacity 0.35s ease;
 	}
 
-	.segment.past span {
-		background: linear-gradient(90deg, rgba(0,229,255,0.7), rgba(168,85,247,0.55));
-	}
-
-	.segment.active {
-		width: 26px;
-	}
-
-	.segment.active span {
-		background: linear-gradient(90deg, var(--accent-primary), var(--accent-violet), var(--accent-rose));
-		box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
-	}
-
-	.segment:hover span {
-		background: rgba(255, 255, 255, 0.42);
-	}
-
-	.segment.active:hover span,
-	.segment.past:hover span {
-		background: linear-gradient(90deg, var(--accent-primary), var(--accent-violet), var(--accent-rose));
-	}
+	.segment.past span { opacity: 0.7; }
+	.segment.active { width: 34px; }
+	.segment.active span { opacity: 1; }
+	.segment:hover span { opacity: 0.85; }
 </style>

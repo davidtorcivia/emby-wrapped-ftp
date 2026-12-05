@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Unbounded:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Unbounded:wght@500;600;700;800&family=Big+Shoulders+Display:wght@700;800;900&family=Instrument+Serif:ital@0;1&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -59,22 +59,6 @@ body {
 	overflow: hidden;
 }
 
-/* Animated aurora atmosphere */
-body::before {
-	content: '';
-	position: fixed;
-	inset: -20%;
-	z-index: 0;
-	pointer-events: none;
-	background:
-		conic-gradient(from 90deg at 30% 35%, transparent 0deg, rgba(0, 229, 255, 0.13) 42deg, transparent 98deg),
-		conic-gradient(from 210deg at 72% 28%, transparent 0deg, rgba(255, 77, 141, 0.12) 55deg, transparent 112deg),
-		conic-gradient(from 20deg at 54% 72%, transparent 0deg, rgba(168, 85, 247, 0.14) 48deg, transparent 110deg);
-	filter: blur(52px) saturate(1.35);
-	opacity: 0.92;
-	animation: auroraDrift 24s ease-in-out infinite alternate;
-}
-
 .app {
 	position: relative;
 	z-index: 1;
@@ -90,18 +74,6 @@ body::after {
 	opacity: 0.045;
 	background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 	mix-blend-mode: overlay;
-}
-
-@keyframes auroraDrift {
-	0% {
-		transform: rotate(-3deg) translate3d(-2%, -1%, 0) scale(1);
-	}
-	50% {
-		transform: rotate(2deg) translate3d(2%, 1%, 0) scale(1.06);
-	}
-	100% {
-		transform: rotate(-1deg) translate3d(1%, -2%, 0) scale(1.03);
-	}
 }
 
 ::-webkit-scrollbar {
@@ -194,23 +166,6 @@ body::after {
 	backface-visibility: hidden;
 }
 
-.card-base::before {
-	content: '';
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-	background:
-		radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.075) 0%, transparent 24%),
-		linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 34%, rgba(0, 0, 0, 0.22));
-	z-index: 0;
-	animation: cardAura 11s ease-in-out infinite alternate;
-}
-
-@keyframes cardAura {
-	from { opacity: 0.5; transform: translateY(-1.5%) scale(1); }
-	to { opacity: 0.95; transform: translateY(1.5%) scale(1.025); }
-}
-
 .card-bg {
 	position: absolute;
 	inset: 0;
@@ -239,7 +194,155 @@ body::after {
 	*::before,
 	*::after {
 		animation-duration: 0.01ms !important;
+		animation-delay: 0s !important;
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
+		transition-delay: 0s !important;
 	}
 }
+
+/* ================================================================
+   Scenes: the 2026 design system.
+   Every card is a full-bleed scene with its own --bg / --ink / --accent.
+   Rule: an element's base style is its FINAL state; motion only animates
+   in from hidden. Exports (.snapshot-mode) and reduced motion switch the
+   motion off and always get the finished frame.
+   ================================================================ */
+:root {
+	--t-label: 0.75rem;                                  /* 12px mono labels; nothing smaller */
+	--t-body: 0.9375rem;                                 /* 15px */
+	--t-sub: clamp(1.35rem, 5vw, 1.9rem);                /* serif italic */
+	--t-head: clamp(2.6rem, 12vw, 4.75rem);              /* condensed headlines */
+	--t-hero: clamp(6rem, 38vw, 15rem);                  /* the one big number */
+
+	--paper: #f3ece0;
+	--carbon: #0c0b0f;
+	--paper-rgb: 243 236 224;
+	--carbon-rgb: 12 11 15;
+	--vermilion: #ff4b1f;
+	--cobalt: #2340ff;
+	--lime: #d4ff3a;
+	--gold: #ffc93c;
+	--rose: #ff3d8b;
+	--violet: #6b2bff;
+	--midnight: #0a1433;
+	--tangerine: #ff8a1f;
+
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-snap: cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.font-headline {
+	font-family: 'Big Shoulders Display', 'Unbounded', system-ui, sans-serif;
+	font-weight: 900;
+	letter-spacing: -0.01em;
+	line-height: 0.86;
+	text-transform: uppercase;
+}
+
+.font-serif {
+	font-family: 'Instrument Serif', Georgia, serif;
+	font-style: italic;
+	font-weight: 400;
+	letter-spacing: -0.01em;
+}
+
+.label {
+	font-family: 'JetBrains Mono', monospace;
+	font-size: var(--t-label);
+	font-weight: 500;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+.card-base.scene {
+	/* Scenes set --ink-rgb (a triplet); html2canvas can't parse color-mix(). */
+	--ink: rgb(var(--ink-rgb));
+	--muted: rgb(var(--ink-rgb) / 0.64);
+	--line: rgb(var(--ink-rgb) / 0.22);
+	background: var(--bg);
+	color: var(--ink);
+	justify-content: flex-end;
+	align-items: stretch;
+	padding: 6.25rem 1.5rem 6.5rem;
+	isolation: isolate;
+}
+
+@media (min-width: 768px) {
+	.card-base.scene {
+		align-items: center;
+		justify-content: center;
+		padding: 6rem 7rem;
+	}
+}
+
+.scene > .card-content {
+	position: relative;
+	z-index: 2;
+	width: 100%;
+	max-width: 36rem;
+	margin: 0 auto;
+	display: flex;
+	flex-direction: column;
+	gap: 1.1rem;
+}
+
+/* Scene index + title, pinned under the progress bar. */
+.scene-kicker {
+	position: absolute;
+	top: 4.6rem;
+	left: 1.5rem;
+	right: 1.5rem;
+	z-index: 3;
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	color: var(--muted);
+	animation: fx-fade 0.7s var(--ease-out) 0.15s both;
+}
+
+@media (min-width: 768px) {
+	.scene-kicker { left: 7rem; right: 7rem; top: 5rem; }
+}
+
+/* ---- motion primitives ---- */
+.mask { display: block; overflow: hidden; padding-bottom: 0.06em; margin-bottom: -0.06em; }
+.mask > * { display: block; animation: fx-rise 1s var(--ease-out) both; animation-delay: var(--d, 0ms); }
+.fx-fade { animation: fx-fade 0.8s var(--ease-out) both; animation-delay: var(--d, 0ms); }
+.fx-up { animation: fx-up 0.9s var(--ease-out) both; animation-delay: var(--d, 0ms); }
+.fx-grow { transform-origin: left center; animation: fx-grow 1.1s var(--ease-out) both; animation-delay: var(--d, 0ms); }
+.fx-grow-y { transform-origin: center bottom; animation: fx-grow-y 1s var(--ease-out) both; animation-delay: var(--d, 0ms); }
+.fx-pop { animation: fx-pop 0.9s var(--ease-spring) both; animation-delay: var(--d, 0ms); }
+
+@keyframes fx-rise { from { transform: translateY(108%); } }
+@keyframes fx-fade { from { opacity: 0; } }
+@keyframes fx-up { from { opacity: 0; transform: translateY(22px); } }
+@keyframes fx-grow { from { transform: scaleX(0); } }
+@keyframes fx-grow-y { from { transform: scaleY(0); } }
+@keyframes fx-pop { from { opacity: 0; transform: scale(0.82) rotate(-5deg); } }
+
+/* Endless ambient motion (tickers, drifts) only where it carries life; never in exports. */
+@keyframes fx-marquee { to { transform: translateX(-50%); } }
+
+.snapshot-mode,
+.snapshot-mode * {
+	animation: none !important;
+	transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mask > *, .fx-fade, .fx-up, .fx-grow, .fx-grow-y, .fx-pop, .scene-kicker { animation: none !important; }
+}
+
+/* Condensed headline sized to its column: set --chars from headlineChars(). */
+.fit-headline {
+	font-size: min(var(--fit-max, 6rem), calc((min(100vw, 39rem) - 3rem) / (var(--chars) * 0.5)));
+	overflow-wrap: anywhere;
+	margin: 0;
+}
+
+/* html2canvas sets text a few px off the browser's baseline: un-clip masks and
+   loosen the condensed leading in exports so glyphs aren't sliced. */
+.snapshot-mode .mask { overflow: visible; }
+.snapshot-mode .fit-headline { padding-bottom: 0.12em; }
+.snapshot-mode .font-headline, .snapshot-mode .font-headline * { line-height: 1 !important; }

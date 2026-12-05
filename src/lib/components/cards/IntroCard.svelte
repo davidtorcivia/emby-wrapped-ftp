@@ -1,297 +1,185 @@
 <script lang="ts">
-	import { hoursOrMinutes } from "$lib/utils/format";
-	import { onMount } from "svelte";
-	import { UNICODE } from "$lib/utils/format";
+	import { hoursOrMinutes, plural } from "$lib/utils/format";
+	import { posterUrl } from "$lib/utils/images";
+	import { WRAPPED_SERVER_NAME } from "$lib/config";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
 	export let stats: UserStats;
 	export let userImageUrl: string | null;
+	export let index = 1;
 
-	let visible = false;
-	let phase = 0;
-
-	onMount(() => {
-		setTimeout(() => {
-			visible = true;
-			[80, 450, 950, 1450].forEach((delay, index) => {
-				setTimeout(() => (phase = index + 1), delay);
-			});
-		}, 100);
-	});
 	$: watched = hoursOrMinutes(stats.totalMinutes);
+	$: posters = [...stats.topShows.slice(0, 5), ...stats.topMovies.slice(0, 5)]
+		.map(posterUrl)
+		.filter(Boolean);
+	// Enough frames to span the screen, then doubled so the loop is seamless.
+	$: frames = posters.length ? Array.from({ length: Math.max(10, posters.length) }, (_, i) => posters[i % posters.length]) : [];
+	$: nameChars = Math.max(stats.username.length, 5);
 </script>
 
-<div class="card-base intro-card" class:visible id="intro-card">
+<div class="card-base scene intro-card" id="intro-card" data-index={index}>
 	<div class="share-container">
 		<ShareButton targetId="intro-card" fileName="emby-wrapped-intro.png" />
 	</div>
 
-	<div class="cinema-light one"></div>
-	<div class="cinema-light two"></div>
-	<div class="horizon"></div>
+	<div class="scene-kicker label">
+		<span>{WRAPPED_SERVER_NAME} presents</span>
+	</div>
 
-	<div class="intro-content">
-
-		<div class="year-lockup" class:show={phase >= 1}>
-			<div class="year-shadow" aria-hidden="true">{stats.year}</div>
-			<h1 class="year font-display">{stats.year}</h1>
-			<div class="wrapped-label">
-				<span class="line"></span>
-				<span>WRAPPED</span>
-				<span class="line"></span>
+	{#if frames.length}
+		<div class="ribbon fx-fade" style="--d:200ms" aria-hidden="true">
+			<div class="strip">
+				{#each [...frames, ...frames] as src}
+					<div class="frame"><img {src} alt="" loading="eager" /></div>
+				{/each}
 			</div>
 		</div>
+	{/if}
 
-
-		<div class="profile-reveal" class:show={phase >= 3}>
-			<div class="profile-orbit">
-				<div class="profile-ring">
-					{#if userImageUrl}
-						<img src={userImageUrl} alt={stats.username} />
-					{:else}
-						<div class="profile-fallback">{stats.username.charAt(0).toUpperCase()}</div>
-					{/if}
-				</div>
-			</div>
-			<div class="name-block">
-				<h2 class="username font-display">{stats.username}</h2>
-			</div>
+	<div class="card-content">
+		<div class="starring fx-up" style="--d:450ms">
+			{#if userImageUrl}
+				<img class="avatar" src={userImageUrl} alt="" />
+			{:else}
+				<span class="avatar fallback font-headline">{stats.username.charAt(0)}</span>
+			{/if}
+			<span class="label">Starring</span>
 		</div>
 
-		<div class="ready" class:show={phase >= 4}>
-			<span>{watched.value.toLocaleString()} {watched.unit} watched</span>
-			<div class="scroll-cue">{UNICODE.triangleDown}</div>
+		<h1 class="name font-headline" style="--chars:{nameChars}">
+			<span class="mask"><span style="--d:600ms">{stats.username}</span></span>
+		</h1>
+
+		<div class="year-row">
+			<span class="mask in font-serif"><span style="--d:900ms">in</span></span>
+			<span class="mask year font-headline"><span style="--d:980ms">{stats.year}</span></span>
 		</div>
+
+		<p class="label meta fx-fade" style="--d:1350ms">
+			{watched.value.toLocaleString()} {watched.unit} watched
+			<span class="dot">/</span>
+			{stats.totalPlays.toLocaleString()} {plural(stats.totalPlays, "play")}
+		</p>
 	</div>
 </div>
 
 <style>
 	.intro-card {
-		opacity: 0;
-		transition: opacity 0.7s ease;
+		--bg: var(--carbon);
+		--ink-rgb: var(--paper-rgb);
+		--accent: var(--vermilion);
 	}
 
-	.intro-card.visible { opacity: 1; }
-
-	.share-container {
-		position: absolute;
-		top: 1.5rem;
-		right: 1.5rem;
-		z-index: 60;
-	}
-
+	.share-container { position: absolute; top: 1.5rem; right: 1.5rem; z-index: 60; }
 	:global(.snapshot-mode) .share-container { display: none !important; }
 
-	.cinema-light {
+	/* ---- filmstrip ribbon ---- */
+	.ribbon {
 		position: absolute;
-		width: 54vw;
-		height: 54vw;
-		max-width: 680px;
-		max-height: 680px;
-		border-radius: 50%;
-		filter: blur(78px);
-		opacity: 0.2;
-		pointer-events: none;
-		mix-blend-mode: screen;
-	}
-
-	.cinema-light.one {
-		left: -18%;
-		top: -20%;
-		background: var(--accent-primary);
-		animation: lightDrift 12s ease-in-out infinite alternate;
-	}
-
-	.cinema-light.two {
-		right: -18%;
-		bottom: -22%;
-		background: var(--accent-rose);
-		animation: lightDrift 14s ease-in-out infinite alternate-reverse;
-	}
-
-	@keyframes lightDrift {
-		from { transform: translate3d(0,0,0) scale(1); }
-		to { transform: translate3d(8%,5%,0) scale(1.18); }
-	}
-
-	.horizon {
-		position: absolute;
-		left: 50%;
-		bottom: 18%;
-		width: 130vw;
-		height: 34vh;
-		transform: translateX(-50%);
-		background: radial-gradient(ellipse at center, rgba(0,229,255,0.12) 0%, rgba(168,85,247,0.06) 42%, transparent 72%);
-		filter: blur(18px);
-		pointer-events: none;
-	}
-
-	.intro-content {
-		position: relative;
-		z-index: 2;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		width: min(100%, 560px);
-		text-align: center;
-	}
-
-	.year-lockup {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		opacity: 0;
-		transform: scale(0.82) translateY(30px);
-		filter: blur(10px);
-		transition: all 1.05s var(--ease-cinema);
-	}
-
-	.year-lockup.show {
-		opacity: 1;
-		transform: scale(1) translateY(0);
-		filter: blur(0);
-	}
-
-	.year {
-		position: relative;
-		z-index: 2;
-		margin: 0;
-		font-size: clamp(4.7rem, 23vw, 10.8rem);
-		font-weight: 800;
-		line-height: 0.82;
-		letter-spacing: -0.075em;
-		background:
-			linear-gradient(115deg, #ffffff 0%, #8beeff 24%, #c9a5ff 52%, #ff8abd 76%, #fff0c4 100%);
-		background-size: 220% 100%;
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-clip: text;
-		animation: chromaticSlide 7s ease-in-out infinite alternate;
-		filter: drop-shadow(0 0 34px rgba(0,229,255,0.18));
-	}
-
-	.year-shadow {
-		position: absolute;
-		top: 0.06em;
-		left: 0.04em;
+		top: 17%;
+		left: -25%;
+		width: 150%;
+		transform: rotate(-7deg);
 		z-index: 1;
-		font-family: "Unbounded", sans-serif;
-		font-size: clamp(4.7rem, 23vw, 10.8rem);
-		font-weight: 800;
-		line-height: 0.82;
-		letter-spacing: -0.075em;
-		color: transparent;
-		-webkit-text-stroke: 1px rgba(255,255,255,0.12);
-		transform: translateX(0.04em);
+		pointer-events: none;
 	}
 
-	@keyframes chromaticSlide {
-		from { background-position: 0% 50%; }
-		to { background-position: 100% 50%; }
-	}
-
-	.wrapped-label {
+	.strip {
 		display: flex;
-		align-items: center;
-		gap: 0.9rem;
-		margin-top: 1rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: clamp(0.72rem, 2vw, 0.9rem);
-		font-weight: 600;
-		letter-spacing: 0.62em;
-		margin-left: 0.62em;
-		color: rgba(255,255,255,0.78);
+		width: max-content;
+		gap: 10px;
+		padding: 22px 10px;
+		background:
+			radial-gradient(circle, var(--bg) 0 3.5px, transparent 4px) 0 7px / 18px 18px repeat-x,
+			radial-gradient(circle, var(--bg) 0 3.5px, transparent 4px) 0 calc(100% - 7px) / 18px 18px repeat-x,
+			#1c1a21;
+		animation: fx-marquee 60s linear infinite;
 	}
 
-	.wrapped-label .line {
-		width: clamp(34px, 9vw, 78px);
-		height: 1px;
-		background: linear-gradient(90deg, transparent, rgba(0,229,255,0.75), transparent);
-	}
-
-	.profile-reveal {
-		display: flex;
-		align-items: center;
-		gap: 1.1rem;
-		margin-top: 2rem;
-		padding: 0.65rem 1.1rem 0.65rem 0.7rem;
-		border-radius: 999px;
-		background: linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.032));
-		border: 1px solid rgba(255,255,255,0.1);
-		backdrop-filter: blur(18px) saturate(1.2);
-		box-shadow: 0 18px 42px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.09);
-		opacity: 0;
-		transform: translateY(20px) scale(0.92);
-		transition: all 0.75s var(--ease-cinema);
-	}
-
-	.profile-reveal.show { opacity: 1; transform: translateY(0) scale(1); }
-
-	.profile-orbit {
-		padding: 3px;
-		border-radius: 50%;
-		background: conic-gradient(from 0deg, var(--accent-primary), var(--accent-violet), var(--accent-rose), var(--accent-gold), var(--accent-primary));
-		animation: rotateHue 5s linear infinite;
-	}
-
-	@keyframes rotateHue { to { transform: rotate(360deg); } }
-
-	.profile-ring {
-		width: 58px;
-		height: 58px;
-		border-radius: 50%;
+	.frame {
+		width: clamp(92px, 24vw, 150px);
+		aspect-ratio: 2 / 3;
 		overflow: hidden;
-		border: 3px solid #070a14;
-		background: #101423;
-		animation: counterRotate 5s linear infinite;
+		border-radius: 3px;
+		background: #2a2730;
 	}
 
-	@keyframes counterRotate { to { transform: rotate(-360deg); } }
-
-	.profile-ring img, .profile-fallback {
+	.frame img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		filter: saturate(0.9) contrast(1.05);
+	}
+
+	/* ---- title block ---- */
+	.starring {
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		font-size: 1.45rem;
-		font-weight: 800;
-		color: white;
+		gap: 0.75rem;
+		color: var(--muted);
 	}
 
-	.name-block { text-align: left; }
-	.username { margin: 0.12rem 0 0; font-size: clamp(1.2rem, 5vw, 1.85rem); line-height: 1; color: white; }
+	.avatar {
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		object-fit: cover;
+		border: 1.5px solid var(--accent);
+	}
 
-	.ready {
+	.avatar.fallback {
+		display: grid;
+		place-items: center;
+		background: var(--accent);
+		color: var(--carbon);
+		font-size: 1.1rem;
+	}
+
+	.name {
+		margin: 0;
+		/* Fit the handle to the column: condensed caps run ~0.5em per glyph. */
+		font-size: min(8.5rem, calc((min(100vw, 39rem) - 3rem) / (var(--chars) * 0.5)));
+		overflow-wrap: anywhere;
+	}
+
+	.year-row {
 		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.85rem;
-		margin-top: 2.4rem;
-		font-family: "JetBrains Mono", monospace;
-		font-size: 0.66rem;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		color: rgba(255,255,255,0.42);
-		opacity: 0;
-		transition: opacity 0.75s ease;
+		align-items: baseline;
+		gap: 0.9rem;
+		margin-top: -0.2rem;
 	}
 
-	.ready.show { opacity: 1; }
-	.scroll-cue { color: var(--accent-primary); animation: cue 1.8s ease-in-out infinite; font-size: 1rem; }
-
-	@keyframes cue {
-		0%,100% { transform: translateY(0); opacity: 0.35; }
-		50% { transform: translateY(6px); opacity: 1; }
+	.in {
+		font-size: var(--t-sub);
+		color: var(--muted);
 	}
 
-	@media (max-width: 520px) {
-		.profile-reveal { gap: 0.8rem; margin-top: 1.55rem; }
-		.profile-ring { width: 50px; height: 50px; }
-		.ready { margin-top: 1.7rem; font-size: 0.57rem; }
+	.year {
+		font-size: var(--t-hero);
+		color: var(--accent);
+		line-height: 0.8;
+	}
+
+	.meta {
+		color: var(--muted);
+		margin: 0.4rem 0 0;
+	}
+
+	.dot { margin: 0 0.5em; opacity: 0.6; }
+
+	/* html2canvas drops the baseline-aligned year lower than the browser does. */
+	:global(.snapshot-mode) .meta { margin-top: 2.25rem; }
+
+	@media (max-height: 720px) {
+		.ribbon { top: 12%; }
+		.frame { width: 78px; }
+		.strip { padding: 18px 8px; }
+	}
+
+	@media (min-width: 768px) {
+		.intro-card { justify-content: flex-end; padding-bottom: 5.5rem; }
+		.ribbon { top: 9%; transform: rotate(-3deg); }
+		.frame { width: clamp(110px, 11vw, 150px); }
 	}
 </style>
