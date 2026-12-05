@@ -311,16 +311,16 @@ export async function loadVideoActivity(userId: string, allActivity: PlaybackAct
         console.warn('Failed to fetch item details:', e);
     }
 
-    // Emby leaves Genres empty on episodes; inherit them from the series.
-    const seriesIds = [...new Set([...itemDetails.values()].filter(i => i.SeriesId && !i.Genres?.length).map(i => i.SeriesId!))];
+    // Series details (ratings, years), and Emby leaves Genres empty on episodes: inherit them from the series.
+    const seriesDetails = new Map<string, EmbyItem>();
+    const seriesIds = [...new Set([...itemDetails.values()].filter(i => i.SeriesId).map(i => i.SeriesId!))];
     try {
-        const seriesGenres = new Map<string, string[]>();
         for (let i = 0; i < seriesIds.length; i += 50) {
             const series = await emby.getItems(userId, seriesIds.slice(i, i + 50));
-            series.forEach(s => seriesGenres.set(s.Id, s.Genres || []));
+            series.forEach(s => seriesDetails.set(s.Id, s));
         }
         for (const item of itemDetails.values()) {
-            if (item.SeriesId && !item.Genres?.length) item.Genres = seriesGenres.get(item.SeriesId);
+            if (item.SeriesId && !item.Genres?.length) item.Genres = seriesDetails.get(item.SeriesId)?.Genres || [];
         }
     } catch (e) {
         console.warn('Failed to fetch series genres:', e);
@@ -337,7 +337,7 @@ export async function loadVideoActivity(userId: string, allActivity: PlaybackAct
         if (parseInt(activity.duration || '0', 10) > runtimeSeconds) activity.duration = String(runtimeSeconds);
     }
 
-    return { videoActivity, liveTvMinutes, itemDetails };
+    return { videoActivity, liveTvMinutes, itemDetails, seriesDetails };
 }
 
 /**
@@ -382,7 +382,7 @@ export function normalizeGenres(genres: string[]): string[] {
  */
 export async function aggregateUserStats(userId: string, username: string, year: number = WRAPPED_YEAR): Promise<UserStats> {
     const allActivity = await getPlaybackActivity({ Id: userId, Name: username }, 400);
-    const { videoActivity, liveTvMinutes, itemDetails } = await loadVideoActivity(userId, allActivity, year);
+    const { videoActivity, liveTvMinutes, itemDetails, seriesDetails } = await loadVideoActivity(userId, allActivity, year);
 
     const audioActivity = allActivity.filter(a => {
         if (!a.date.startsWith(String(year))) return false;
@@ -430,10 +430,15 @@ export async function aggregateUserStats(userId: string, username: string, year:
         }
 
         if (item?.People) {
+            const counted = new Set<string>();
             for (const person of item.People) {
-                const type = person.Type?.toLowerCase() || '';
+                // Recurring cast often sit under GuestStar on a sister show (Stargate's crossovers): they count as acting.
+                const raw = person.Type?.toLowerCase() || '';
+                const type = raw === 'gueststar' ? 'actor' : raw;
                 if (type !== 'actor' && type !== 'director') continue;
                 const key = `${type}:${person.Name}`;
+                if (counted.has(key)) continue;
+                counted.add(key);
                 const existing = peopleMinutes.get(key) || {
                     name: person.Name,
                     type,
@@ -792,60 +797,103 @@ export async function aggregateUserStats(userId: string, username: string, year:
     })() : null;
 
     const awards: AwardStat[] = [];
-    if (mostRewatched) {
-        awards.push({
-            key: 'rewatch',
-            category: 'Most rewatched',
-            title: mostRewatched.name,
-            value: `${mostRewatched.count}×`,
-            subtitle: `${hoursMinutes(mostRewatched.minutes)} total`,
-            imageUrl: mostRewatched.imageUrl,
-            accent: 'rose'
-        });
+    // Per title (a series for episodes): what the awards below pick from.
+    interface TitleFacts { name: string; imageUrl: string; minutes: number; days: Set<string>; lateMinutes: number; episodes: Set<string>; isShow: boolean; rating?: number; year?: number; runtime?: number; premiereGap?: number }
+    const titles = new Map<string, TitleFacts>();
+    for (const activity of videoActivity) {
+        const itemId = String(activity.item_id);
+        const item = itemDetails.get(itemId);
+        const isShow = activity.item_type.toLowerCase() === 'episode';
+        const series = isShow && item?.SeriesId ? seriesDetails.get(item.SeriesId) : undefined;
+        const key = isShow ? item?.SeriesId || displayNameForActivity(activity, item) : itemId;
+        const t = titles.get(key) || {
+            name: displayNameForActivity(activity, item),
+            imageUrl: imageForActivity(activity, item),
+            minutes: 0, days: new Set<string>(), lateMinutes: 0, episodes: new Set<string>(), isShow,
+            rating: (isShow ? series : item)?.CommunityRating || undefined,
+            year: getItemYear(isShow ? series : item) ?? undefined,
+            runtime: !isShow && item?.RunTimeTicks ? item.RunTimeTicks / 600_000_000 : undefined
+        };
+        const minutes = parseInt(activity.duration || '0', 10) / 60;
+        const at = parseDateTime(activity.date, activity.time);
+        t.minutes += minutes;
+        t.days.add(activity.date);
+        if (at.getHours() < 5) t.lateMinutes += minutes;
+        if (isShow) t.episodes.add(itemId);
+        // How soon after release: an episode's air date, or a film's premiere.
+        const premiere = item?.PremiereDate ? new Date(item.PremiereDate) : null;
+        if (premiere && premiere.getFullYear() === year && minutes >= 10) {
+            const gap = Math.floor((at.getTime() - premiere.getTime()) / 86_400_000);
+            if (gap >= 0 && (t.premiereGap === undefined || gap < t.premiereGap)) t.premiereGap = gap;
+        }
+        titles.set(key, t);
     }
-    if (hiddenGem) {
-        awards.push({
-            key: 'hidden-gem',
-            category: 'Highest-rated title',
-            title: hiddenGem.name,
-            value: `${hiddenGem.rating?.toFixed(1)}★`,
-            subtitle: `${hiddenGem.count} play${hiddenGem.count === 1 ? '' : 's'} · ${hoursMinutes(hiddenGem.minutes)}`,
-            imageUrl: hiddenGem.imageUrl,
-            accent: 'gold'
-        });
-    }
-    if (topActors[0]) {
-        awards.push({
-            key: 'actor',
-            category: 'Most-watched actor',
-            title: topActors[0].name,
-            value: shortDuration(topActors[0].minutes),
-            subtitle: `in ${topActors[0].titles} title${topActors[0].titles === 1 ? '' : 's'}`,
-            imageUrl: topActors[0].imageUrl,
-            accent: 'cyan'
-        });
-    }
-    if (topDirectors[0]) {
-        awards.push({
-            key: 'director',
-            category: 'Most-watched director',
-            title: topDirectors[0].name,
-            value: `${topDirectors[0].titles}`,
-            subtitle: `across ${topDirectors[0].titles} title${topDirectors[0].titles === 1 ? '' : 's'}`,
-            imageUrl: topDirectors[0].imageUrl,
-            accent: 'violet'
-        });
-    }
-    if (decades[0]) {
-        awards.push({
-            key: 'decade',
-            category: 'Most-watched decade',
-            title: decades[0].label,
-            value: `${decades[0].percentage}%`,
-            subtitle: 'of total viewing',
-            accent: 'gold'
-        });
-    }
+    const all = [...titles.values()];
+    // One win per title, so the board isn't the same show twice.
+    const best = (list: TitleFacts[], score: (t: TitleFacts) => number) =>
+        list.filter(t => !awards.some(a => a.title === t.name)).sort((a, b) => score(b) - score(a))[0];
+    const rated = all.filter(t => t.rating && t.minutes >= 45);
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+    // Order is priority: the card shows the first eight that exist.
+    const add = (a: AwardStat | null | undefined | false) => { if (a) awards.push(a); };
+    add(mostRewatched && {
+        key: 'rewatch', category: 'Most rewatched', title: mostRewatched.name, value: `${mostRewatched.count}×`,
+        subtitle: `${hoursMinutes(mostRewatched.minutes)} total`, imageUrl: mostRewatched.imageUrl, accent: 'rose'
+    });
+    add(topActors[0] && {
+        key: 'actor', category: 'Most-watched actor', title: topActors[0].name, value: shortDuration(topActors[0].minutes),
+        subtitle: `on screen across ${plural(topActors[0].titles, 'title')}`, imageUrl: topActors[0].imageUrl, accent: 'cyan'
+    });
+    add(topDirectors[0] && {
+        key: 'director', category: 'Most-watched director', title: topDirectors[0].name, value: shortDuration(topDirectors[0].minutes),
+        subtitle: `behind the camera on ${plural(topDirectors[0].titles, 'title')}`, imageUrl: topDirectors[0].imageUrl, accent: 'violet'
+    });
+    const high = best(rated.filter(t => t.rating! >= 7.5), t => t.rating! + t.minutes / 1e6);
+    add(high && {
+        key: 'hidden-gem', category: 'Highest-rated title', title: high.name, value: `${high.rating!.toFixed(1)}★`,
+        subtitle: `${hoursMinutes(high.minutes)} watched`, imageUrl: high.imageUrl, accent: 'gold'
+    });
+    const low = best(rated.filter(t => t.rating! < 6.5), t => -t.rating! + t.minutes / 1e6);
+    add(low && {
+        key: 'guilty', category: 'Guilty pleasure', title: low.name, value: `${low.rating!.toFixed(1)}★`,
+        subtitle: `the lowest-rated thing you watched, for ${hoursMinutes(low.minutes)}`, imageUrl: low.imageUrl, accent: 'rose'
+    });
+    const comfort = best(all.filter(t => t.isShow && t.days.size >= 5), t => t.days.size + t.minutes / 1e6);
+    add(comfort && {
+        key: 'comfort', category: 'Comfort watch', title: comfort.name, value: `${comfort.days.size}`,
+        subtitle: `different days you came back to it`, imageUrl: comfort.imageUrl, accent: 'cyan'
+    });
+    const late = best(all.filter(t => t.lateMinutes >= 30), t => t.lateMinutes);
+    add(late && {
+        key: 'late', category: 'After-midnight pick', title: late.name, value: shortDuration(late.lateMinutes),
+        subtitle: 'watched between midnight and 5 AM', imageUrl: late.imageUrl, accent: 'violet'
+    });
+    const fresh = best(all.filter(t => t.premiereGap !== undefined && t.premiereGap <= 7), t => -t.premiereGap! + t.minutes / 1e6);
+    add(fresh && {
+        key: 'fresh', category: 'Right on time', title: fresh.name, value: fresh.premiereGap === 0 ? 'Day 1' : `Day ${fresh.premiereGap! + 1}`,
+        subtitle: fresh.premiereGap === 0 ? 'watched the day it came out' : fresh.premiereGap === 1 ? 'watched the day after it came out' : `watched ${plural(fresh.premiereGap!, 'day')} after it came out`,
+        imageUrl: fresh.imageUrl, accent: 'gold'
+    });
+    const old = best(all.filter(t => t.year && t.year <= year - 30 && t.minutes >= 20), t => -t.year! + t.minutes / 1e6);
+    add(old && {
+        key: 'oldest', category: 'Time traveller', title: old.name, value: `${old.year}`,
+        subtitle: `the oldest thing you watched: ${year - old.year!} years old`, imageUrl: old.imageUrl, accent: 'cyan'
+    });
+    const epic = best(all.filter(t => t.runtime && t.runtime >= 150 && t.minutes >= t.runtime * 0.8), t => t.runtime!);
+    add(epic && {
+        key: 'epic', category: 'Longest film', title: epic.name, value: hoursMinutes(epic.runtime!),
+        subtitle: 'and you saw it through', imageUrl: epic.imageUrl, accent: 'violet'
+    });
+    const once = best(all.filter(t => t.isShow && t.episodes.size === 1 && t.minutes >= 10), t => (t.rating || 0) + t.minutes / 1e6);
+    add(once && {
+        key: 'once', category: 'One and done', title: once.name, value: '1 ep',
+        subtitle: 'you tried it once and never went back', imageUrl: once.imageUrl, accent: 'rose'
+    });
+    add(decades[0] && {
+        key: 'decade', category: 'Most-watched decade', title: decades[0].label, value: `${decades[0].percentage}%`,
+        subtitle: 'of total viewing', accent: 'gold'
+    });
 
     const strongestSingleMinutes = Math.max(topShows[0]?.minutes || 0, topMovies[0]?.minutes || 0);
     const obsessionIndex = totalMinutes > 0 ? Math.round((strongestSingleMinutes / totalMinutes) * 100) : 0;
