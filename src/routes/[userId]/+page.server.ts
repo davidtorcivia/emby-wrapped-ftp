@@ -39,7 +39,7 @@ function getCachedStats(userId: string): UserStats | null {
         const cached: CachedStats = JSON.parse(raw);
         const age = Date.now() - cached.timestamp;
 
-        if (age < STATS_CACHE_TTL_MS && cached.stats.year === WRAPPED_YEAR && Array.isArray(cached.stats.awards) && Array.isArray(cached.stats.posters) && Array.isArray(cached.stats.peakDayArt)) {
+        if (age < STATS_CACHE_TTL_MS && cached.stats.year === WRAPPED_YEAR && Array.isArray(cached.stats.awards) && Array.isArray(cached.stats.posters) && Array.isArray(cached.stats.peakDayArt) && Array.isArray(cached.stats.backdrops)) {
             return cached.stats;
         }
     } catch {

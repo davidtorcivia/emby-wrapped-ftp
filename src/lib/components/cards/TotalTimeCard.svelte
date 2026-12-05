@@ -2,6 +2,7 @@
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import PosterTapes from "$lib/components/ui/PosterTapes.svelte";
+	import CinemaScreen from "$lib/components/ui/CinemaScreen.svelte";
 	import { posterUrl } from "$lib/utils/images";
 	import { formatDuration, hoursOrMinutes, plural } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
@@ -17,10 +18,19 @@
 		{ value: stats.episodesWatched, label: plural(stats.episodesWatched, "episode") },
 		{ value: stats.uniqueShows, label: plural(stats.uniqueShows, "show") },
 	];
+	/** Backdrops for the screen, chosen by the story so none is another card's background. */
+	export let screen: string[] = [];
 </script>
 
 <Scene id="total-time-card" title="Your year on screen" bg="var(--vermilion)" ink="var(--carbon-rgb)" accent="var(--carbon)">
-	<PosterTapes slot="backdrop" {posters} />
+	<!-- A cinema screen running the year's titles; film strips if there's too little wide art. -->
+	<svelte:fragment slot="backdrop">
+		{#if screen.length >= 2}
+			<CinemaScreen images={screen} />
+		{:else}
+			<PosterTapes {posters} />
+		{/if}
+	</svelte:fragment>
 
 	<div class="figure">
 		<strong class="number font-headline">

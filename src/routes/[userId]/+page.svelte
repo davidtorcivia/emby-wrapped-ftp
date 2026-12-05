@@ -177,6 +177,9 @@
 			if (choice) used.add(choice);
 			card.props = { ...card.props, backdrop: choice };
 		}
+		// The year-on-screen slideshow gets the art nobody else is using.
+		const total = cards.find((c) => c.type === "total_time");
+		if (total) total.props = { ...total.props, screen: (stats.backdrops ?? []).filter((u) => !used.has(u)).slice(0, 8) };
 	}
 </script>
 

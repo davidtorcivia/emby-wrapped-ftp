@@ -49,6 +49,7 @@ export function createMockStats(): UserStats {
         totalGenresExplored: 18,
         monthTitles: Array(12).fill(null),
         posters: [],
+        backdrops: [],
         peakHourArt: [],
         peakDayArt: [],
         peakHourTitle: null,

@@ -115,6 +115,8 @@ export interface UserStats {
     monthTitles: ({ name: string; imageUrl: string } | null)[];
     /** Distinct posters of the year's titles, most-watched first, art confirmed in Emby (for film strips). */
     posters: string[];
+    /** Distinct backdrops of the year's titles, most-watched first. */
+    backdrops: string[];
     /** What filled the peak two-hour window and the busiest weekday. */
     peakHourTitle: TitleArt | null;
     peakDayTitle: TitleArt | null;
@@ -257,6 +259,21 @@ export function posterPool(plays: PlaybackActivity[], itemDetails: Map<string, E
         byTitle.set(id, entry);
     }
     return [...byTitle.values()].sort((a, b) => b.minutes - a.minutes).slice(0, n).map(e => e.url);
+}
+
+/** Distinct backdrops (series art for episodes), most-watched first. */
+export function backdropPool(plays: PlaybackActivity[], itemDetails: Map<string, EmbyItem>, n: number): string[] {
+    const byTitle = new Map<string, { minutes: number; url?: string }>();
+    for (const activity of plays) {
+        const item = itemDetails.get(String(activity.item_id));
+        const id = item?.SeriesId || String(activity.item_id);
+        const entry = byTitle.get(id) || { minutes: 0, url: backdropFor(item) };
+        entry.url ??= backdropFor(item);
+        entry.minutes += parseInt(activity.duration || '0', 10);
+        byTitle.set(id, entry);
+    }
+    const urls = [...byTitle.values()].sort((a, b) => b.minutes - a.minutes).map(e => e.url).filter((u): u is string => !!u);
+    return [...new Set(urls)].slice(0, n);
 }
 
 /** Wide art for a movie, or its series' art for an episode; undefined when Emby has none. */
@@ -853,6 +870,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         totalGenresExplored,
         monthTitles,
         posters: posterPool(videoActivity, itemDetails, 60),
+        backdrops: backdropPool(videoActivity, itemDetails, 30),
         peakHourTitle,
         peakDayTitle,
         peakHourArt: artOf(peakHourTitles),
