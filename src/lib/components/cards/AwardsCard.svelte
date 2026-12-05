@@ -25,7 +25,7 @@
 			<h2 class="title font-headline fit-headline" style="--chars:{headlineChars(featured.title) + (featured.imageUrl ? 4 : 0)}; --fit-max:4.5rem">
 				<span class="mask"><span style="--d:350ms">{featured.title}</span></span>
 			</h2>
-			<span class="font-serif subtitle fx-fade" style="--d:600ms">{featured.subtitle}</span>
+			<span class="font-sub subtitle fx-fade" style="--d:600ms">{featured.subtitle}</span>
 		</div>
 		<strong class="value font-headline fx-pop" style="--d:700ms">{featured.value}</strong>
 	</section>
@@ -39,7 +39,7 @@
 						<span class="name font-headline">{award.title}</span>
 						<span class="font-headline small-value">{award.value}</span>
 					</span>
-					<span class="font-serif note">{award.subtitle}</span>
+					<span class="font-sub note">{award.subtitle}</span>
 				</li>
 			{/each}
 		</ul>
@@ -133,6 +133,7 @@
 	.name {
 		font-size: clamp(1.4rem, 6vw, 1.8rem);
 		line-height: 1;
+		padding-top: 0.08em;
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;

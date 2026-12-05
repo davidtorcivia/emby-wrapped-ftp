@@ -43,7 +43,7 @@ export interface EmbyItem {
     PremiereDate?: string;
     Genres?: string[];
     Studios?: { Name: string }[];
-    People?: { Name: string; Type: string; Role?: string }[];
+    People?: { Name: string; Type: string; Role?: string; Id?: string; PrimaryImageTag?: string }[];
     CommunityRating?: number;
     OfficialRating?: string;
     RunTimeTicks?: number;
@@ -52,6 +52,8 @@ export interface EmbyItem {
         Backdrop?: string;
     };
     BackdropImageTags?: string[];
+    ParentBackdropItemId?: string;
+    ParentBackdropImageTags?: string[];
     SeriesId?: string;
     SeriesPrimaryImageTag?: string;
 }
@@ -138,7 +140,7 @@ class EmbyClient {
 
         const response = await this.fetch<ItemsResponse>(`/Users/${userId}/Items`, {
             Ids: itemIds.join(','),
-            Fields: 'Genres,Studios,People,ProductionYear,PremiereDate,CommunityRating,OfficialRating,ImageTags,BackdropImageTags,SeriesId,SeriesPrimaryImageTag'
+            Fields: 'Genres,Studios,People,ProductionYear,PremiereDate,CommunityRating,OfficialRating,ImageTags,BackdropImageTags,ParentBackdropImageTags,SeriesId,SeriesPrimaryImageTag'
         });
 
         return response.Items;

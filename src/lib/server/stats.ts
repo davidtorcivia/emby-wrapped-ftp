@@ -13,6 +13,7 @@ export interface TopItem {
     seriesId?: string;
     rating?: number;
     year?: number;
+    backdropUrl?: string;
 }
 
 export interface GenreStat {
@@ -34,6 +35,9 @@ export interface BingeSession {
     startTime: string;
     endTime: string;
     totalMinutes: number;
+    /** Episode stills in watch order (only episodes that have one). */
+    stills: string[];
+    backdropUrl?: string;
 }
 
 export interface MusicStats {
@@ -97,6 +101,8 @@ export interface UserStats {
     totalGenresExplored: number;
 
     heatmap: HeatmapData;
+    /** Most-watched title of each month, null for empty months. */
+    monthTitles: ({ name: string; imageUrl: string } | null)[];
     peakHour: number;
     peakDay: number;
     peakMonth: number;
@@ -198,6 +204,14 @@ function imageForActivity(activity: PlaybackActivity, item?: EmbyItem): string {
     const type = activity.item_type.toLowerCase();
     const imageId = type === 'episode' ? item?.SeriesId || itemId : itemId;
     return emby.getImageUrl(imageId, 'Primary', 400);
+}
+
+/** Wide art for a movie, or its series' art for an episode; undefined when Emby has none. */
+function backdropFor(item?: EmbyItem): string | undefined {
+    if (item?.BackdropImageTags?.length) return emby.getImageUrl(item.Id, 'Backdrop', 1280);
+    if (item?.ParentBackdropItemId && item.ParentBackdropImageTags?.length) {
+        return emby.getImageUrl(item.ParentBackdropItemId, 'Backdrop', 1280);
+    }
 }
 
 /**
@@ -410,7 +424,8 @@ export async function aggregateUserStats(userId: string, username: string, year:
                 minutes: Math.round(stats.minutes),
                 count: stats.count,
                 rating: item?.CommunityRating,
-                year: getItemYear(item) || undefined
+                year: getItemYear(item) || undefined,
+                backdropUrl: backdropFor(item)
             };
         });
 
@@ -436,7 +451,8 @@ export async function aggregateUserStats(userId: string, username: string, year:
                 episodes: stats.episodes.size,
                 seriesId: imageId,
                 rating: sampleEpisode?.CommunityRating,
-                year: getItemYear(sampleEpisode) || undefined
+                year: getItemYear(sampleEpisode) || undefined,
+                backdropUrl: backdropFor(sampleEpisode)
             };
         });
 
@@ -454,6 +470,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const hours = new Array(24).fill(0);
     const days = new Array(7).fill(0);
     const months = new Array(12).fill(0);
+    const titlesByMonth = Array.from({ length: 12 }, () => new Map<string, { minutes: number; activity: PlaybackActivity; item?: EmbyItem }>());
     const minutesByDate = new Map<string, number>();
 
     for (const activity of videoActivity) {
@@ -463,8 +480,19 @@ export async function aggregateUserStats(userId: string, username: string, year:
         hours[date.getHours()] += minutes;
         days[date.getDay()] += minutes;
         months[date.getMonth()] += minutes;
+        const item = itemDetails.get(String(activity.item_id));
+        const titleKey = item?.SeriesId || String(activity.item_id);
+        const monthMap = titlesByMonth[date.getMonth()];
+        const entry = monthMap.get(titleKey) || { minutes: 0, activity, item };
+        entry.minutes += minutes;
+        monthMap.set(titleKey, entry);
         minutesByDate.set(activity.date, (minutesByDate.get(activity.date) || 0) + minutes);
     }
+
+    const monthTitles = titlesByMonth.map(map => {
+        const top = [...map.values()].sort((a, b) => b.minutes - a.minutes)[0];
+        return top ? { name: displayNameForActivity(top.activity, top.item), imageUrl: imageForActivity(top.activity, top.item) } : null;
+    });
 
     const peakHour = hours.indexOf(Math.max(...hours));
     const peakDay = days.indexOf(Math.max(...days));
@@ -556,7 +584,11 @@ export async function aggregateUserStats(userId: string, username: string, year:
                 episodeCount: run.length,
                 startTime: `${run[0].date}T${run[0].time}`,
                 endTime: toLocalDateTime(new Date(endMs(last))),
-                totalMinutes: Math.round(run.reduce((sum, e) => sum + parseInt(e.duration || '0', 10), 0) / 60)
+                totalMinutes: Math.round(run.reduce((sum, e) => sum + parseInt(e.duration || '0', 10), 0) / 60),
+                stills: run
+                    .filter(e => itemDetails.get(String(e.item_id))?.ImageTags?.Primary)
+                    .map(e => emby.getImageUrl(String(e.item_id), 'Primary', 320)),
+                backdropUrl: backdropFor(firstItem)
             });
         }
     }
@@ -745,6 +777,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         topShows,
         topGenres,
         totalGenresExplored,
+        monthTitles,
         heatmap: {
             hours: hours.map(h => Math.round(h)),
             days: days.map(d => Math.round(d)),

@@ -28,7 +28,7 @@
 			</div>
 		</article>
 		{#if i === 0 && stats.totalPlays > 2}
-			<p class="between font-serif fx-fade" style="--d:600ms">
+			<p class="between font-sub fx-fade" style="--d:600ms">
 				{(stats.totalPlays - 2).toLocaleString()} {plural(stats.totalPlays - 2, "play")} in between
 			</p>
 		{/if}

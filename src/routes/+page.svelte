@@ -68,7 +68,7 @@
 		<main class="card-content">
 			<h1 class="entry-title font-headline">
 				<span class="mask"><span style="--d:100ms">Your {WRAPPED_YEAR}</span></span>
-				<span class="mask"><span style="--d:220ms" class="font-serif wrapped-word">Wrapped</span></span>
+				<span class="mask"><span style="--d:220ms" class="font-sub wrapped-word">Wrapped</span></span>
 			</h1>
 			<form class="fx-up" style="--d:400ms" on:submit|preventDefault={handleSubmit}>
 				<label class="label" for="username">Emby username</label>
@@ -96,8 +96,8 @@
 				<h1 class="year font-headline">
 					<span class="mask"><span style="--d:150ms">{WRAPPED_YEAR}</span></span>
 				</h1>
-				<span class="font-serif wrapped-word fx-up" style="--d:450ms">Wrapped</span>
-				<p class="lead font-serif fx-fade" style="--d:700ms">{WRAPPED_TAGLINE}</p>
+				<span class="font-sub wrapped-word fx-up" style="--d:450ms">Wrapped</span>
+				<p class="lead font-sub fx-fade" style="--d:700ms">{WRAPPED_TAGLINE}</p>
 				{#if !statsLoading && !serverStats}
 					<button class="go label" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
 				{:else}
@@ -113,9 +113,9 @@
 				{:else if serverStats}
 					<div class="figure">
 						<strong class="big font-headline"><span class="mask"><span style="--d:150ms"><AnimatedNumber value={totalDays} duration={1400} /></span></span></strong>
-						<span class="font-serif unit fx-up" style="--d:450ms">days</span>
+						<span class="font-sub unit fx-up" style="--d:450ms">days</span>
 					</div>
-					<p class="lead font-serif fx-fade" style="--d:600ms">watched on this server in {WRAPPED_YEAR}</p>
+					<p class="lead font-sub fx-fade" style="--d:600ms">watched on this server in {WRAPPED_YEAR}</p>
 					<div class="stat-row">
 						{#each [[totalHours, "hours"], [serverStats.totalUsers, "viewers"], [serverStats.totalMovies + serverStats.totalEpisodes, "plays"]] as [value, label], i}
 							<div class="fx-up" style="--d:{800 + i * 100}ms"><strong class="font-headline">{Number(value).toLocaleString()}</strong><span class="label">{label}</span></div>
@@ -132,11 +132,11 @@
 				{#if serverStats}
 					<div class="count">
 						<strong class="big font-headline"><span class="mask"><span style="--d:150ms"><AnimatedNumber value={serverStats.totalMovies} duration={1300} /></span></span></strong>
-						<span class="font-serif unit fx-up" style="--d:400ms">films</span>
+						<span class="font-sub unit fx-up" style="--d:400ms">films</span>
 					</div>
 					<div class="count">
 						<strong class="big font-headline accent"><span class="mask"><span style="--d:450ms"><AnimatedNumber value={serverStats.totalEpisodes} duration={1600} /></span></span></strong>
-						<span class="font-serif unit fx-up" style="--d:700ms">episodes</span>
+						<span class="font-sub unit fx-up" style="--d:700ms">episodes</span>
 					</div>
 					<p class="label cue fx-fade" style="--d:1000ms">played on this server in {WRAPPED_YEAR}</p>
 				{:else}
@@ -165,9 +165,9 @@
 			<Scene id="landing-cta" index={5} title="Your turn" bg="var(--paper)" ink="var(--carbon-rgb)" accent="var(--vermilion)">
 				<h2 class="entry-title font-headline">
 					<span class="mask"><span style="--d:150ms">Your {WRAPPED_YEAR}</span></span>
-					<span class="mask"><span style="--d:280ms" class="font-serif wrapped-word">Wrapped</span></span>
+					<span class="mask"><span style="--d:280ms" class="font-sub wrapped-word">Wrapped</span></span>
 				</h2>
-				<p class="lead font-serif fx-fade" style="--d:500ms">Enter your Emby username to begin.</p>
+				<p class="lead font-sub fx-fade" style="--d:500ms">Enter your Emby username to begin.</p>
 				<button class="go label fx-up" style="--d:650ms" on:click={() => (showUserForm = true)}>Open my Wrapped →</button>
 			</Scene>
 		{/if}

@@ -1,11 +1,15 @@
 <script lang="ts">
 	import Scene from "$lib/components/ui/Scene.svelte";
+	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import { headlineChars, hoursMinutes } from "$lib/utils/format";
+	import { proxied } from "$lib/utils/images";
 	import type { BingeSession } from "$lib/server/stats";
 
 	export let binge: BingeSession;
 	export let totalBinges: number;
 	export let index = 0;
+
+	let failed = new Set<number>();
 
 	$: start = new Date(binge.startTime);
 	$: end = new Date(binge.endTime);
@@ -13,23 +17,36 @@
 	$: time = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 	$: sameDay = start.toDateString() === end.toDateString();
 	$: range = `${day(start)}, ${time(start)} → ${sameDay ? "" : `${day(end)}, `}${time(end)}`;
+	$: cols = binge.episodeCount <= 4 ? binge.episodeCount : binge.episodeCount <= 12 ? 4 : binge.episodeCount <= 20 ? 5 : 6;
+	// Each episode "plays" in turn: its progress bar runs, then its still comes up.
+	$: step = Math.min(110, 1300 / binge.episodeCount);
 </script>
 
-<Scene id="binge-card" {index} title="Longest sitting" bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+<Scene id="binge-card" {index} ghost="" title="Longest sitting" bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
+	<Backdrop slot="backdrop" src={binge.backdropUrl} height="48%" />
+
 	<div class="count">
 		<strong class="number font-headline">
 			<span class="mask"><span style="--d:200ms">{binge.episodeCount}</span></span>
 		</strong>
-		<span class="font-serif unit fx-up" style="--d:450ms">episodes of</span>
+		<span class="font-sub unit fx-up" style="--d:450ms">episodes of</span>
 	</div>
 
 	<h2 class="show font-headline fit-headline" style="--chars:{headlineChars(binge.showName)}; --fit-max:5rem">
 		<span class="mask"><span style="--d:550ms">{binge.showName}</span></span>
 	</h2>
 
-	<div class="tiles" aria-hidden="true" style="--cols:{binge.episodeCount > 20 ? 20 : 10}">
+	<div class="reel" style="--cols:{cols}; --cols-short:{Math.min(binge.episodeCount, cols + 2)}" aria-hidden="true">
 		{#each Array(binge.episodeCount) as _, i}
-			<span class="tile" style="--d:{800 + i * 70}ms"></span>
+			{@const still = binge.stills[i]}
+			<div class="ep" style="--d:{800 + i * step}ms">
+				{#if still && !failed.has(i)}
+					<img src={proxied(still)} alt="" on:error={() => (failed = new Set([...failed, i]))} />
+				{:else}
+					<span class="ep-no font-headline">{i + 1}</span>
+				{/if}
+				<span class="progress"></span>
+			</div>
 		{/each}
 	</div>
 
@@ -40,7 +57,7 @@
 
 	<p class="fact fx-up" style="--d:1250ms">
 		<strong class="font-headline">{totalBinges}</strong>
-		<span class="font-serif">days with 3+ episodes of one show</span>
+		<span class="font-sub">days with 3+ episodes of one show</span>
 	</p>
 </Scene>
 
@@ -53,24 +70,55 @@
 
 	.number { font-size: var(--t-hero); line-height: 0.8; }
 
-	.unit { font-size: clamp(1.8rem, 8vw, 2.8rem); }
+	.unit { font-size: clamp(1.8rem, 8vw, 2.6rem); }
 
-	.tiles {
+	.reel {
 		display: grid;
 		grid-template-columns: repeat(var(--cols), 1fr);
-		gap: 4px;
+		gap: 5px;
 	}
 
-	.tile {
+	.ep {
+		position: relative;
 		aspect-ratio: 16 / 9;
-		border-radius: 2px;
+		border-radius: 3px;
+		overflow: hidden;
 		background: var(--ink);
-		animation: tile-on 0.35s var(--ease-out) both;
+		animation: ep-on 0.45s var(--ease-out) both;
 		animation-delay: var(--d);
 	}
 
-	@keyframes tile-on {
-		from { opacity: 0.15; transform: scale(0.7); }
+	.ep img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	.ep-no {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		color: var(--bg);
+		font-size: 1.3rem;
+	}
+
+	/* The "watched" bar along the bottom of each still, as in a player's episode list. */
+	.progress {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 4px;
+		background: var(--bg);
+		transform-origin: left;
+		animation: fx-grow 0.5s var(--ease-out) both;
+		animation-delay: var(--d);
+	}
+
+	@keyframes ep-on {
+		from { opacity: 0.25; transform: scale(0.82); }
 	}
 
 	.when {
@@ -92,9 +140,13 @@
 
 	.fact strong { font-size: clamp(2.4rem, 11vw, 3.4rem); line-height: 0.85; }
 
-	.fact .font-serif { font-size: 1.25rem; color: var(--muted); }
+	.fact .font-sub { font-size: 1.25rem; color: var(--muted); }
+
+	@media (max-height: 720px) {
+		.reel { grid-template-columns: repeat(var(--cols-short), 1fr); }
+	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.tile { animation: none; }
+		.ep, .progress { animation: none; }
 	}
 </style>

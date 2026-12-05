@@ -24,7 +24,7 @@
 		<strong class="number font-headline">
 			<span class="mask"><span style="--d:200ms"><AnimatedNumber value={watched.value} duration={1400} /></span></span>
 		</strong>
-		<span class="unit font-serif fx-up" style="--d:500ms">{watched.unit}</span>
+		<span class="unit font-sub fx-up" style="--d:500ms">{watched.unit}</span>
 	</div>
 
 	{#if span.days > 0}

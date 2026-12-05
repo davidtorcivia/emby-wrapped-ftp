@@ -5,6 +5,7 @@
 	import type { TopItem } from "$lib/server/stats";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import ShareButton from "../ui/ShareButton.svelte";
+	import Backdrop from "../ui/Backdrop.svelte";
 
 	export let topItem: TopItem;
 	export let type: "show" | "movie";
@@ -64,6 +65,8 @@
 		<span>{String(index).padStart(2, "0")} / Most-watched {label}</span>
 		<span>No. {rank}</span>
 	</div>
+
+	<Backdrop src={topItem.backdropUrl} />
 
 	<div class="card-content">
 		<div class="stage">

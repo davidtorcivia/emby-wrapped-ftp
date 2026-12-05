@@ -52,7 +52,7 @@
 		</h1>
 
 		<div class="year-row">
-			<span class="mask in font-serif"><span style="--d:900ms">in</span></span>
+			<span class="mask in font-sub"><span style="--d:900ms">in</span></span>
 			<span class="mask year font-headline"><span style="--d:980ms">{stats.year}</span></span>
 		</div>
 

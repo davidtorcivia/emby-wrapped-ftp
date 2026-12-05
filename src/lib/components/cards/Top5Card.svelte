@@ -128,7 +128,8 @@
 
 	.name {
 		font-size: clamp(1.35rem, 6vw, 1.85rem);
-		line-height: 0.95;
+		line-height: 1;
+		padding-top: 0.08em;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		-webkit-box-orient: vertical;

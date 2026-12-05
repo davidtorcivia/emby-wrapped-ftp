@@ -36,7 +36,7 @@
 
 	<p class="fact fx-up" style="--d:1200ms">
 		<strong class="font-headline">{stats.weekendPercentage}%</strong>
-		<span class="font-serif">of viewing happened on weekends</span>
+		<span class="font-sub">of viewing happened on weekends</span>
 	</p>
 </Scene>
 
@@ -97,5 +97,5 @@
 
 	.fact strong { font-size: clamp(2.4rem, 11vw, 3.4rem); line-height: 0.85; }
 
-	.fact .font-serif { font-size: 1.25rem; color: var(--muted); }
+	.fact .font-sub { font-size: 1.25rem; color: var(--muted); }
 </style>

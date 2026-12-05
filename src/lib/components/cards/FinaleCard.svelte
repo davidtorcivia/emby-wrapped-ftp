@@ -43,7 +43,7 @@
 				<section class="credit">
 					<span class="label role">{credit.role}</span>
 					{#each credit.names as name}
-						<span class="font-serif name">{name}</span>
+						<span class="font-sub name">{name}</span>
 					{/each}
 				</section>
 			{/each}
@@ -51,7 +51,7 @@
 			<section class="summary">
 				<div class="lockup">
 					<span class="font-headline year">{stats.year}</span>
-					<span class="font-serif wrapped">Wrapped</span>
+					<span class="font-sub wrapped">Wrapped</span>
 				</div>
 				<div class="totals">
 					{#each totals as total}

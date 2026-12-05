@@ -27,7 +27,7 @@
 	</h2>
 	<p class="top-share">
 		<strong class="share font-headline fx-pop" style="--d:650ms">{top.percentage}%</strong>
-		<span class="font-serif fx-fade" style="--d:750ms">of your viewing</span>
+		<span class="font-sub fx-fade" style="--d:750ms">of your viewing</span>
 	</p>
 
 	{#if rest.length}
@@ -54,7 +54,7 @@
 		margin: 0;
 	}
 
-	.top-share .font-serif { font-size: 1.35rem; color: var(--muted); }
+	.top-share .font-sub { font-size: 1.35rem; color: var(--muted); }
 
 	.share {
 		font-size: clamp(3.2rem, 15vw, 5rem);

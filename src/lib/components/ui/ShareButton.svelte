@@ -34,7 +34,7 @@
                         const caption = clonedDoc.createElement("div");
                         const userMatch = clonedDoc.title.match(/^(.+?)'s/);
                         caption.textContent = userMatch ? `${userMatch[1]} · Emby Wrapped ${WRAPPED_YEAR}` : `Emby Wrapped ${WRAPPED_YEAR}`;
-                        caption.style.cssText = "position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:monospace;font-size:18px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink, #fff);opacity:0.6;z-index:80;";
+                        caption.style.cssText = "position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:'Big Shoulders Text',sans-serif;font-weight:700;font-size:20px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink, #fff);opacity:0.6;z-index:80;";
                         clonedElement.appendChild(caption);
 
                         const view = clonedDoc.defaultView!;
@@ -127,7 +127,8 @@
         padding: 0.55rem 1rem;
         border-radius: 999px;
         color: var(--ink, #fff);
-        font-family: "JetBrains Mono", monospace;
+        font-family: 'Big Shoulders Text', sans-serif;
+        font-weight: 700;
         font-size: 0.75rem;
         font-weight: 500;
         letter-spacing: 0.12em;

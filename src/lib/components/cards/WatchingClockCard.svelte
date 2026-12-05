@@ -40,7 +40,7 @@
 
 	<p class="fact fx-up" style="--d:1400ms">
 		<strong class="font-headline">{stats.lateNightPercentage}%</strong>
-		<span class="font-serif">of viewing started after 10 PM</span>
+		<span class="font-sub">of viewing started after 10 PM</span>
 	</p>
 </Scene>
 
@@ -86,5 +86,5 @@
 
 	.fact strong { font-size: clamp(2.4rem, 11vw, 3.4rem); line-height: 0.85; color: var(--accent); }
 
-	.fact .font-serif { font-size: 1.25rem; color: var(--muted); }
+	.fact .font-sub { font-size: 1.25rem; color: var(--muted); }
 </style>

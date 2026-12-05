@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Unbounded:wght@500;600;700;800&family=Big+Shoulders+Display:wght@700;800;900&family=Instrument+Serif:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Big+Shoulders+Text:wght@600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -36,7 +36,7 @@
 }
 
 html {
-	font-family: 'Inter', system-ui, sans-serif;
+	font-family: 'Big Shoulders Text', system-ui, sans-serif;
 	background-color: var(--bg-primary);
 	color: var(--text-primary);
 	scroll-behavior: smooth;
@@ -105,12 +105,12 @@ body::after {
 }
 
 .font-display {
-	font-family: 'Unbounded', 'Space Grotesk', system-ui, sans-serif;
+	font-family: 'Big Shoulders Display', system-ui, sans-serif;
 	letter-spacing: -0.035em;
 }
 
 .font-mono {
-	font-family: 'JetBrains Mono', monospace;
+	font-family: 'Big Shoulders Text', system-ui, sans-serif;
 }
 
 .stagger-1 { animation-delay: 50ms; }
@@ -184,7 +184,7 @@ body::after {
 }
 
 .unicode-accent {
-	font-family: 'JetBrains Mono', monospace;
+	font-family: 'Big Shoulders Text', system-ui, sans-serif;
 	color: var(--text-tertiary);
 	letter-spacing: 0.5em;
 }
@@ -209,9 +209,9 @@ body::after {
    motion off and always get the finished frame.
    ================================================================ */
 :root {
-	--t-label: 0.75rem;                                  /* 12px mono labels; nothing smaller */
+	--t-label: 0.875rem;                                 /* 14px condensed labels; nothing smaller */
 	--t-body: 0.9375rem;                                 /* 15px */
-	--t-sub: clamp(1.35rem, 5vw, 1.9rem);                /* serif italic */
+	--t-sub: clamp(1.35rem, 5vw, 1.9rem);                /* supporting phrase */
 	--t-head: clamp(2.6rem, 12vw, 4.75rem);              /* condensed headlines */
 	--t-hero: clamp(6rem, 38vw, 15rem);                  /* the one big number */
 
@@ -233,25 +233,27 @@ body::after {
 }
 
 .font-headline {
-	font-family: 'Big Shoulders Display', 'Unbounded', system-ui, sans-serif;
+	font-family: 'Big Shoulders Display', system-ui, sans-serif;
 	font-weight: 900;
 	letter-spacing: -0.01em;
 	line-height: 0.86;
 	text-transform: uppercase;
 }
 
-.font-serif {
-	font-family: 'Instrument Serif', Georgia, serif;
-	font-style: italic;
-	font-weight: 400;
-	letter-spacing: -0.01em;
+/* One family, three roles: headline (900), supporting phrase (700), label (Text cut). */
+.font-sub {
+	font-family: 'Big Shoulders Display', system-ui, sans-serif;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: 0.01em;
+	text-transform: uppercase;
 }
 
 .label {
-	font-family: 'JetBrains Mono', monospace;
+	font-family: 'Big Shoulders Text', system-ui, sans-serif;
 	font-size: var(--t-label);
-	font-weight: 500;
-	letter-spacing: 0.14em;
+	font-weight: 700;
+	letter-spacing: 0.1em;
 	text-transform: uppercase;
 }
 
@@ -306,7 +308,7 @@ body::after {
 }
 
 /* ---- motion primitives ---- */
-.mask { display: block; overflow: hidden; padding-bottom: 0.06em; margin-bottom: -0.06em; }
+.mask { display: block; clip-path: inset(-0.5em -0.3em -0.06em -0.3em); }
 .mask > * { display: block; animation: fx-rise 1s var(--ease-out) both; animation-delay: var(--d, 0ms); }
 .fx-fade { animation: fx-fade 0.8s var(--ease-out) both; animation-delay: var(--d, 0ms); }
 .fx-up { animation: fx-up 0.9s var(--ease-out) both; animation-delay: var(--d, 0ms); }

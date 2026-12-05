@@ -36,7 +36,7 @@
 	}
 </script>
 
-<span class="animated-number font-mono">
+<span class="animated-number">
 	{format(displayValue)}
 </span>
 
