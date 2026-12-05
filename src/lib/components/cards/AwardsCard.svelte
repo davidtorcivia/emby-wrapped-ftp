@@ -123,7 +123,6 @@
 		align-self: stretch;
 		margin: 0 -1.5rem;
 		container-type: size;
-		perspective: 1100px;
 	}
 
 	@media (min-width: 768px) {
@@ -163,7 +162,6 @@
 		padding: 0;
 		position: absolute;
 		inset: 0;
-		transform-style: preserve-3d;
 	}
 
 	/* Each coin's place on the arc: beside the front one it steps back, turns in and dims. */
@@ -174,7 +172,11 @@
 		width: var(--size);
 		height: var(--size);
 		margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+		/* Perspective per coin, not a shared 3D scene: overlapping coins in one scene get cut into
+		   triangles to depth-sort them, which Android draws with pieces missing. Stacking is by z-index. */
+		z-index: calc(10 - var(--ak));
 		transform:
+			perspective(1100px)
 			translateX(calc(var(--k) * var(--size) * 0.8))
 			translateZ(calc(var(--ak) * var(--size) * -0.95))
 			rotateY(calc(var(--k) * -34deg));
@@ -255,8 +257,9 @@
 	.on .face::after { animation: gleam 1.2s ease-out 0.75s both; }
 
 	@keyframes toss {
-		from { transform: rotateY(-540deg) scale(0.8); }
-		70% { transform: rotateY(12deg) scale(1.04); }
+		from { transform: perspective(700px) rotateY(-540deg) scale(0.8); }
+		70% { transform: perspective(700px) rotateY(12deg) scale(1.04); }
+		to { transform: perspective(700px); }
 	}
 
 	@keyframes gleam { to { transform: translateX(130%); } }

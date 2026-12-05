@@ -1,5 +1,5 @@
 <script lang="ts">
-	/** Main line, set in bolted-on letters; wraps by word. */
+	/** Main line, set in letter plaques on the rails; wraps by word. */
 	export let text: string;
 	/** Small line along the bottom rail. */
 	export let subline = "";
@@ -21,9 +21,7 @@
 				<span class="word">
 					{#each [...word] as ch, c}
 						<span class="tile" style="--d:{delay + (offsets[w] + c) * 55}ms; --tilt:{((offsets[w] + c) * 37) % 5 - 2}deg">
-							<span class="bolt top"></span>
 							{ch}
-							<span class="bolt bottom"></span>
 						</span>
 					{/each}
 				</span>
@@ -93,10 +91,11 @@
 	.words {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: center;
 		gap: 0 calc(var(--tile) * 0.45);
 	}
 
-	.word { display: inline-flex; gap: 2px; }
+	.word { display: inline-flex; gap: 3px; }
 
 	/* Each letter is its own plate, hung on the rail and swinging into place. */
 	.tile {
@@ -111,6 +110,12 @@
 		line-height: 1;
 		text-transform: uppercase;
 		color: #120d0a;
+		/* A clear plastic letter plaque: frosted face, a bright top edge, a soft shadow on the panel. */
+		background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.42) 55%, rgba(255, 255, 255, 0.6));
+		border: 1px solid rgba(40, 28, 16, 0.18);
+		border-radius: 3px;
+		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 3px rgba(60, 40, 10, 0.22);
+		padding-top: 0.06em;
 		transform: rotate(var(--tilt));
 		transform-origin: 50% 8%;
 		animation: hang 0.85s var(--ease-spring) both;
@@ -123,19 +128,6 @@
 		100% { transform: rotate(var(--tilt)); }
 	}
 
-	.bolt {
-		position: absolute;
-		left: 50%;
-		width: 4px;
-		height: 4px;
-		margin-left: -2px;
-		border-radius: 50%;
-		background: #6d665c;
-		box-shadow: inset -1px -1px 0 rgba(0, 0, 0, 0.4);
-	}
-
-	.bolt.top { top: 2px; }
-	.bolt.bottom { bottom: 2px; }
 
 	.sub {
 		margin-top: 0.25rem;

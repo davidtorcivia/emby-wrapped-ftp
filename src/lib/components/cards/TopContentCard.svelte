@@ -125,7 +125,6 @@
 		position: relative;
 		z-index: 1;
 		transition: transform 0.4s var(--ease-out);
-		transform-style: preserve-3d;
 	}
 
 	.poster {

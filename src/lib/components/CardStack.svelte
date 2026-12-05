@@ -230,8 +230,6 @@
 		position: relative;
 		width: 100%;
 		height: 100%;
-		perspective: 1400px;
-		transform-style: preserve-3d;
 	}
 
 	/* Scene change, forward: the incoming card wipes up over the outgoing one, which sinks
