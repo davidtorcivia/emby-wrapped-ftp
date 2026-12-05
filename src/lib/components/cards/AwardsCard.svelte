@@ -9,20 +9,29 @@
 	export let stats: UserStats;
 
 	/** Seconds each award holds the spotlight. */
-	const HOLD = 3.6;
+	const HOLD = 4.2;
 
 	$: awards = stats.awards;
+	$: n = awards.length;
+	// How many coins show either side; fewer for a short set, so the one wrapping round stays hidden.
+	$: reach = n >= 6 ? 2 : n >= 4 ? 1 : 0;
 	let current = 0;
 	let started = false;
 	let timer: ReturnType<typeof setInterval> | undefined;
 	let root: HTMLDivElement;
 
 	$: award = awards[current];
-	$: person = award?.key === "actor" || award?.key === "director";
+
+	/** Where coin i sits on the ring relative to the current one: 0 front, ±1 beside it, and so on round. */
+	function slot(i: number, cur: number, count: number): number {
+		let k = (i - cur + count) % count;
+		if (k > count / 2) k -= count;
+		return k;
+	}
 
 	function restart() {
 		clearInterval(timer);
-		if (awards.length > 1) timer = setInterval(() => (current = (current + 1) % awards.length), HOLD * 1000);
+		if (n > 1) timer = setInterval(() => (current = (current + 1) % n), HOLD * 1000);
 	}
 
 	function pick(i: number) {
@@ -30,10 +39,10 @@
 		restart();
 	}
 
-	// The envelopes start opening once the slide is on screen (after the reel deals in).
+	// The coins start turning once the slide is on screen and the first has landed.
 	onMount(() => {
 		let delay: ReturnType<typeof setTimeout>;
-		const stop = whenActive(root, () => (delay = setTimeout(() => ((started = true), restart()), 1400)));
+		const stop = whenActive(root, () => (delay = setTimeout(() => ((started = true), restart()), 1200)));
 		return () => (stop(), clearTimeout(delay), clearInterval(timer));
 	});
 
@@ -43,48 +52,46 @@
 <Scene id="awards-card" title="Your {stats.year} awards" bg="var(--carbon)" ink="var(--paper-rgb)" accent="var(--gold)">
 	<svelte:fragment slot="backdrop">
 		<div class="spotlight" aria-hidden="true"></div>
-		<div class="zone">
-		<!-- The reel: every winner as a medal; it turns to bring the one in the spotlight to the centre. -->
-		<div class="reel">
-			<ol class="medals" style="--i:{current}">
+		<!-- A ring of gold coins, one per award, turning to bring each winner to the front. -->
+		<div class="zone" style="--hold:{HOLD}s">
+			<div class="halo" aria-hidden="true"><div class="rays"></div></div>
+			<ol class="coins">
 				{#each awards as a, i}
-					<li class="fx-up" style="--d:{700 + i * 70}ms; --bob:{(i % 3) * 0.7}s">
-						<button type="button" class="medal" class:on={i === current} on:click={() => pick(i)} aria-label="{a.category}: {a.title}">
-							<span class="disc" class:person={a.key === "actor" || a.key === "director"}>
-								{#if a.imageUrl}<img src={proxied(a.imageUrl)} alt="" on:error={hide} />{/if}
-								<b class="font-headline">{a.value}</b>
-								{#if i === current && started}
-									<svg class="fuse" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" pathLength="100" /></svg>
+					{@const k = slot(i, current, n)}
+					<li style="--k:{k}; --ak:{Math.abs(k)}; --bob:{(i % 4) * 0.6}s" class:on={k === 0} class:far={Math.abs(k) > reach}>
+						<button type="button" class="coin" on:click={() => pick(i)} aria-label="{a.category}: {a.title}" tabindex={Math.abs(k) > reach ? -1 : 0}>
+							<span class="face">
+								{#if a.imageUrl}
+									<img src={proxied(a.imageUrl)} alt="" on:error={hide} />
+								{:else}
+									<b class="font-headline">{a.value}</b>
 								{/if}
 							</span>
-							<span class="label cat">{a.category}</span>
 						</button>
+						{#if k === 0 && started}
+							{#key current}
+								<span class="fuse" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" pathLength="100" /></svg></span>
+							{/key}
+						{/if}
 					</li>
 				{/each}
 			</ol>
 		</div>
-		</div>
 	</svelte:fragment>
 
-	<div class="awards" bind:this={root} style="--hold:{HOLD}s">
-
-		<!-- The spotlight: one award at a time, each revealed like a card turned over. -->
+	<div class="awards" bind:this={root}>
 		{#key current}
-			<section class="stage" class:opening={started} aria-live="polite">
-				{#if award.imageUrl}
-					<img class="art fx-pop" class:person src={proxied(award.imageUrl)} alt="" style="--d:250ms" on:error={hide} />
-				{/if}
-				<div class="copy">
-					<span class="label category fx-fade" style="--d:150ms">{award.category}</span>
-					<h2 class="title font-headline fit-headline" style="--chars:{headlineChars(award.title) + (award.imageUrl ? 4 : 0)}; --fit-max:5rem">
-						<span class="mask"><span style="--d:250ms">{award.title}</span></span>
-					</h2>
-					<span class="font-sub subtitle fx-fade" style="--d:450ms">{award.subtitle}</span>
+			<section class="stage" aria-live="polite">
+				<span class="label category fx-fade" style="--d:150ms">{award.category}</span>
+				<h2 class="title font-headline fit-headline" style="--chars:{headlineChars(award.title)}; --fit-max:5rem">
+					<span class="mask"><span style="--d:220ms">{award.title}</span></span>
+				</h2>
+				<div class="foot">
+					<strong class="value font-headline fx-pop" style="--d:420ms">{award.value}</strong>
+					<span class="font-sub subtitle fx-fade" style="--d:520ms">{award.subtitle}</span>
 				</div>
-				<strong class="value font-headline fx-pop" style="--d:500ms">{award.value}</strong>
 			</section>
 		{/key}
-
 	</div>
 </Scene>
 
@@ -97,7 +104,7 @@
 		width: 140%;
 		height: 80%;
 		transform: translateX(-50%);
-		background: radial-gradient(ellipse at 50% 0%, rgba(255, 201, 60, 0.24), transparent 62%);
+		background: radial-gradient(ellipse at 50% 0%, rgba(255, 201, 60, 0.22), transparent 62%);
 		animation: sweep 1.6s var(--ease-out) both, breathe 5s ease-in-out 1.6s infinite alternate;
 		pointer-events: none;
 		z-index: 1;
@@ -106,209 +113,219 @@
 	@keyframes sweep { from { opacity: 0; transform: translateX(-90%) rotate(-12deg); } }
 	@keyframes breathe { to { opacity: 0.55; } }
 
-	.awards { display: flex; flex-direction: column; gap: 1.4rem; }
-
-	.stage {
-		position: relative;
-		display: grid;
-		grid-template-columns: auto 1fr;
-		grid-template-areas: "art copy" "value value";
-		gap: 0.8rem 1rem;
-		align-items: end;
-		min-height: 19rem;
-		padding-top: 1.1rem;
-		border-top: 1.5px solid var(--accent);
-	}
-
-	/* Each new award flips up like a card being turned over. */
-	.stage.opening { animation: turn 0.7s var(--ease-out) both; transform-origin: 50% 100%; }
-
-	@keyframes turn {
-		from { opacity: 0; transform: perspective(700px) rotateX(-70deg); }
-	}
-
-
-	.art {
-		grid-area: art;
-		width: clamp(110px, 34vw, 170px);
-		aspect-ratio: 2 / 3;
-		object-fit: cover;
-		object-position: center 20%;
-		border-radius: 4px;
-		box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7);
-	}
-
-	.art.person { aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--accent); }
-
-	.copy {
-		grid-area: copy;
-		display: flex;
-		flex-direction: column;
-		gap: 0.4rem;
-		min-width: 0;
-	}
-
-	.stage:not(:has(.art)) .copy { grid-column: 1 / -1; }
-
-	.category { color: var(--accent); }
-
-	.title { margin: 0; }
-
-	.subtitle { font-size: 1.1rem; color: var(--muted); }
-
-	.value {
-		grid-area: value;
-		font-size: clamp(4.5rem, 25vw, 8rem);
-		line-height: 0.8;
-		color: var(--accent);
-		text-transform: none;
-	}
-
-	/* Medals on a strip that slides so the current one sits mid-card; the rest bob in place. */
-	/* The space the copy leaves; the reel sits in the middle of it. */
+	/* The space the copy leaves: the coins fill it, and their light spills past it freely. */
 	.zone {
+		--size: min(64cqh, 46cqw, 14rem);
 		position: relative;
 		z-index: 2;
-		flex: 1 0 auto;
+		flex: 1 1 0;
+		min-height: 9.5rem;
 		align-self: stretch;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-	}
-
-	.reel {
-		container-type: inline-size;
 		margin: 0 -1.5rem;
-		overflow: hidden;
-		-webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
-		mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+		container-type: size;
+		perspective: 1100px;
 	}
 
 	@media (min-width: 768px) {
-		.reel { margin: 0 -12rem; }
+		.zone { margin: 0 -7rem; }
 	}
 
-	.medals {
-		--step: 7.2rem;
-		list-style: none;
-		margin: 0;
-		padding: 0.9rem 0 0.9rem;
-		display: flex;
-		width: max-content;
-		transform: translateX(calc(50cqw - (var(--i) + 0.5) * var(--step)));
-		transition: transform 0.9s var(--ease-out);
-	}
-
-	.medals li { width: var(--step); flex-shrink: 0; }
-
-	.medal {
-		width: 100%;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.45rem;
-		padding: 0;
-		background: none;
-		border: 0;
-		color: inherit;
-		cursor: pointer;
-		opacity: 0.5;
-		transform: scale(0.82);
-		transition: opacity 0.5s, transform 0.7s var(--ease-spring);
-		animation: bob 3.2s ease-in-out var(--bob) infinite alternate;
-	}
-
-	.medal.on { opacity: 1; transform: scale(1.12); animation: none; }
-
-	@keyframes bob {
-		from { translate: 0 -3px; }
-		to { translate: 0 4px; }
-	}
-
-	/* The award's art in a coin, its value stamped across the bottom. */
-	.disc {
-		position: relative;
-		width: 5.2rem;
+	/* Light behind the front coin: a warm bloom and slow-turning rays, round and feathered. */
+	.halo {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: calc(var(--size) * 2.8);
 		aspect-ratio: 1;
+		translate: -50% -50%;
 		border-radius: 50%;
-		display: grid;
-		place-items: center;
-		background: radial-gradient(circle at 35% 30%, #ffe08a, var(--accent) 55%, #b8860b);
-		box-shadow: 0 0 0 3px var(--carbon), 0 0 0 5px rgba(255, 201, 60, 0.5), 0 14px 24px -10px rgba(0, 0, 0, 0.8);
-		overflow: hidden;
+		background: radial-gradient(closest-side, rgba(255, 201, 60, 0.38), rgba(255, 201, 60, 0.08) 55%, transparent);
+		animation: bloom 2.4s ease-in-out infinite alternate;
+		pointer-events: none;
 	}
 
-	.disc img {
+	.rays {
 		position: absolute;
 		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		object-position: center 18%;
+		border-radius: 50%;
+		background: repeating-conic-gradient(rgba(255, 220, 140, 0.16) 0 4deg, transparent 4deg 13deg);
+		-webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent 92%);
+		mask-image: radial-gradient(closest-side, #000 25%, transparent 92%);
+		animation: spin 48s linear infinite;
 	}
 
-	.disc b {
-		position: relative;
-		margin-top: auto;
+	@keyframes bloom { from { opacity: 0.7; scale: 0.94; } to { opacity: 1; scale: 1.04; } }
+	@keyframes spin { to { transform: rotate(360deg); } }
+
+	.coins {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		position: absolute;
+		inset: 0;
+		transform-style: preserve-3d;
+	}
+
+	/* Each coin's place on the arc: beside the front one it steps back, turns in and dims. */
+	.coins li {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: var(--size);
+		height: var(--size);
+		margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+		transform:
+			translateX(calc(var(--k) * var(--size) * 0.8))
+			translateZ(calc(var(--ak) * var(--size) * -0.95))
+			rotateY(calc(var(--k) * -34deg));
+		opacity: calc(1 - var(--ak) * 0.3);
+		transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+		animation: deal 1s cubic-bezier(0.22, 1, 0.36, 1) calc(0.35s + var(--ak) * 0.12s) both;
+	}
+
+	.coins li.far { opacity: 0; pointer-events: none; }
+
+	@keyframes deal { from { opacity: 0; translate: 0 40%; } }
+
+	.coin {
+		display: block;
 		width: 100%;
-		padding: 0.15rem 0 0.35rem;
-		text-align: center;
-		font-size: 0.95rem;
-		line-height: 1;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		color: inherit;
+		cursor: pointer;
+		animation: bob 3.6s ease-in-out var(--bob) infinite alternate;
+	}
+
+	@keyframes bob { from { translate: 0 -4px; } to { translate: 0 5px; } }
+
+	/* Struck gold: a metal rim with the award's art set in it. */
+	.face {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		overflow: hidden;
+		background-color: #e0a91c;
+		background-image: conic-gradient(from 210deg, #fff1b8, #d9a21a, #fff6cf, #a87a0c, #ffe08a, #c08f17, #fff1b8);
+		box-shadow:
+			inset 0 0 0 2px rgba(255, 255, 255, 0.55),
+			inset 0 -8px 16px rgba(110, 70, 0, 0.55),
+			0 24px 36px -14px rgba(0, 0, 0, 0.85);
+	}
+
+	/* Coins away from the front fall into shadow. */
+	.coins li:not(.on) .face { filter: brightness(0.5) saturate(0.75); }
+	.face { transition: filter 0.9s ease; }
+
+	.face img {
+		position: absolute;
+		inset: 9%;
+		width: 82%;
+		height: 82%;
+		border-radius: 50%;
+		object-fit: cover;
+		object-position: center 18%;
+		box-shadow: 0 0 0 3px rgba(90, 56, 0, 0.55);
+	}
+
+	.face b {
+		font-size: calc(var(--size) * 0.24);
 		color: var(--carbon);
-		background: var(--accent);
 		text-transform: none;
 	}
 
-	.disc:not(:has(img)) b { margin: 0; background: none; font-size: 1.3rem; }
-
-	.on .disc { box-shadow: 0 0 0 3px var(--carbon), 0 0 0 6px var(--accent), 0 0 34px 4px rgba(255, 201, 60, 0.45); }
-
-	.cat {
-		font-size: 0.66rem;
-		line-height: 1.15;
-		text-align: center;
-		color: var(--muted);
-		max-width: 6rem;
-	}
-
-	.on .cat { color: var(--accent); }
-
-	/* Burns round the coin while this award holds the spotlight. */
-	.fuse {
+	/* A gleam across the coin as it lands (clipped to the round face). */
+	.face::after {
+		content: "";
 		position: absolute;
 		inset: 0;
+		border-radius: 50%;
+		background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.6) 48%, rgba(255, 255, 255, 0.15) 54%, transparent 66%);
+		transform: translateX(-130%);
+	}
+
+	/* The front coin is tossed: it spins in on its edge and settles, then the light catches it. */
+	.on .face { animation: toss 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+	.on .face::after { animation: gleam 1.2s ease-out 0.75s both; }
+
+	@keyframes toss {
+		from { transform: rotateY(-540deg) scale(0.8); }
+		70% { transform: rotateY(12deg) scale(1.04); }
+	}
+
+	@keyframes gleam { to { transform: translateX(130%); } }
+
+	/* Burns round the front coin while it holds the spotlight. */
+	.fuse {
+		position: absolute;
+		inset: -7%;
+		pointer-events: none;
+	}
+
+	.fuse svg {
+		display: block;
 		width: 100%;
 		height: 100%;
 		transform: rotate(-90deg);
 		fill: none;
-		stroke: #fff;
-		stroke-width: 2.5;
+		stroke: var(--accent);
+		stroke-width: 1.6;
+		stroke-linecap: round;
 		stroke-dasharray: 100;
+		filter: drop-shadow(0 0 4px rgba(255, 201, 60, 0.8));
 		animation: fuse var(--hold) linear both;
 	}
 
 	@keyframes fuse { from { stroke-dashoffset: 100; } }
 
-	/* The export is a still: no glint or countdown; html2canvas crops clipped glyph tops. */
-	:global(.snapshot-mode) .spotlight, :global(.snapshot-mode) .fuse { display: none; }
-	:global(.snapshot-mode) .medal { animation: none; }
-	/* html2canvas drops the stamped value below the coin's edge; the spotlight carries it anyway. */
-	:global(.snapshot-mode) .disc b { display: none; }
-	:global(.snapshot-mode) .stage { overflow: visible; }
+	.awards { display: flex; flex-direction: column; }
+
+	/* The winner's card under the coins. */
+	.stage {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		padding-top: 1rem;
+		border-top: 1.5px solid var(--accent);
+	}
+
+	.category { color: var(--accent); }
+
+	.title { margin: 0; }
+
+	.foot { display: flex; align-items: baseline; gap: 0.9rem; flex-wrap: wrap; margin-top: 0.2rem; }
+
+	.value {
+		font-size: clamp(3.4rem, 17vw, 6rem);
+		line-height: 0.82;
+		color: var(--accent);
+		text-transform: none;
+	}
+
+	.subtitle { font-size: 1.1rem; color: var(--muted); max-width: 16rem; }
+
+	/* The export is a still: the front coin alone, flat, without light effects html2canvas can't draw. */
+	:global(.snapshot-mode) .spotlight, :global(.snapshot-mode) .halo, :global(.snapshot-mode) .fuse { display: none; }
+	:global(.snapshot-mode) .coins li:not(.on) { display: none; }
+	:global(.snapshot-mode) .coins li, :global(.snapshot-mode) .coin, :global(.snapshot-mode) .face { animation: none; transform: none; translate: none; }
+	:global(.snapshot-mode) .face::after { display: none; }
+	:global(.snapshot-mode) .face { background-image: none; background-color: var(--accent); box-shadow: none; }
 	/* …and draws big numbers lower than the browser does. */
-	:global(.snapshot-mode) .value { margin-bottom: 1.4rem; }
+	:global(.snapshot-mode) .value { margin-bottom: 1.2rem; }
 
 	@media (max-height: 720px) {
 		.subtitle { display: none; }
-		.stage { min-height: 11rem; gap: 0.5rem 0.8rem; }
-		.art { width: 72px; }
-		.value { font-size: 3.4rem; }
-		.disc { width: 3.8rem; }
-		.medals { --step: 5.8rem; }
+		.value { font-size: 3.2rem; }
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.stage.opening, .fuse, .spotlight, .medal { animation: none; }
+		.spotlight, .halo, .rays, .coins li, .coin, .on .face, .on .face::after, .fuse svg { animation: none; }
+		.coins li { transition: none; }
 	}
 </style>
