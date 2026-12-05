@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { formatMonthShort } from "$lib/utils/format";
+	import { formatMonthShort, hoursOrMinutes } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
@@ -39,8 +39,8 @@
 
 	function getMonthInsight(): string {
 		const monthName = formatMonthShort(peakMonth);
-		const hours = Math.round(stats.heatmap.months[peakMonth] / 60);
-		return `${monthName}: ${hours} hours.`;
+		const w = hoursOrMinutes(stats.heatmap.months[peakMonth]);
+		return `${monthName}: ${w.value} ${w.unit}.`;
 	}
 </script>
 

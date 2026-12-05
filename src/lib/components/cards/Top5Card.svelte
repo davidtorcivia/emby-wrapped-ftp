@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shortDuration } from "$lib/utils/format";
 	import { onMount } from "svelte";
 	import type { TopItem } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
@@ -177,7 +178,7 @@
 						</div>
 						<div class="grid-title">{item.name}</div>
 						<div class="grid-stats font-mono">
-							{Math.round(item.minutes / 60)}h
+							{shortDuration(item.minutes)}
 						</div>
 					</div>
 				{/each}

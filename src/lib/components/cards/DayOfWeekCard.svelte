@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { formatDayShort } from "$lib/utils/format";
+	import { formatDayShort, shortDuration } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
@@ -71,7 +71,7 @@
 								class="bar-value font-mono"
 								class:visible={phase >= 2}
 							>
-								{getDayHours(value)}h
+								{value > 0 ? shortDuration(value) : ""}
 							</span>
 							<div
 								class="bar {getDayColor(i)}"

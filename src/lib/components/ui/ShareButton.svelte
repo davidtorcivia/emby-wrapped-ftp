@@ -36,6 +36,23 @@
                         caption.textContent = userMatch ? `${userMatch[1]} · Emby Wrapped ${WRAPPED_YEAR}` : `Emby Wrapped ${WRAPPED_YEAR}`;
                         caption.style.cssText = "position:absolute;left:0;right:0;bottom:26px;text-align:center;font-family:monospace;font-size:18px;letter-spacing:0.14em;text-transform:uppercase;color:rgba(255,255,255,0.58);z-index:80;";
                         clonedElement.appendChild(caption);
+
+                        const view = clonedDoc.defaultView!;
+                        for (const el of clonedElement.querySelectorAll<HTMLElement>("*")) {
+                            // The export frame is taller than a phone; drop the on-screen fit.
+                            if (el.style.zoom) el.style.zoom = "";
+                            // html2canvas throws on a gradient painted into a 0px box (e.g. a 0% progress fill).
+                            if ((el.offsetWidth < 1 || el.offsetHeight < 1) && view.getComputedStyle(el).backgroundImage.includes("gradient")) {
+                                el.style.backgroundImage = "none";
+                            }
+                            // Nor can it clip a gradient to text; it paints a solid block. Use plain white.
+                            const cs = view.getComputedStyle(el);
+                            if (cs.backgroundClip === "text" || cs.getPropertyValue("-webkit-background-clip") === "text") {
+                                el.style.backgroundImage = "none";
+                                el.style.setProperty("-webkit-text-fill-color", "white");
+                                el.style.color = "white";
+                            }
+                        }
                     }
                 },
             });

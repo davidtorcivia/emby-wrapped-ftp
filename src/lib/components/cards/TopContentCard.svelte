@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hoursOrMinutes, plural } from "$lib/utils/format";
 	import { onMount } from "svelte";
 	import { UNICODE } from "$lib/utils/format";
 	import type { TopItem } from "$lib/server/stats";
@@ -37,6 +38,7 @@
 	}
 
 	$: hours = Math.round(topItem.minutes / 60);
+	$: watched = hoursOrMinutes(topItem.minutes);
 	$: label = type === "show" ? "series" : "film";
 	function proxiedImage(url: string | undefined): string {
 		return url ? `/api/proxy-image?url=${encodeURIComponent(url)}` : "";
@@ -140,13 +142,13 @@
 			{#if type === "show" && topItem.episodes}
 				<div class="stat">
 					<span class="stat-value font-mono">{topItem.episodes}</span>
-					<span class="stat-label">episodes</span>
+					<span class="stat-label">{plural(topItem.episodes, "episode")}</span>
 				</div>
 				<span class="stat-divider">{UNICODE.separator}</span>
 			{/if}
 			<div class="stat">
-				<span class="stat-value font-mono">{hours}</span>
-				<span class="stat-label">hours</span>
+				<span class="stat-value font-mono">{watched.value}</span>
+				<span class="stat-label">{watched.unit}</span>
 			</div>
 			{#if topItem.count > 1}
 				<span class="stat-divider">{UNICODE.separator}</span>

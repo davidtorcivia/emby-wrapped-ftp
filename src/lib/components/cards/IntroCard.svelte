@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hoursOrMinutes } from "$lib/utils/format";
 	import { onMount } from "svelte";
 	import { UNICODE } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
@@ -18,6 +19,7 @@
 			});
 		}, 100);
 	});
+	$: watched = hoursOrMinutes(stats.totalMinutes);
 </script>
 
 <div class="card-base intro-card" class:visible id="intro-card">
@@ -58,7 +60,7 @@
 		</div>
 
 		<div class="ready" class:show={phase >= 4}>
-			<span>{Math.round(stats.totalMinutes / 60).toLocaleString()} hours watched</span>
+			<span>{watched.value.toLocaleString()} {watched.unit} watched</span>
 			<div class="scroll-cue">{UNICODE.triangleDown}</div>
 		</div>
 	</div>

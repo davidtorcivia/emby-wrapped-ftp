@@ -160,3 +160,28 @@ export const UNICODE = {
     infinity: '∞',
     wave: '∿'
 } as const;
+
+export function plural(n: number, word: string): string {
+    return n === 1 ? word : `${word}s`;
+}
+
+/** Whole hours, or minutes when under an hour, so light viewers don't see "0 hours" or "1 hours". */
+export function hoursOrMinutes(minutes: number): { value: number; unit: string } {
+    if (minutes < 60) {
+        const m = Math.round(minutes);
+        return { value: m, unit: plural(m, 'minute') };
+    }
+    const h = Math.round(minutes / 60);
+    return { value: h, unit: plural(h, 'hour') };
+}
+
+/** "41m" under an hour, otherwise rounded "3h": for tight labels. */
+export function shortDuration(minutes: number): string {
+    return minutes < 60 ? `${Math.round(minutes)}m` : `${Math.round(minutes / 60)}h`;
+}
+
+/** "41m" or "1h 43m": for subtitles. */
+export function hoursMinutes(minutes: number): string {
+    const m = Math.round(minutes);
+    return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
+}

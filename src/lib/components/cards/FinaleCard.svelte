@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { hoursOrMinutes, plural } from "$lib/utils/format";
 	import { onMount } from "svelte";
 	import ShareButton from "../ui/ShareButton.svelte";
 	import type { UserStats } from "$lib/server/stats";
@@ -27,6 +28,7 @@
 		hue: [186, 272, 333, 43][i % 4],
 		size: 3 + (i % 4)
 	}));
+	$: watched = hoursOrMinutes(stats.totalMinutes);
 </script>
 
 <div class="card-base finale-card" class:visible id="finale-card">
@@ -66,27 +68,27 @@
 		<div class="final-stats" class:show={phase >= 3}>
 			<div>
 				<strong class="font-mono">
-					{Math.round(stats.totalMinutes / 60).toLocaleString()}
+					{watched.value.toLocaleString()}
 				</strong>
-				<span>hours</span>
+				<span>{watched.unit}</span>
 			</div>
 			<div>
 				<strong class="font-mono">
 					{stats.totalPlays.toLocaleString()}
 				</strong>
-				<span>plays</span>
+				<span>{plural(stats.totalPlays, "play")}</span>
 			</div>
 			<div>
 				<strong class="font-mono">
 					{stats.activeDays.toLocaleString()}
 				</strong>
-				<span>active days</span>
+				<span>active {plural(stats.activeDays, "day")}</span>
 			</div>
 			<div>
 				<strong class="font-mono">
 					{stats.totalGenresExplored.toLocaleString()}
 				</strong>
-				<span>genres</span>
+				<span>{plural(stats.totalGenresExplored, "genre")}</span>
 			</div>
 		</div>
 

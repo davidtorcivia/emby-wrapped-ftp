@@ -61,14 +61,19 @@
 				<span class="number font-display">
 					<AnimatedNumber value={duration.days} duration={2500} />
 				</span>
-				<span class="unit">DAYS</span>
+				<span class="unit">{duration.days === 1 ? "DAY" : "DAYS"}</span>
 				<span class="exact font-mono">{duration.hours}h {duration.minutes}m</span>
-			{:else}
+			{:else if duration.hours > 0}
 				<span class="number font-display">
 					<AnimatedNumber value={duration.hours} duration={2000} />
 				</span>
-				<span class="unit">HOURS</span>
+				<span class="unit">{duration.hours === 1 ? "HOUR" : "HOURS"}</span>
 				{#if duration.minutes > 0}<span class="exact font-mono">{duration.minutes}m</span>{/if}
+			{:else}
+				<span class="number font-display">
+					<AnimatedNumber value={duration.minutes} duration={2000} />
+				</span>
+				<span class="unit">{duration.minutes === 1 ? "MINUTE" : "MINUTES"}</span>
 			{/if}
 		</div>
 
@@ -240,9 +245,9 @@
 	}
 
 	.live-tv {
-		margin-top: 1.25rem;
-		font-size: 0.75rem;
-		color: rgba(255, 255, 255, 0.5);
+		margin-top: 1.5rem;
+		font-size: 0.875rem;
+		color: rgba(255, 255, 255, 0.75);
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
 	}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, createEventDispatcher } from "svelte";
+	import { onMount, createEventDispatcher, tick } from "svelte";
 	import ProgressDots from "$lib/components/ui/ProgressDots.svelte";
 	import { UNICODE } from "$lib/utils/format";
 
@@ -30,6 +30,28 @@
 			isTransitioning = false;
 		}, 500);
 	}
+
+	// Short screens: shrink a card whose content is taller than the space between
+	// the progress bar and the nav buttons, instead of letting it run under them.
+	const CHROME_PX = 150;
+	function fitActiveCard() {
+		const inner = containerEl?.querySelector<HTMLElement>(
+			".card-wrapper.active .card-base > .card-content, .card-wrapper.active .card-base > .content",
+		);
+		if (!inner) return;
+		inner.style.zoom = "";
+		const available = window.innerHeight - CHROME_PX;
+		const height = inner.scrollHeight;
+		if (height > available) inner.style.zoom = String(Math.max(0.6, available / height));
+	}
+
+	// Refit on every card change; again after posters and fonts have loaded.
+	async function fitAfterChange(_card: number) {
+		await tick();
+		fitActiveCard();
+		setTimeout(fitActiveCard, 800);
+	}
+	$: if (containerEl) fitAfterChange(currentCard);
 
 	function nextCard() {
 		goToCard(currentCard + 1);
@@ -107,7 +129,7 @@
 	});
 </script>
 
-<svelte:window on:keydown={handleKeydown} on:click={handleClick} />
+<svelte:window on:keydown={handleKeydown} on:click={handleClick} on:resize={fitActiveCard} />
 
 <div
 	class="card-stack"

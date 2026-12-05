@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { plural } from "$lib/utils/format";
 	import { onMount } from "svelte";
-	import { formatDate } from "$lib/utils/format";
+	import { formatDate, UNICODE } from "$lib/utils/format";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
@@ -66,7 +67,7 @@
 			<div class="timeline-card first" class:show={phase >= 2}>
 				<div class="card-header">
 					<div class="icon-circle start">
-						<span class="icon triangle-icon up"></span>
+						<span class="icon">{UNICODE.triangleUp}</span>
 					</div>
 					<div class="header-text">
 						<span class="label-text">First play</span>
@@ -82,7 +83,7 @@
 				<div class="connector-line"></div>
 				<div class="connector-badge">
 					<span class="badge-number font-mono">{totalPlays}</span>
-					<span class="badge-label">total plays</span>
+					<span class="badge-label">total {plural(totalPlays, "play")}</span>
 				</div>
 				<div class="connector-line"></div>
 			</div>
@@ -91,7 +92,7 @@
 			<div class="timeline-card last" class:show={phase >= 4}>
 				<div class="card-header">
 					<div class="icon-circle end">
-						<span class="icon triangle-icon down"></span>
+						<span class="icon">{UNICODE.triangleDown}</span>
 					</div>
 					<div class="header-text">
 						<span class="label-text">Last play</span>
@@ -106,7 +107,7 @@
 		<div class="year-stats" class:show={phase >= 5}>
 			<div>
 				<strong class="font-mono">{stats.activeDays}</strong>
-				<span>active days</span>
+				<span>active {plural(stats.activeDays, "day")}</span>
 			</div>
 			<div>
 				<strong class="font-mono">{stats.longestStreak}</strong>

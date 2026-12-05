@@ -1,4 +1,5 @@
 import { WRAPPED_YEAR } from '$lib/config';
+import { hoursMinutes, shortDuration } from '$lib/utils/format';
 import { emby, type PlaybackActivity, type EmbyItem } from './emby';
 
 export interface TopItem {
@@ -142,6 +143,12 @@ export interface UserStats {
 
 function parseDateTime(date: string, time: string): Date {
     return new Date(`${date}T${time}`);
+}
+
+/** Inverse of parseDateTime: the same zone-less local "YYYY-MM-DDTHH:MM:SS" the plugin reports. */
+function toLocalDateTime(d: Date): string {
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
 /**
@@ -311,7 +318,8 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const genreMinutes = new Map<string, number>();
     const decadeMinutes = new Map<string, number>();
     const peopleMinutes = new Map<string, { name: string; type: string; minutes: number; titles: Set<string> }>();
-    const itemPlayStats = new Map<string, { minutes: number; count: number; activity: PlaybackActivity }>();
+    // fullPlays: plays covering at least half the runtime, so skipped-through starts aren't "rewatches"
+    const itemPlayStats = new Map<string, { minutes: number; count: number; fullPlays: number; activity: PlaybackActivity }>();
 
     const totalMinutesExact = videoActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60;
     const totalMinutes = Math.round(totalMinutesExact);
@@ -323,9 +331,11 @@ export async function aggregateUserStats(userId: string, username: string, year:
         const minutes = parseInt(activity.duration || '0', 10) / 60;
         const itemType = activity.item_type.toLowerCase();
 
-        const play = itemPlayStats.get(itemId) || { minutes: 0, count: 0, activity };
+        const play = itemPlayStats.get(itemId) || { minutes: 0, count: 0, fullPlays: 0, activity };
         play.minutes += minutes;
         play.count += 1;
+        const runtimeMinutes = (item?.RunTimeTicks || 0) / 600_000_000;
+        if (runtimeMinutes ? minutes >= runtimeMinutes / 2 : minutes >= 20) play.fullPlays += 1;
         itemPlayStats.set(itemId, play);
 
         const productionYear = getItemYear(item);
@@ -346,7 +356,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
                     titles: new Set<string>()
                 };
                 existing.minutes += minutes;
-                existing.titles.add(itemId);
+                existing.titles.add(item.SeriesId || itemId);
                 peopleMinutes.set(key, existing);
             }
         }
@@ -514,6 +524,10 @@ export async function aggregateUserStats(userId: string, username: string, year:
     }
 
     const bingeSessions: BingeSession[] = [];
+    const bingeDays = new Set<string>();
+    const SESSION_GAP_MS = 60 * 60 * 1000;
+    const startMs = (e: PlaybackActivity) => parseDateTime(e.date, e.time).getTime();
+    const endMs = (e: PlaybackActivity) => startMs(e) + parseInt(e.duration || '0', 10) * 1000;
     for (const [key, eps] of episodesByDateAndShow.entries()) {
         const showId = key.split('|')[1];
         const firstItem = itemDetails.get(String(eps[0].item_id));
@@ -521,22 +535,30 @@ export async function aggregateUserStats(userId: string, username: string, year:
         const uniqueEpisodes = [...new Map(eps.map(e => [String(e.item_id), e])).values()];
 
         if (uniqueEpisodes.length < 3) continue;
+        const dayMinutes = uniqueEpisodes.reduce((sum, e) => sum + parseInt(e.duration || '0', 10), 0) / 60;
+        if (dayMinutes / uniqueEpisodes.length < 10) continue;
+        bingeDays.add(key.split('|')[0]);
 
-        uniqueEpisodes.sort((a, b) => parseDateTime(a.date, a.time).getTime() - parseDateTime(b.date, b.time).getTime());
-        const totalSeconds = uniqueEpisodes.reduce((sum, e) => sum + parseInt(e.duration || '0', 10), 0);
-        const bingeMinutes = Math.round(totalSeconds / 60);
-        if (bingeMinutes / uniqueEpisodes.length < 10) continue;
-
-        const firstEp = uniqueEpisodes[0];
-        const lastEp = uniqueEpisodes[uniqueEpisodes.length - 1];
-        bingeSessions.push({
-            showName,
-            showId,
-            episodeCount: uniqueEpisodes.length,
-            startTime: `${firstEp.date}T${firstEp.time}`,
-            endTime: `${lastEp.date}T${lastEp.time}`,
-            totalMinutes: bingeMinutes
-        });
+        // A day can hold several sittings; only an unbroken run is a "session".
+        uniqueEpisodes.sort((a, b) => startMs(a) - startMs(b));
+        const runs: PlaybackActivity[][] = [];
+        for (const ep of uniqueEpisodes) {
+            const run = runs[runs.length - 1];
+            if (run && startMs(ep) - endMs(run[run.length - 1]) <= SESSION_GAP_MS) run.push(ep);
+            else runs.push([ep]);
+        }
+        for (const run of runs) {
+            if (run.length < 3) continue;
+            const last = run[run.length - 1];
+            bingeSessions.push({
+                showName,
+                showId,
+                episodeCount: run.length,
+                startTime: `${run[0].date}T${run[0].time}`,
+                endTime: toLocalDateTime(new Date(endMs(last))),
+                totalMinutes: Math.round(run.reduce((sum, e) => sum + parseInt(e.duration || '0', 10), 0) / 60)
+            });
+        }
     }
 
     const longestBinge = bingeSessions.length > 0
@@ -634,8 +656,8 @@ export async function aggregateUserStats(userId: string, username: string, year:
     } : null;
 
     const mostRewatchedEntry = [...itemPlayStats.entries()]
-        .filter(([, stats]) => stats.count > 1)
-        .sort((a, b) => b[1].count - a[1].count || b[1].minutes - a[1].minutes)[0];
+        .filter(([, stats]) => stats.fullPlays > 1)
+        .sort((a, b) => b[1].fullPlays - a[1].fullPlays || b[1].minutes - a[1].minutes)[0];
     const mostRewatched: AwardCandidate | null = mostRewatchedEntry ? (() => {
         const [id, stats] = mostRewatchedEntry;
         const item = itemDetails.get(id);
@@ -643,7 +665,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             name: displayNameForActivity(stats.activity, item),
             imageUrl: imageForActivity(stats.activity, item),
             minutes: Math.round(stats.minutes),
-            count: stats.count
+            count: stats.fullPlays
         };
     })() : null;
 
@@ -654,7 +676,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             category: 'Most rewatched',
             title: mostRewatched.name,
             value: `${mostRewatched.count}×`,
-            subtitle: `${Math.floor(mostRewatched.minutes / 60)}h ${mostRewatched.minutes % 60}m total`,
+            subtitle: `${hoursMinutes(mostRewatched.minutes)} total`,
             imageUrl: mostRewatched.imageUrl,
             accent: 'rose'
         });
@@ -665,7 +687,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             category: 'Highest-rated title',
             title: hiddenGem.name,
             value: `${hiddenGem.rating?.toFixed(1)}★`,
-            subtitle: `${hiddenGem.count} play${hiddenGem.count === 1 ? '' : 's'} · ${Math.floor(hiddenGem.minutes / 60)}h ${hiddenGem.minutes % 60}m`,
+            subtitle: `${hiddenGem.count} play${hiddenGem.count === 1 ? '' : 's'} · ${hoursMinutes(hiddenGem.minutes)}`,
             imageUrl: hiddenGem.imageUrl,
             accent: 'gold'
         });
@@ -675,7 +697,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             key: 'actor',
             category: 'Most-watched actor',
             title: topActors[0].name,
-            value: `${Math.round(topActors[0].minutes / 60)}h`,
+            value: shortDuration(topActors[0].minutes),
             subtitle: `in ${topActors[0].titles} title${topActors[0].titles === 1 ? '' : 's'}`,
             accent: 'cyan'
         });
@@ -714,7 +736,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         liveTvMinutes,
         totalPlays,
         uniqueItems: uniqueItemIds.size,
-        rewatchedItems: [...itemPlayStats.values()].filter(stats => stats.count > 1).length,
+        rewatchedItems: [...itemPlayStats.values()].filter(stats => stats.fullPlays > 1).length,
         moviesWatched: uniqueMovieIds.size,
         episodesWatched: episodes.length,
         uniqueShows: uniqueShowIds.size,
@@ -744,7 +766,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         isEarlyBird,
         isWeekendWarrior,
         longestBinge,
-        bingeCount: new Set(bingeSessions.map(binge => binge.startTime.slice(0, 10))).size,
+        bingeCount: bingeDays.size,
         firstWatch,
         lastWatch,
         music: musicStats,

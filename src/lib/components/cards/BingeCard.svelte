@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { UNICODE, formatDuration } from "$lib/utils/format";
+	import { UNICODE, formatDuration, hoursMinutes } from "$lib/utils/format";
 	import type { BingeSession } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
 
@@ -84,7 +84,7 @@
 		<!-- Phase 4: Duration -->
 		<div class="duration-section" class:show={phase >= 4}>
 			<div class="stat-pill">
-				<span class="stat-value">{Math.floor(binge.totalMinutes / 60)}h {binge.totalMinutes % 60}m</span>
+				<span class="stat-value">{hoursMinutes(binge.totalMinutes)}</span>
 			</div>
 		</div>
 

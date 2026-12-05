@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { plural } from "$lib/utils/format";
 	import { onMount } from "svelte";
 	import type { GenreStat } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
@@ -84,6 +85,7 @@
 		{/if}
 
 		<!-- Other genres -->
+		{#if displayGenres.length > 1}
 		<div class="genre-list">
 			{#each displayGenres.slice(1) as genre, i}
 				<div class="genre-row" class:show={phase >= 3 + i}>
@@ -104,9 +106,10 @@
 				</div>
 			{/each}
 		</div>
+		{/if}
 
 		<div class="genre-count" class:show={phase >= 10}>
-			<p>{totalGenres} genres</p>
+			<p>{totalGenres} {plural(totalGenres, "genre")}</p>
 		</div>
 	</div>
 </div>

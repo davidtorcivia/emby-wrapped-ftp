@@ -197,6 +197,9 @@
 		gap: 0.75rem;
 	}
 
+	/* An odd tile out spans the row instead of leaving a hole. */
+	.award-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
 	.award-tile {
 		min-height: 116px;
 		padding: 0.9rem;
