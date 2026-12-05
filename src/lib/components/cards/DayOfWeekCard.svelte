@@ -10,10 +10,14 @@
 	$: days = stats.heatmap.days;
 	$: maxDay = Math.max(1, ...days);
 	$: peak = days.indexOf(Math.max(...days));
+
+	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
+	export let backdrop: string | null | undefined = undefined;
+	$: art = backdrop === undefined ? stats.peakDayTitle?.backdropUrl : backdrop ?? undefined;
 </script>
 
 <Scene id="dayofweek-card" title="Your busiest day" bg="var(--tangerine)" ink="var(--carbon-rgb)" accent="var(--carbon)">
-	<Backdrop slot="backdrop" src={stats.peakDayTitle?.backdropUrl} height="38%" />
+	<Backdrop slot="backdrop" src={art} height="38%" />
 
 	<span class="label lead fx-fade" style="--d:200ms">Busiest day{stats.peakDayTitle ? `, mostly ${stats.peakDayTitle.name}` : ""}</span>
 	<h2 class="day font-headline">

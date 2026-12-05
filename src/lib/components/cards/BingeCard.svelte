@@ -20,10 +20,14 @@
 	$: cols = binge.episodeCount <= 4 ? binge.episodeCount : binge.episodeCount <= 12 ? 4 : binge.episodeCount <= 20 ? 5 : 6;
 	// Each episode "plays" in turn: its progress bar runs, then its still comes up.
 	$: step = Math.min(110, 1300 / binge.episodeCount);
+
+	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
+	export let backdrop: string | null | undefined = undefined;
+	$: art = backdrop === undefined ? binge.backdropUrl : backdrop ?? undefined;
 </script>
 
 <Scene id="binge-card" title="Your longest binge" bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
-	<Backdrop slot="backdrop" src={binge.backdropUrl} height="48%" />
+	<Backdrop slot="backdrop" src={art} height="48%" />
 
 	<div class="count">
 		<strong class="number font-headline">

@@ -15,10 +15,14 @@
 	$: [startNum, startMer] = formatHour(peakStart).split(" ");
 	$: [endNum, endMer] = formatHour(peakEnd).split(" ");
 	$: windowText = startMer === endMer ? `${startNum}–${endNum} ${endMer}` : `${startNum} ${startMer}–${endNum} ${endMer}`;
+
+	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
+	export let backdrop: string | null | undefined = undefined;
+	$: art = backdrop === undefined ? stats.peakHourTitle?.backdropUrl : backdrop ?? undefined;
 </script>
 
 <Scene id="clock-card" title="When you watch" bg="var(--midnight)" ink="var(--paper-rgb)" accent="var(--rose)">
-	<Backdrop slot="backdrop" src={stats.peakHourTitle?.backdropUrl} height="38%" />
+	<Backdrop slot="backdrop" src={art} height="38%" />
 
 	<span class="label lead fx-fade" style="--d:200ms">Peak viewing{stats.peakHourTitle ? `, mostly ${stats.peakHourTitle.name}` : ""}</span>
 	<h2 class="window font-headline fit-headline" style="--chars:{Math.max(windowText.length, 6)}; --fit-max:8rem">

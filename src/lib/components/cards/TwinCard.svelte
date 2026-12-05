@@ -9,7 +9,9 @@
 	export let username: string;
 	export let userImageUrl: string | null;
 
-	$: backdrop = twin.shared.find((s) => s.backdropUrl)?.backdropUrl;
+	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
+	export let backdrop: string | null | undefined = undefined;
+	$: art = backdrop === undefined ? twin.shared.find((s) => s.backdropUrl)?.backdropUrl : backdrop ?? undefined;
 	$: posters = twin.shared.filter((s) => s.posterUrl);
 
 	function hide(e: Event) {
@@ -19,7 +21,7 @@
 
 <Scene id="twin-card" title="Your viewing twin" bg="var(--rose)" ink="var(--carbon-rgb)" accent="var(--carbon)">
 	<svelte:fragment slot="backdrop">
-		<Backdrop src={backdrop} height="42%" />
+		<Backdrop src={art} height="42%" />
 		<!-- The two of you, orbiting each other. -->
 		<div class="pair" aria-hidden="true">
 			<div class="orbit">

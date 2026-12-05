@@ -46,6 +46,10 @@
 		tiltY = ((event.clientX - rect.left) / rect.width - 0.5) * 14;
 		tiltX = -((event.clientY - rect.top) / rect.height - 0.5) * 10;
 	}
+
+	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
+	export let backdrop: string | null | undefined = undefined;
+	$: art = backdrop === undefined ? topItem.backdropUrl : backdrop ?? undefined;
 </script>
 
 <div
@@ -62,7 +66,7 @@
 
 	<h2 class="scene-title"><span>Your most-watched {label}</span></h2>
 
-	<Backdrop src={topItem.backdropUrl} />
+	<Backdrop src={art} />
 
 	<div class="card-content">
 		<div class="stage">

@@ -18,9 +18,9 @@
 	<div slot="backdrop" class="zone" aria-hidden="true">
 		<div class="burst"></div>
 		<div class="seal">
-			<div class="ring"><svg viewBox="0 0 200 200">
+			<div class="seal-ring"><svg viewBox="0 0 200 200">
 				<defs><path id="seal-path" d="M100,100 m-78,0 a78,78 0 1,1 156,0 a78,78 0 1,1 -156,0" /></defs>
-				<text><textPath href="#seal-path">{ring}{ring}</textPath></text>
+				<text><textPath href="#seal-path" textLength="486" lengthAdjust="spacing">{ring}</textPath></text>
 			</svg></div>
 			<div class="core">
 				<span class="label">Top</span>
@@ -72,6 +72,10 @@
 		width: 160cqmax;
 		aspect-ratio: 1;
 		background: repeating-conic-gradient(rgba(255, 255, 255, 0.07) 0 6deg, transparent 6deg 18deg);
+		/* Round and feathered, so no corners show as it turns. */
+		border-radius: 50%;
+		-webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
+		mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
 		animation: spin 60s linear infinite;
 	}
 
@@ -92,7 +96,7 @@
 		from { opacity: 0; transform: scale(2.2) rotate(-25deg); }
 	}
 
-	.ring {
+	.seal-ring {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -100,9 +104,9 @@
 		animation: spin 22s linear infinite;
 	}
 
-	.ring svg { width: 100%; height: 100%; display: block; }
+	.seal-ring svg { width: 100%; height: 100%; display: block; }
 
-	.ring text {
+	.seal-ring text {
 		font-family: 'Big Shoulders Text', system-ui, sans-serif;
 		font-weight: 800;
 		font-size: 13px;
@@ -165,12 +169,12 @@
 	}
 
 	/* html2canvas mis-scales the curved ring text and squares off the round shadow. */
-	:global(.snapshot-mode) .burst, :global(.snapshot-mode) .ring { display: none; }
+	:global(.snapshot-mode) .burst, :global(.snapshot-mode) .seal-ring { display: none; }
 	:global(.snapshot-mode) .seal { box-shadow: none; border: 6px solid var(--carbon); }
 	/* …and draws the big number lower than the browser does. */
 	:global(.snapshot-mode) .core strong { margin-bottom: 1.4rem; }
 
 	@media (prefers-reduced-motion: reduce) {
-		.burst, .ring, .seal { animation: none; }
+		.burst, .seal-ring, .seal { animation: none; }
 	}
 </style>

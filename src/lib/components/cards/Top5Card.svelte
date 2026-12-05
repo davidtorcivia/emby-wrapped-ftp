@@ -5,11 +5,11 @@
 	import { proxied } from "$lib/utils/images";
 	import type { TopItem } from "$lib/server/stats";
 
-	/** The full ranked list. Personal stories start after the No. 1 (it had its own card). */
+	/** The full ranked list; the hand shows five from `from`, #1 in the centre. */
 	export let items: TopItem[];
-	export let from = 1;
+	export let from = 0;
 	export let type: "movies" | "shows";
-	export let title = type === "shows" ? "More series you lived in" : "More films you loved";
+	export let title = type === "shows" ? "Your top series" : "Your top films";
 	export let bg = type === "shows" ? "var(--paper)" : "var(--lime)";
 	export let accent = type === "shows" ? "var(--vermilion)" : "var(--carbon)";
 
@@ -20,7 +20,9 @@
 	// Fan slot per item: the top title in the centre, the rest alternating outwards (0, -1, 1, -2, 2).
 	$: centre = (hand.length % 2 ? 0 : 0.5);
 	const slot = (i: number) => (i === 0 ? 0 : i % 2 ? -(i + 1) / 2 : i / 2);
-	$: backdrop = hand.find((i) => i.backdropUrl)?.backdropUrl;
+	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
+	export let backdrop: string | null | undefined = undefined;
+	$: art = backdrop === undefined ? hand.find((i) => i.backdropUrl)?.backdropUrl : backdrop ?? undefined;
 
 	function srcFor(item: TopItem, attempt: number): string {
 		return proxied(attempt === 0 ? item.tmdbImageUrl || item.imageUrl : item.imageUrl);
@@ -33,7 +35,7 @@
 </script>
 
 <Scene id="top5-{type}-{from}-card" {title} {bg} ink="var(--carbon-rgb)" {accent}>
-	<Backdrop slot="backdrop" src={backdrop} height="52%" />
+	<Backdrop slot="backdrop" src={art} height="52%" />
 
 	<!-- Dealt like a hand of cards: each poster flies up from below and fans into place. -->
 	<div class="fan" aria-hidden="true">

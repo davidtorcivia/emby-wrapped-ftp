@@ -151,6 +151,32 @@
 			component: FinaleCard,
 			props: { stats },
 		});
+
+		// No background twice: each card takes its first backdrop that no other card has taken.
+		const art = (xs: (string | undefined | null)[]) => xs.filter((x): x is string => !!x);
+		const candidates: Record<string, (c: Card) => string[]> = {
+			top_show: () => art([stats.topShows[0]?.backdropUrl]),
+			top_movie: () => art([stats.topMovies[0]?.backdropUrl]),
+			top_shows: () => art(stats.topShows.slice(0, 5).map((i) => i.backdropUrl)),
+			top_movies: () => art(stats.topMovies.slice(0, 5).map((i) => i.backdropUrl)),
+			clock: () => art(stats.peakHourArt ?? [stats.peakHourTitle?.backdropUrl]),
+			day_of_week: () => art(stats.peakDayArt ?? [stats.peakDayTitle?.backdropUrl]),
+			binge: () => art([stats.longestBinge?.backdropUrl]),
+			first_last: () => art([stats.lastWatch?.backdropUrl, stats.firstWatch?.backdropUrl]),
+			twin: () => art(profile?.twin?.shared.map((s) => s.backdropUrl) ?? []),
+		};
+		// Cards with the fewest options choose first (a binge card has exactly one show's art;
+		// the clock can fall back to the next title watched then). Ties go in story order.
+		const used = new Set<string>();
+		const order = cards
+			.map((card) => ({ card, pick: candidates[card.type]?.(card) }))
+			.filter((x): x is { card: Card; pick: string[] } => !!x.pick)
+			.sort((a, b) => a.pick.length - b.pick.length);
+		for (const { card, pick } of order) {
+			const choice = pick.find((u) => !used.has(u)) ?? null;
+			if (choice) used.add(choice);
+			card.props = { ...card.props, backdrop: choice };
+		}
 	}
 </script>
 

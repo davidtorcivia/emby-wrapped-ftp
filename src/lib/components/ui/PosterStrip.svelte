@@ -22,7 +22,7 @@
 	// drift back and forth across what there is.
 	onMount(async () => {
 		if (!film) return;
-		const imgs = [...film.querySelectorAll<HTMLImageElement>(".frames:not(.blur) img")];
+		const imgs = [...film.querySelectorAll<HTMLImageElement>(".frames:not(.smear) img")];
 		// ponytail: 4s cap so a slow poster can't hold the strip back forever.
 		await Promise.race([Promise.all(imgs.map((img) => img.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 4000))]);
 		const pass = film.scrollWidth;
@@ -60,7 +60,7 @@
 			<div class="frames">
 				{#each loop ? [...posters, ...posters] : posters as src}<img {src} alt="" on:error={hide} />{/each}
 			</div>
-			<div class="frames blur">
+			<div class="frames smear">
 				{#each loop ? [...posters, ...posters] : posters as src}<img {src} alt="" on:error={hide} />{/each}
 			</div>
 		</div>
@@ -123,7 +123,7 @@
 	}
 
 	/* Motion blur: a horizontally smeared copy sits over the frames while they're fast, then fades. */
-	.frames.blur {
+	.frames.smear {
 		position: absolute;
 		top: 17px;
 		left: 10px;
@@ -131,8 +131,8 @@
 		opacity: 0;
 	}
 
-	.ready .frames.blur { animation: smear 1.4s linear var(--d) both; }
-	.ready .frames:not(.blur) {
+	.ready .frames.smear { animation: smear 1.4s linear var(--d) both; }
+	.ready .frames:not(.smear) {
 		animation:
 			sharpen 1.4s linear var(--d) both,
 			flicker 0.5s steps(4) calc(var(--d) + 1.4s) infinite;

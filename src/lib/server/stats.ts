@@ -118,6 +118,9 @@ export interface UserStats {
     /** What filled the peak two-hour window and the busiest weekday. */
     peakHourTitle: TitleArt | null;
     peakDayTitle: TitleArt | null;
+    /** Backdrops of the most-watched titles in the peak hours / peak day, best first: spares, so no backdrop repeats across the story. */
+    peakHourArt: string[];
+    peakDayArt: string[];
     peakHour: number;
     peakDay: number;
     peakMonth: number;
@@ -552,11 +555,14 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const peakDay = days.indexOf(Math.max(...days));
     const peakMonth = months.indexOf(Math.max(...months));
     const peakHourMinutes = Math.round(hours[peakHour] || 0);
-    const peakHourTitle = topTitles(videoActivity.filter(a => {
+    const peakHourTitles = topTitles(videoActivity.filter(a => {
         const h = parseDateTime(a.date, a.time).getHours();
         return h === peakHour || h === (peakHour + 1) % 24;
-    }), itemDetails, 1)[0] ?? null;
-    const peakDayTitle = topTitles(videoActivity.filter(a => parseDateTime(a.date, a.time).getDay() === peakDay), itemDetails, 1)[0] ?? null;
+    }), itemDetails, 8);
+    const peakDayTitles = topTitles(videoActivity.filter(a => parseDateTime(a.date, a.time).getDay() === peakDay), itemDetails, 8);
+    const peakHourTitle = peakHourTitles[0] ?? null;
+    const peakDayTitle = peakDayTitles[0] ?? null;
+    const artOf = (titles: TitleArt[]) => titles.map(t => t.backdropUrl).filter((u): u is string => !!u);
     const peakDayMinutes = Math.round(days[peakDay] || 0);
     const peakMonthMinutes = Math.round(months[peakMonth] || 0);
 
@@ -849,6 +855,8 @@ export async function aggregateUserStats(userId: string, username: string, year:
         posters: posterPool(videoActivity, itemDetails, 60),
         peakHourTitle,
         peakDayTitle,
+        peakHourArt: artOf(peakHourTitles),
+        peakDayArt: artOf(peakDayTitles),
         heatmap: {
             hours: hours.map(h => Math.round(h)),
             days: days.map(d => Math.round(d)),

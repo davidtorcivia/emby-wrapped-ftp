@@ -16,10 +16,14 @@
 		{ role: "Last play", watch: stats.lastWatch },
 	];
 	let failed = new Set<number>();
+
+	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
+	export let backdrop: string | null | undefined = undefined;
+	$: art = backdrop === undefined ? stats.lastWatch?.backdropUrl ?? stats.firstWatch?.backdropUrl : backdrop ?? undefined;
 </script>
 
 <Scene id="journey-card" title="First and last" bg="var(--paper)" ink="var(--carbon-rgb)" accent="var(--cobalt)">
-	<Backdrop slot="backdrop" src={stats.lastWatch?.backdropUrl ?? stats.firstWatch?.backdropUrl} height="50%" />
+	<Backdrop slot="backdrop" src={art} height="50%" />
 
 	{#each tickets as ticket, i}
 		<article class="ticket fx-up" class:last={i === 1} style="--d:{250 + i * 550}ms">
