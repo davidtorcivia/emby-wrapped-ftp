@@ -258,19 +258,19 @@ body {
 	contain: layout style paint;
 }
 
-/* Always-on motion: nothing ever sits still, even after the entrances finish.
-   ::before is a light leak drifting across the scene; ::after is pre-baked projector grain. */
+/* Always-on ambient atmosphere: ::before is a smooth drifting light leak;
+   ::after is a static, ultra-fine 1:1 film-stock grain texture (zero jitter/rattle, zero per-frame GPU cost). */
 .card-base.scene::before,
 .card-base.scene::after {
 	content: "";
 	position: absolute;
 	pointer-events: none;
-	will-change: transform;
 }
 
 .card-base.scene::before {
 	inset: -12%;
 	z-index: 1;
+	will-change: transform;
 	background:
 		radial-gradient(closest-side, rgb(255 236 200 / 0.16), transparent) 20% 30% / 60% 60% no-repeat,
 		radial-gradient(closest-side, rgb(255 255 255 / 0.08), transparent) 80% 70% / 50% 50% no-repeat;
@@ -283,24 +283,13 @@ body {
 	100% { transform: translate3d(-2%, 6%, 0) rotate(-4deg); }
 }
 
-/* Pre-baked 200x200 1:1 alpha film grain (zero SVG feTurbulence filter rasterization), strictly GPU-composited. */
 .card-base.scene::after {
-	inset: -32px;
+	inset: 0;
 	z-index: 40;
-	opacity: 0.14;
+	opacity: 0.16;
 	background-image: url("/grain.png");
-	background-size: 200px 200px;
+	background-size: 256px 256px;
 	background-repeat: repeat;
-	animation: grain 0.9s steps(6) infinite;
-}
-
-@keyframes grain {
-	0% { transform: translate3d(0, 0, 0); }
-	17% { transform: translate3d(-19px, 13px, 0); }
-	33% { transform: translate3d(17px, -21px, 0); }
-	50% { transform: translate3d(-11px, 23px, 0); }
-	67% { transform: translate3d(23px, 11px, 0); }
-	83% { transform: translate3d(-17px, -15px, 0); }
 }
 
 /* Only the slide on screen carries them. */
