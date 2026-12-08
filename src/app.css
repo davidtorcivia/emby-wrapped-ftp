@@ -279,22 +279,22 @@ body {
 }
 
 /* Single continuous app-wide 60fps 35mm film grain boil: never clicks on/off during slide transitions,
-   zero SVG filters, zero JS/CPU cost, one GPU texture layer for the entire app. */
+   zero SVG filters, zero JS/CPU cost, neutral 50%-gray soft-light blend preserves blacks/whites/contrast. */
 .film-grain {
 	position: fixed;
 	inset: 0;
 	z-index: 90;
 	overflow: hidden;
 	pointer-events: none;
-	contain: strict;
+	mix-blend-mode: soft-light;
 }
 
 .film-grain::before {
 	content: "";
 	position: absolute;
 	inset: -140px;
-	opacity: 0.11;
-	background-image: url("/grain.png");
+	opacity: 0.24;
+	background-image: url("/grain.png?v=2");
 	background-size: 128px 128px;
 	background-repeat: repeat;
 	will-change: transform;
