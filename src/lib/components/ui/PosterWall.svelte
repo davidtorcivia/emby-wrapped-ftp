@@ -81,7 +81,10 @@
 		animation: col-up var(--dur) linear infinite;
 	}
 
-	.col.down { animation-direction: reverse; }
+	.col.down {
+		margin-top: -90px;
+		animation-direction: reverse;
+	}
 
 	@keyframes col-up {
 		from { transform: translate3d(0, 0, 0); }

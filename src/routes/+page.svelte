@@ -199,11 +199,13 @@
 		position: relative;
 		display: inline-block;
 		width: fit-content;
+		isolation: isolate;
 	}
 
 	.year {
 		position: relative;
 		display: block;
+		z-index: 3;
 		font-size: min(15rem, calc((min(100vw, 39rem) - 3rem) / 2.05));
 		white-space: nowrap;
 		color: var(--accent);
@@ -221,14 +223,14 @@
 
 	.year.echo-mid {
 		color: var(--paper);
-		z-index: -1;
+		z-index: 2;
 		transform: translate3d(0.035em, 0.035em, 0);
 		animation: echo-show 0.4s ease 2.1s both, echo-mid 2.6s ease-in-out 2.2s infinite alternate;
 	}
 
 	.year.echo-back {
 		color: var(--lime);
-		z-index: -2;
+		z-index: 1;
 		transform: translate3d(0.07em, 0.07em, 0);
 		animation: echo-show 0.4s ease 2.1s both, echo-back 2.6s ease-in-out 2.2s infinite alternate;
 	}

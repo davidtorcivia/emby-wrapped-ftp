@@ -1,31 +1,23 @@
 <script lang="ts">
     import html2canvas from "html2canvas";
     import { WRAPPED_YEAR } from "$lib/config";
+    import { captureCardNative, EXPORT_WIDTH, EXPORT_HEIGHT } from "$lib/utils/captureCard";
 
     export let targetId: string;
     export let fileName: string = `emby-wrapped-${WRAPPED_YEAR}.png`;
     export let label: string = "Share";
 
-    const EXPORT_W = 540;
-    const EXPORT_H = 960;
+    const EXPORT_W = EXPORT_WIDTH;
+    const EXPORT_H = EXPORT_HEIGHT;
 
     let isGenerating = false;
 
-    async function captureAndShare() {
-        const element = document.getElementById(targetId);
-        if (!element || isGenerating) return;
-
-        isGenerating = true;
-        // html2canvas copies pseudo-elements from the live page, so the ambient light leak
-        // is switched off here as well as in the clone.
+    async function captureFallback(element: HTMLElement): Promise<string> {
         element.classList.add("capturing");
-
-        let image: string | null = null;
         try {
             if (document.fonts?.ready) {
                 await document.fonts.ready;
             }
-
             const canvas = await html2canvas(element, {
                 backgroundColor: "#0c0b0f",
                 scale: 2,
@@ -194,8 +186,28 @@
                     }
                 },
             });
+            return canvas.toDataURL("image/png");
+        } finally {
+            element.classList.remove("capturing");
+        }
+    }
 
-            image = canvas.toDataURL("image/png");
+    async function captureAndShare() {
+        const element = document.getElementById(targetId);
+        if (!element || isGenerating) return;
+
+        isGenerating = true;
+        let image: string | null = null;
+
+        try {
+            // Primary: browser-native SVG <foreignObject> capture (pixel-identical to live rendering).
+            // Fallback: html2canvas if a browser blocks or fails SVG foreignObject rendering.
+            try {
+                image = await captureCardNative(element);
+            } catch (nativeErr) {
+                console.warn("Native share capture failed, falling back to html2canvas:", nativeErr);
+                image = await captureFallback(element);
+            }
 
             // Try native Web Share, otherwise download
             if (navigator.share) {
@@ -216,7 +228,6 @@
             }
         } catch (err) {
             if ((err as { name?: string })?.name === "AbortError") {
-                // User dismissed native share dialog — do nothing
                 return;
             }
             console.error("Sharing failed:", err);
@@ -226,7 +237,6 @@
                 alert("Could not generate image. Please try again.");
             }
         } finally {
-            element.classList.remove("capturing");
             isGenerating = false;
         }
     }
