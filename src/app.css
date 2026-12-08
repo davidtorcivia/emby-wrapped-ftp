@@ -259,18 +259,19 @@ body {
 }
 
 /* Always-on ambient atmosphere: ::before is a smooth drifting light leak;
-   ::after is a static, ultra-fine 1:1 film-stock grain texture (zero jitter/rattle, zero per-frame GPU cost). */
+   ::after is true 35mm film grain boil — uncorrelated mirror+prime jumps via steps(1, end)
+   on a single GPU-cached 256x256 alpha noise tile (zero sliding motion, zero SVG filter). */
 .card-base.scene::before,
 .card-base.scene::after {
 	content: "";
 	position: absolute;
 	pointer-events: none;
+	will-change: transform;
 }
 
 .card-base.scene::before {
 	inset: -12%;
 	z-index: 1;
-	will-change: transform;
 	background:
 		radial-gradient(closest-side, rgb(255 236 200 / 0.16), transparent) 20% 30% / 60% 60% no-repeat,
 		radial-gradient(closest-side, rgb(255 255 255 / 0.08), transparent) 80% 70% / 50% 50% no-repeat;
@@ -284,12 +285,26 @@ body {
 }
 
 .card-base.scene::after {
-	inset: 0;
+	inset: -140px;
 	z-index: 40;
 	opacity: 0.16;
 	background-image: url("/grain.png");
 	background-size: 256px 256px;
 	background-repeat: repeat;
+	animation: grain-boil 0.64s steps(1, end) infinite;
+}
+
+/* 8 uncorrelated frames at ~12.5fps: each frame snaps instantaneously (steps(1, end))
+   to a mirrored + prime-offset view so there is zero directional slide—only pure organic boil. */
+@keyframes grain-boil {
+	0%    { transform: translate3d(0px, 0px, 0) scale(1, 1); }
+	12.5% { transform: translate3d(-97px, 73px, 0) scale(-1, 1); }
+	25%   { transform: translate3d(83px, -109px, 0) scale(1, -1); }
+	37.5% { transform: translate3d(-113px, -79px, 0) scale(-1, -1); }
+	50%   { transform: translate3d(127px, 67px, 0) scale(1, 1); }
+	62.5% { transform: translate3d(-71px, -119px, 0) scale(-1, 1); }
+	75%   { transform: translate3d(101px, 113px, 0) scale(1, -1); }
+	87.5% { transform: translate3d(-89px, 59px, 0) scale(-1, -1); }
 }
 
 /* Only the slide on screen carries them. */
