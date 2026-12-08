@@ -291,20 +291,29 @@ body {
 	background-image: url("/grain.png");
 	background-size: 256px 256px;
 	background-repeat: repeat;
-	animation: grain-boil 0.64s steps(1, end) infinite;
+	animation: grain-boil 0.267s steps(1, end) infinite;
 }
 
-/* 8 uncorrelated frames at ~12.5fps: each frame snaps instantaneously (steps(1, end))
-   to a mirrored + prime-offset view so there is zero directional slide—only pure organic boil. */
+/* 16 uncorrelated frames over 0.267s (~60fps) on the GPU compositor thread (0ms JS/CPU):
+   each frame snaps instantaneously (steps(1, end)) to a mirrored + prime-offset view
+   on one cached 256x256 texture so there is zero slide—only pure 60fps analog boil. */
 @keyframes grain-boil {
-	0%    { transform: translate3d(0px, 0px, 0) scale(1, 1); }
-	12.5% { transform: translate3d(-97px, 73px, 0) scale(-1, 1); }
-	25%   { transform: translate3d(83px, -109px, 0) scale(1, -1); }
-	37.5% { transform: translate3d(-113px, -79px, 0) scale(-1, -1); }
-	50%   { transform: translate3d(127px, 67px, 0) scale(1, 1); }
-	62.5% { transform: translate3d(-71px, -119px, 0) scale(-1, 1); }
-	75%   { transform: translate3d(101px, 113px, 0) scale(1, -1); }
-	87.5% { transform: translate3d(-89px, 59px, 0) scale(-1, -1); }
+	0%     { transform: translate3d(0px, 0px, 0) scale(1, 1); }
+	6.25%  { transform: translate3d(-97px, 73px, 0) scale(-1, 1); }
+	12.5%  { transform: translate3d(83px, -109px, 0) scale(1, -1); }
+	18.75% { transform: translate3d(-113px, -79px, 0) scale(-1, -1); }
+	25%    { transform: translate3d(127px, 67px, 0) scale(1, 1); }
+	31.25% { transform: translate3d(-71px, -119px, 0) scale(-1, 1); }
+	37.5%  { transform: translate3d(101px, 113px, 0) scale(1, -1); }
+	43.75% { transform: translate3d(-89px, 59px, 0) scale(-1, -1); }
+	50%    { transform: translate3d(53px, -97px, 0) scale(1, 1); }
+	56.25% { transform: translate3d(-127px, 41px, 0) scale(-1, 1); }
+	62.5%  { transform: translate3d(61px, 121px, 0) scale(1, -1); }
+	68.75% { transform: translate3d(-47px, -103px, 0) scale(-1, -1); }
+	75%    { transform: translate3d(109px, -43px, 0) scale(1, 1); }
+	81.25% { transform: translate3d(-103px, 107px, 0) scale(-1, 1); }
+	87.5%  { transform: translate3d(79px, -67px, 0) scale(1, -1); }
+	93.75% { transform: translate3d(-61px, -37px, 0) scale(-1, -1); }
 }
 
 /* Only the slide on screen carries them. */
