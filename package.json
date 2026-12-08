@@ -25,9 +25,7 @@
 		"vite": "^5.2.8"
 	},
 	"dependencies": {
-		"html2canvas": "^1.4.1",
-		"motion": "^10.17.0",
-		"node-vibrant": "^3.2.1-alpha.1",
-		"sql.js": "^1.10.3"
+		"@resvg/resvg-js": "^2.6.2",
+		"html2canvas": "^1.4.1"
 	}
 }

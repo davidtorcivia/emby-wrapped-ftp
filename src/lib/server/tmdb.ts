@@ -1,7 +1,14 @@
 import { env } from '$env/dynamic/private';
+import { existsSync, mkdirSync, readFileSync } from 'fs';
+import { writeFile } from 'fs/promises';
+import { dirname } from 'path';
 
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p';
+
+const CACHE_FILE = process.env.NODE_ENV === 'production' ? '/tmp/tmdb-cache.json' : '.cache/tmdb-cache.json';
+const HIT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days for found posters
+const MISS_TTL_MS = 6 * 60 * 60 * 1000;     // 6 hours for misses
 
 interface TMDBSearchResult {
     id: number;
@@ -15,6 +22,45 @@ interface TMDBSearchResponse {
     results: TMDBSearchResult[];
 }
 
+interface CacheEntry {
+    url: string | null;
+    at: number;
+}
+
+const posterCache = new Map<string, CacheEntry>();
+const inFlight = new Map<string, Promise<string | null>>();
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+// Hydrate cache from disk once at startup (best-effort)
+try {
+    if (existsSync(CACHE_FILE)) {
+        const parsed = JSON.parse(readFileSync(CACHE_FILE, 'utf-8')) as Record<string, CacheEntry>;
+        const now = Date.now();
+        for (const [k, v] of Object.entries(parsed)) {
+            if (!v || typeof v.at !== 'number') continue;
+            const ttl = v.url ? HIT_TTL_MS : MISS_TTL_MS;
+            if (now - v.at < ttl) posterCache.set(k, v);
+        }
+    }
+} catch {
+    // Ignore corrupt or missing cache file
+}
+
+function scheduleFlush(): void {
+    if (flushTimer) return;
+    flushTimer = setTimeout(() => {
+        flushTimer = null;
+        try {
+            const dir = dirname(CACHE_FILE);
+            if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+            const obj = Object.fromEntries(posterCache.entries());
+            writeFile(CACHE_FILE, JSON.stringify(obj)).catch(() => {});
+        } catch {
+            // Read-only or unavailable path; keep in-memory cache working
+        }
+    }, 500);
+}
+
 class TMDBClient {
     private get apiKey(): string {
         return env.TMDB_API_KEY || '';
@@ -24,12 +70,8 @@ class TMDBClient {
         return !!this.apiKey;
     }
 
-    /**
-     * Search for a TV show by name
-     */
     async searchTV(query: string): Promise<TMDBSearchResult | null> {
         if (!this.isConfigured) {
-            console.warn('TMDB: API key not configured');
             return null;
         }
 
@@ -46,9 +88,6 @@ class TMDBClient {
             }
 
             const data: TMDBSearchResponse = await response.json();
-            if (data.results[0]) {
-                console.log(`TMDB found: "${query}" -> poster: ${data.results[0].poster_path}`);
-            }
             return data.results[0] || null;
         } catch (e) {
             console.warn('TMDB TV search failed:', e);
@@ -56,9 +95,6 @@ class TMDBClient {
         }
     }
 
-    /**
-     * Search for a movie by name
-     */
     async searchMovie(query: string): Promise<TMDBSearchResult | null> {
         if (!this.isConfigured) return null;
 
@@ -79,40 +115,52 @@ class TMDBClient {
         }
     }
 
-    /**
-     * Get poster URL for a TMDB result
-     */
     getPosterUrl(result: TMDBSearchResult, size: 'w185' | 'w342' | 'w500' | 'w780' | 'original' = 'w342'): string | null {
         if (!result.poster_path) return null;
         return `${TMDB_IMAGE_BASE}/${size}${result.poster_path}`;
     }
 
-    /**
-     * Get backdrop URL for a TMDB result
-     */
     getBackdropUrl(result: TMDBSearchResult, size: 'w300' | 'w780' | 'w1280' | 'original' = 'w780'): string | null {
         if (!result.backdrop_path) return null;
         return `${TMDB_IMAGE_BASE}/${size}${result.backdrop_path}`;
     }
 
     /**
-     * Search for content and get poster URL directly
+     * Search for content and get poster URL with in-memory + persistent disk caching
+     * and in-flight request coalescing.
      */
     async findPosterUrl(name: string, type: 'tv' | 'movie'): Promise<string | null> {
-        const result = type === 'tv'
-            ? await this.searchTV(name)
-            : await this.searchMovie(name);
+        if (!this.isConfigured || !name.trim()) return null;
 
-        if (!result) return null;
-        return this.getPosterUrl(result);
+        const key = `${type}:${name.trim().toLowerCase()}`;
+        const cached = posterCache.get(key);
+        if (cached) {
+            const ttl = cached.url ? HIT_TTL_MS : MISS_TTL_MS;
+            if (Date.now() - cached.at < ttl) return cached.url;
+            posterCache.delete(key);
+        }
+
+        let job = inFlight.get(key);
+        if (!job) {
+            job = (async () => {
+                const result = type === 'tv'
+                    ? await this.searchTV(name)
+                    : await this.searchMovie(name);
+                const url = result ? this.getPosterUrl(result) : null;
+                posterCache.set(key, { url, at: Date.now() });
+                scheduleFlush();
+                return url;
+            })().finally(() => {
+                inFlight.delete(key);
+            });
+            inFlight.set(key, job);
+        }
+
+        return job;
     }
 }
 
-// Export singleton
 export const tmdb = new TMDBClient();
-
-// Cache for TMDB lookups to avoid repeated API calls
-const imageCache = new Map<string, string | null>();
 
 /**
  * Get the best available image URL with TMDB fallback
@@ -122,7 +170,6 @@ export async function getBestImageUrl(
     name: string,
     type: 'show' | 'movie'
 ): Promise<string> {
-    // Try Emby image first by making a HEAD request
     try {
         const response = await fetch(embyImageUrl, { method: 'HEAD' });
         if (response.ok && response.headers.get('content-type')?.startsWith('image/')) {
@@ -132,16 +179,6 @@ export async function getBestImageUrl(
         // Emby image failed, try TMDB
     }
 
-    // Check cache
-    const cacheKey = `${type}:${name}`;
-    if (imageCache.has(cacheKey)) {
-        const cached = imageCache.get(cacheKey);
-        return cached || embyImageUrl;
-    }
-
-    // Try TMDB fallback
     const tmdbUrl = await tmdb.findPosterUrl(name, type === 'show' ? 'tv' : 'movie');
-    imageCache.set(cacheKey, tmdbUrl);
-
     return tmdbUrl || embyImageUrl;
 }

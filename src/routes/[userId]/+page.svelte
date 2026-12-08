@@ -204,12 +204,6 @@
 
 <svelte:head>
 	<title>{stats.username}'s {stats.year} Wrapped — {serverName}</title>
-	<meta
-		name="description"
-		content="{stats.username} watched {Math.round(
-			stats.totalMinutes / 60,
-		)} hours on {serverName} in {stats.year}."
-	/>
 </svelte:head>
 
 <CardStack totalCards={cards.length} let:cardIndex let:mounted>
