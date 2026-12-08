@@ -258,20 +258,14 @@ body {
 	contain: layout style paint;
 }
 
-/* Always-on ambient atmosphere: ::before is a smooth drifting light leak;
-   ::after is true 35mm film grain boil — uncorrelated mirror+prime jumps via steps(1, end)
-   on a single GPU-cached 256x256 alpha noise tile (zero sliding motion, zero SVG filter). */
-.card-base.scene::before,
-.card-base.scene::after {
+/* Always-on ambient light leak inside each scene; persists on outgoing cards during wipe transitions. */
+.card-base.scene::before {
 	content: "";
 	position: absolute;
-	pointer-events: none;
-	will-change: transform;
-}
-
-.card-base.scene::before {
 	inset: -12%;
 	z-index: 1;
+	pointer-events: none;
+	will-change: transform;
 	background:
 		radial-gradient(closest-side, rgb(255 236 200 / 0.16), transparent) 20% 30% / 60% 60% no-repeat,
 		radial-gradient(closest-side, rgb(255 255 255 / 0.08), transparent) 80% 70% / 50% 50% no-repeat;
@@ -284,17 +278,30 @@ body {
 	100% { transform: translate3d(-2%, 6%, 0) rotate(-4deg); }
 }
 
-.card-base.scene::after {
+/* Single continuous app-wide 60fps 35mm film grain boil: never clicks on/off during slide transitions,
+   zero SVG filters, zero JS/CPU cost, one GPU texture layer for the entire app. */
+.film-grain {
+	position: fixed;
+	inset: 0;
+	z-index: 90;
+	overflow: hidden;
+	pointer-events: none;
+	contain: strict;
+}
+
+.film-grain::before {
+	content: "";
+	position: absolute;
 	inset: -140px;
-	z-index: 40;
 	opacity: 0.11;
 	background-image: url("/grain.png");
-	background-size: 256px 256px;
+	background-size: 128px 128px;
 	background-repeat: repeat;
+	will-change: transform;
 	animation: grain-boil 0.267s steps(1, end) infinite;
 }
 
-/* 16 uncorrelated frames over 0.267s (~60fps) on the GPU compositor thread (0ms JS/CPU):
+/* 16 uncorrelated frames over 0.267s (~60fps) on the GPU compositor thread:
    each frame snaps instantaneously (steps(1, end)) to a mirrored + prime-offset view
    on one cached 256x256 texture so there is zero slide—only pure 60fps analog boil. */
 @keyframes grain-boil {
@@ -316,18 +323,14 @@ body {
 	93.75% { transform: translate3d(-61px, -37px, 0) scale(-1, -1); }
 }
 
-/* Only the slide on screen carries them. */
-.card-wrapper:not(.active) .card-base.scene::before,
-.card-wrapper:not(.active) .card-base.scene::after,
+/* Only active and transitioning slides carry the light leak; off-screen dormant slides drop it. */
+.card-wrapper:not(.active):not(.outgoing) .card-base.scene::before,
 .snapshot-mode .card-base.scene::before,
-.snapshot-mode .card-base.scene::after,
 .snapshot-mode.card-base.scene::before,
-.snapshot-mode.card-base.scene::after,
-.capturing.card-base.scene::before,
-.capturing.card-base.scene::after { display: none; }
+.capturing.card-base.scene::before { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-	.card-base.scene::before, .card-base.scene::after { animation: none; }
+	.card-base.scene::before, .film-grain::before { animation: none; }
 }
 
 @media (min-width: 768px) {

@@ -28,6 +28,7 @@
 <div class="app">
 	<AudioPlayer />
 	<slot />
+	<div class="film-grain" aria-hidden="true"></div>
 </div>
 
 <style>
