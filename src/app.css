@@ -283,23 +283,24 @@ body {
 	100% { transform: translate3d(-2%, 6%, 0) rotate(-4deg); }
 }
 
-/* Pre-baked 48x48 bitmap grain (zero SVG feTurbulence filter rasterization), strictly GPU-composited. */
+/* Pre-baked 200x200 1:1 alpha film grain (zero SVG feTurbulence filter rasterization), strictly GPU-composited. */
 .card-base.scene::after {
-	inset: -6%;
+	inset: -32px;
 	z-index: 40;
-	opacity: 0.065;
-	background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwAgAAAAA42b76AAACe0lEQVR42gFwAo/9ADmcHSol75hvqtQv8wA7xX6XVcJYivJwntoAZEVTMDnXRF7Q8MAUAJ0hX2UCsejtyHtpZgB9dIbEqi5d63B4qWgAzwSvS1MtoRkBPKRBAPoLDzFfJA892e4A3ABunU9mEU2Q/mmhIYwAuY84N5/cI5eqHAVmAHT3XeMoW3/tq7Fr/wBf/T0jrspfsJV02NEA+j1MpnSQuVbJw6r9ABnSFmXQtQDjHr2UOwBtLi9nSerLfWixJ2wADJVUAmzpto6wlNaOAESU7wl032eu44QA8wBlaVX6Rbcvab9ZCQsAVh4aEWVXlYqTDdeWALEQNF2tGZlIxme54QAvhIw5OtR8ZUjv98MA8pKlINXgnPZWdFhYANFGvymY7EFBfabaeQAdEM+LveMcJEvsP9sA4FBK8Um7Ej9tkN2/ANrrSvh2pQHrisolrwCcEAYwJXoq16j8XXwACYh0cTy5oDMmNXq0AIVrSabAhCMj//vmWwA9HqaM1mjc1MsJ9kIAxlUOuF9WoPUMccU5AH0+3we/wriWz3ATGADvCojjgVAnarF/UM4AlSlsI86RmXQnsjcnAGWRlMn06eH6a/eHdwA6GYGkdx6Ri+CWxSIAEqcpJECiUAuTiuXsAJIcuyYs7cucRaq9mwA4DiKjsk809yMlOCkAiy4xiaZ/pxMZSY1EAAnXpSZFoCkJdyrm4QBEeA/JR4lfOzdsouoAtIgroDWeb19pCkMOAKvxJAy1FjDmyfR0TgBOsyULepD7TmdnWm4A3+CGI8PHqcOdfkZqABpzGeqzDOipDYV7tQCB1tT+bu6W4QEzzxgAbY8ZkpYXSUZt9+3OMgIY9rwvHXgAAAAASUVORK5CYII=");
-	background-size: 96px 96px;
+	opacity: 0.14;
+	background-image: url("/grain.png");
+	background-size: 200px 200px;
+	background-repeat: repeat;
 	animation: grain 0.9s steps(6) infinite;
 }
 
 @keyframes grain {
 	0% { transform: translate3d(0, 0, 0); }
-	17% { transform: translate3d(-3%, 2%, 0); }
-	33% { transform: translate3d(3%, -3%, 0); }
-	50% { transform: translate3d(-2%, 4%, 0); }
-	67% { transform: translate3d(4%, 2%, 0); }
-	83% { transform: translate3d(-3%, -2%, 0); }
+	17% { transform: translate3d(-19px, 13px, 0); }
+	33% { transform: translate3d(17px, -21px, 0); }
+	50% { transform: translate3d(-11px, 23px, 0); }
+	67% { transform: translate3d(23px, 11px, 0); }
+	83% { transform: translate3d(-17px, -15px, 0); }
 }
 
 /* Only the slide on screen carries them. */
