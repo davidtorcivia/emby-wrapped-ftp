@@ -49,6 +49,16 @@ export interface EmbyItem {
     CommunityRating?: number;
     OfficialRating?: string;
     RunTimeTicks?: number;
+    Overview?: string;
+    RecursiveItemCount?: number;
+    UserData?: {
+        Played?: boolean;
+        PlayCount?: number;
+        PlaybackPositionTicks?: number;
+        UnplayedItemCount?: number;
+        PlayedPercentage?: number;
+        IsFavorite?: boolean;
+    };
     ImageTags?: {
         Primary?: string;
         Backdrop?: string;
@@ -97,10 +107,23 @@ class EmbyClient {
         return response.json();
     }
 
+    private serverInfoCache: { id: string; name: string } | null = null;
+
+    /** Basic public server identity (id + display name) from /System/Info/Public. */
+    async getServerInfo(): Promise<{ id: string; name: string }> {
+        if (this.serverInfoCache) return this.serverInfoCache;
+        const info = await this.fetch<{ Id?: string; ServerName?: string }>('/System/Info/Public');
+        this.serverInfoCache = {
+            id: info.Id || '',
+            name: info.ServerName || ''
+        };
+        return this.serverInfoCache;
+    }
+
     /** The server's own display name, as set in Emby's dashboard. */
     async getServerName(): Promise<string> {
-        const info = await this.fetch<{ ServerName?: string }>('/System/Info/Public');
-        return info.ServerName || '';
+        const info = await this.getServerInfo();
+        return info.name;
     }
 
     /**
@@ -192,6 +215,70 @@ class EmbyClient {
         });
 
         return response.Items;
+    }
+
+    /**
+     * Get specific items with full user play state + metadata for recommendation filtering.
+     */
+    async getItemsWithUserData(userId: string, itemIds: string[]): Promise<EmbyItem[]> {
+        if (itemIds.length === 0) return [];
+
+        interface ItemsResponse {
+            Items: EmbyItem[];
+            TotalRecordCount: number;
+        }
+
+        const results: EmbyItem[] = [];
+        for (let i = 0; i < itemIds.length; i += 40) {
+            const chunk = itemIds.slice(i, i + 40);
+            const response = await this.fetch<ItemsResponse>(`/Users/${userId}/Items`, {
+                Ids: chunk.join(','),
+                Fields: 'Genres,People,ProductionYear,CommunityRating,RunTimeTicks,Overview,RecursiveItemCount,ImageTags,BackdropImageTags,ParentBackdropImageTags,SeriesId,SeriesPrimaryImageTag'
+            });
+            if (Array.isArray(response.Items)) {
+                results.push(...response.Items);
+            }
+        }
+        return results;
+    }
+
+    /**
+     * Query unplayed movies/series directly from the user's visible Emby library.
+     */
+    async getUnplayedLibraryItems(
+        userId: string,
+        opts: {
+            genres?: string[];
+            includeItemTypes?: string;
+            limit?: number;
+            sortBy?: string;
+            minCommunityRating?: number;
+        } = {}
+    ): Promise<EmbyItem[]> {
+        interface ItemsResponse {
+            Items: EmbyItem[];
+            TotalRecordCount: number;
+        }
+
+        const params: Record<string, string> = {
+            Recursive: 'true',
+            IncludeItemTypes: opts.includeItemTypes || 'Movie,Series',
+            IsPlayed: 'false',
+            ImageTypes: 'Primary',
+            SortBy: opts.sortBy || 'CommunityRating,Random',
+            SortOrder: 'Descending',
+            Limit: String(opts.limit ?? 24),
+            Fields: 'Genres,People,ProductionYear,CommunityRating,RunTimeTicks,Overview,RecursiveItemCount,ImageTags,BackdropImageTags,ParentBackdropImageTags'
+        };
+        if (opts.genres?.length) {
+            params.Genres = opts.genres.join('|');
+        }
+        if (opts.minCommunityRating !== undefined) {
+            params.MinCommunityRating = String(opts.minCommunityRating);
+        }
+
+        const response = await this.fetch<ItemsResponse>(`/Users/${userId}/Items`, params);
+        return Array.isArray(response.Items) ? response.Items : [];
     }
 
     /**

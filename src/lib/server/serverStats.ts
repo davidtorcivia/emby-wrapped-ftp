@@ -56,6 +56,91 @@ export async function getProfile(userId: string, localizedViewer?: ViewerInput):
     return profiles.get(userId) ?? null;
 }
 
+export interface SimilarViewer {
+    userId: string;
+    name: string;
+    similarity: number;
+    titles: ViewerInput['titles'];
+}
+
+export interface ServerPopularTitle {
+    id: string;
+    name: string;
+    viewerCount: number;
+    totalMinutes: number;
+}
+
+/**
+ * Return other viewers on this server ranked by cosine taste similarity to `userId`
+ * (using sqrt(minutes) per title, matching Viewing Twin computation).
+ */
+export async function getSimilarViewers(
+    userId: string,
+    localizedViewer?: ViewerInput,
+    limit: number = 12
+): Promise<SimilarViewer[]> {
+    await getServerStats();
+    const target = localizedViewer ?? cachedViewers.find(v => v.userId === userId);
+    if (!target || target.titles.size === 0 || cachedViewers.length < 2) return [];
+
+    const toVec = (titles: ViewerInput['titles']) => {
+        const vec = new Map<string, number>();
+        let sumSq = 0;
+        for (const [id, t] of titles) {
+            if (t.minutes <= 0) continue;
+            const w = Math.sqrt(t.minutes);
+            vec.set(id, w);
+            sumSq += w * w;
+        }
+        return { vec, norm: Math.sqrt(sumSq) || 1 };
+    };
+
+    const me = toVec(target.titles);
+    const ranked: SimilarViewer[] = [];
+
+    for (const other of cachedViewers) {
+        if (other.userId === userId || other.titles.size === 0) continue;
+        const o = toVec(other.titles);
+        let dot = 0;
+        for (const [id, x] of me.vec) {
+            const y = o.vec.get(id);
+            if (y) dot += x * y;
+        }
+        const similarity = dot / (me.norm * o.norm);
+        if (similarity >= 0.05) {
+            ranked.push({
+                userId: other.userId,
+                name: other.name,
+                similarity,
+                titles: other.titles
+            });
+        }
+    }
+
+    return ranked.sort((a, b) => b.similarity - a.similarity).slice(0, limit);
+}
+
+/**
+ * Most widely watched titles across all viewers on this server (by unique viewer count, then total minutes).
+ */
+export async function getServerPopularTitles(limit: number = 40): Promise<ServerPopularTitle[]> {
+    await getServerStats();
+    const byId = new Map<string, ServerPopularTitle>();
+    for (const viewer of cachedViewers) {
+        for (const [id, t] of viewer.titles) {
+            if (t.minutes < 35) continue;
+            const existing = byId.get(id) || { id, name: t.name, viewerCount: 0, totalMinutes: 0 };
+            existing.viewerCount += 1;
+            existing.totalMinutes += t.minutes;
+            byId.set(id, existing);
+        }
+    }
+    return [...byId.values()]
+        .filter(t => t.viewerCount >= 2)
+        .sort((a, b) => b.viewerCount - a.viewerCount || b.totalMinutes - a.totalMinutes)
+        .slice(0, limit);
+}
+
 export async function getServerStats(): Promise<ServerStats> {
     if (!cached) return refresh();
     if (Date.now() - cached.at > CACHE_TTL) refresh().catch(e => console.error('Server stats refresh failed:', e));

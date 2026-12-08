@@ -5,6 +5,7 @@ import { aggregateUserStatsWithActivity, type UserStats, type TopItem } from '$l
 import { WRAPPED_YEAR } from '$lib/config';
 import { getServerName, getProfile } from '$lib/server/serverStats';
 import { viewerInput, type ViewerProfile } from '$lib/server/profiles';
+import { getWatchlistBlindSpots, type BlindSpotItem } from '$lib/server/recommendations';
 import { createMockStats } from '$lib/server/mockStats';
 import { getDefaultTimeZone, normalizeTimeZone } from '$lib/server/timezone';
 import { generatedAvatarUrl } from '$lib/utils/avatar';
@@ -17,7 +18,7 @@ import { join } from 'path';
 // Use /tmp for cache in production (Docker read-only filesystem)
 const STATS_CACHE_DIR = process.env.NODE_ENV === 'production' ? '/tmp/stats-cache' : '.cache/stats';
 const STATS_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
-const STATS_CACHE_VERSION = 2; // Bump when stats schema / timezone calculation changes
+const STATS_CACHE_VERSION = 3; // Bump when stats schema / timezone / recommendations change
 
 // Ensure cache directory exists
 try {
@@ -32,6 +33,7 @@ interface CachedStats {
     version: number;
     stats: UserStats;
     profile?: ViewerProfile | null;
+    blindSpots?: BlindSpotItem[];
     timestamp: number;
 }
 
@@ -41,7 +43,10 @@ function cacheFilePath(userId: string, timeZone: string): string {
     return join(STATS_CACHE_DIR, `${safeUser}__${safeTz}.json`);
 }
 
-function getCachedEntry(userId: string, timeZone: string): { stats: UserStats; profile?: ViewerProfile | null } | null {
+function getCachedEntry(
+    userId: string,
+    timeZone: string
+): { stats: UserStats; profile?: ViewerProfile | null; blindSpots?: BlindSpotItem[] } | null {
     const cachePath = cacheFilePath(userId, timeZone);
     if (!existsSync(cachePath)) return null;
 
@@ -59,9 +64,10 @@ function getCachedEntry(userId: string, timeZone: string): { stats: UserStats; p
             Array.isArray(cached.stats.awards) &&
             Array.isArray(cached.stats.posters) &&
             Array.isArray(cached.stats.peakDayArt) &&
-            Array.isArray(cached.stats.backdrops)
+            Array.isArray(cached.stats.backdrops) &&
+            Array.isArray(cached.blindSpots)
         ) {
-            return { stats: cached.stats, profile: cached.profile };
+            return { stats: cached.stats, profile: cached.profile, blindSpots: cached.blindSpots };
         }
     } catch {
         // Cache read failed
@@ -69,13 +75,20 @@ function getCachedEntry(userId: string, timeZone: string): { stats: UserStats; p
     return null;
 }
 
-function setCachedEntry(userId: string, timeZone: string, stats: UserStats, profile: ViewerProfile | null): void {
+function setCachedEntry(
+    userId: string,
+    timeZone: string,
+    stats: UserStats,
+    profile: ViewerProfile | null,
+    blindSpots: BlindSpotItem[]
+): void {
     const cachePath = cacheFilePath(userId, timeZone);
     try {
         const cached: CachedStats = {
             version: STATS_CACHE_VERSION,
             stats,
             profile,
+            blindSpots,
             timestamp: Date.now()
         };
         writeFileSync(cachePath, JSON.stringify(cached));
@@ -151,6 +164,41 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
                 }),
                 serverName: await getServerName(),
                 profile: null,
+                blindSpots: [
+                    {
+                        id: 'demo-bs-1',
+                        name: 'Dark',
+                        type: 'show' as const,
+                        imageUrl: 'https://picsum.photos/seed/dark-tv/400/600',
+                        year: 2017,
+                        rating: 8.7,
+                        genres: ['Sci-Fi', 'Thriller'],
+                        reason: 'Loved by 6 viewers with your taste',
+                        reasonTag: 'Taste match'
+                    },
+                    {
+                        id: 'demo-bs-2',
+                        name: 'Arrival',
+                        type: 'movie' as const,
+                        imageUrl: 'https://picsum.photos/seed/arrival/400/600',
+                        year: 2016,
+                        rating: 7.9,
+                        genres: ['Sci-Fi', 'Drama'],
+                        reason: 'Directed by Denis Villeneuve',
+                        reasonTag: 'Director match'
+                    },
+                    {
+                        id: 'demo-bs-3',
+                        name: 'Slow Horses',
+                        type: 'show' as const,
+                        imageUrl: 'https://picsum.photos/seed/slow-horses/400/600',
+                        year: 2022,
+                        rating: 8.3,
+                        genres: ['Thriller', 'Drama'],
+                        reason: '8.3★ thriller sitting in your library',
+                        reasonTag: 'Thriller'
+                    }
+                ],
                 hasExplicitTzParam
             };
         }
@@ -166,10 +214,12 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
         const cached = getCachedEntry(userId, requestedTz);
         let stats: UserStats;
         let profile: ViewerProfile | null;
+        let blindSpots: BlindSpotItem[];
 
         if (cached) {
             stats = cached.stats;
             profile = cached.profile !== undefined ? cached.profile : await getProfile(userId).catch(() => null);
+            blindSpots = cached.blindSpots ?? [];
         } else {
             // Cache miss - compute stats in the user's local timezone
             const result = await aggregateUserStatsWithActivity(userId, user.Name, WRAPPED_YEAR, requestedTz);
@@ -186,9 +236,17 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
 
             const localizedViewer = viewerInput(user, result.videoActivity, result.itemDetails, requestedTz);
             profile = await getProfile(userId, localizedViewer).catch(() => null);
+            blindSpots = await getWatchlistBlindSpots({
+                userId,
+                stats,
+                videoActivity: result.videoActivity,
+                itemDetails: result.itemDetails,
+                localizedViewer,
+                profile
+            });
 
             // Save to timezone-keyed cache
-            setCachedEntry(userId, requestedTz, stats, profile);
+            setCachedEntry(userId, requestedTz, stats, profile, blindSpots);
         }
 
         const rawUserImageUrl = user.PrimaryImageTag
@@ -210,6 +268,7 @@ export const load: PageServerLoad = async ({ params, cookies, url }) => {
             userImageUrl,
             serverName: await getServerName(),
             profile,
+            blindSpots,
             hasExplicitTzParam
         };
     } catch (e) {

@@ -16,11 +16,12 @@
 	import FinaleCard from "$lib/components/cards/FinaleCard.svelte";
 	import PersonalityCard from "$lib/components/cards/PersonalityCard.svelte";
 	import TwinCard from "$lib/components/cards/TwinCard.svelte";
+	import BlindSpotsCard from "$lib/components/cards/BlindSpotsCard.svelte";
 	import type { PageData } from "./$types";
 
 	export let data: PageData;
 
-	$: ({ stats, userImageUrl, serverName, profile, hasExplicitTzParam } = data);
+	$: ({ stats, userImageUrl, serverName, profile, blindSpots, hasExplicitTzParam } = data);
 
 	// Sync the browser's exact IANA timezone (handles direct links before the cookie is set,
 	// or a viewer travelling to a new timezone). Skips when the URL explicitly sets ?tz=.
@@ -165,6 +166,13 @@
 		if (profile?.twin) {
 			cards.push({ type: "twin", component: TwinCard, props: { twin: profile.twin, username: stats.username, userImageUrl } });
 		}
+		if (blindSpots && blindSpots.length > 0) {
+			cards.push({
+				type: "blind_spots",
+				component: BlindSpotsCard,
+				props: { items: blindSpots, serverName },
+			});
+		}
 		cards.push({
 			type: "finale",
 			component: FinaleCard,
@@ -183,6 +191,7 @@
 			binge: () => art([stats.longestBinge?.backdropUrl]),
 			first_last: () => art([stats.lastWatch?.backdropUrl, stats.firstWatch?.backdropUrl]),
 			twin: () => art(profile?.twin?.shared.map((s) => s.backdropUrl) ?? []),
+			blind_spots: () => art((blindSpots ?? []).map((b) => b.backdropUrl)),
 		};
 		// Cards with the fewest options choose first (a binge card has exactly one show's art;
 		// the clock can fall back to the next title watched then). Ties go in story order.
