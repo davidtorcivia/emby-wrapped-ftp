@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from "svelte";
+	import { invalidateAll } from "$app/navigation";
 	import CardStack from "$lib/components/CardStack.svelte";
 	import IntroCard from "$lib/components/cards/IntroCard.svelte";
 	import TotalTimeCard from "$lib/components/cards/TotalTimeCard.svelte";
@@ -18,7 +20,23 @@
 
 	export let data: PageData;
 
-	$: ({ stats, userImageUrl, serverName, profile } = data);
+	$: ({ stats, userImageUrl, serverName, profile, hasExplicitTzParam } = data);
+
+	// Sync the browser's exact IANA timezone (handles direct links before the cookie is set,
+	// or a viewer travelling to a new timezone). Skips when the URL explicitly sets ?tz=.
+	onMount(() => {
+		if (hasExplicitTzParam) return;
+		try {
+			const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+			if (!browserTz) return;
+			document.cookie = `wrapped_tz=${encodeURIComponent(browserTz)}; path=/; max-age=31536000; SameSite=Lax`;
+			if (stats.timeZone && browserTz !== stats.timeZone) {
+				invalidateAll();
+			}
+		} catch {
+			// Browser lacks Intl timezone support
+		}
+	});
 
 	interface Card {
 		type: string;
@@ -128,6 +146,7 @@
 				props: {
 					binge: stats.longestBinge,
 					totalBinges: stats.bingeCount,
+					timeZone: stats.timeZone,
 				},
 			});
 		}

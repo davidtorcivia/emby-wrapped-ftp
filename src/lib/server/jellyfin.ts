@@ -129,26 +129,27 @@ async function jellyfinActivity(user: { Id: string; Name: string }, days: number
     const jfId = (await jellyfinUsers()).get(user.Name.toLowerCase());
     if (!jfId || !/^[0-9a-f-]+$/i.test(jfId)) return [];
     const q = await jf<{ results: string[][] }>('/user_usage_stats/submit_custom_query', {
-        CustomQueryString: `select DateCreated, ItemId, ItemType, ItemName, PlayDuration from PlaybackActivity where UserId = '${jfId.replace(/-/g, '')}' and DateCreated >= datetime('now', '-${Math.floor(days)} days')`,
+        CustomQueryString: `select datetime(DateCreated, 'utc'), DateCreated, ItemId, ItemType, ItemName, PlayDuration from PlaybackActivity where replace(UserId, '-', '') = '${jfId.replace(/-/g, '')}' and DateCreated >= datetime('now', 'localtime', '-${Math.max(1, Math.floor(days))} days') and cast(PlayDuration as integer) > 20`,
         ReplaceUserId: false
     });
-    const rows = q.results.map(([at, itemId, type, name, secs]) => ({ at, itemId, type, name, secs }));
+    const rows = (q.results || []).map(([utcAt, at, itemId, type, name, secs]) => ({ utcAt, at, itemId, type, name, secs }));
     const video = rows.filter(r => r.type === 'Movie' || r.type === 'Episode');
     const ids = await matchItems([...new Set(video.map(r => r.itemId))]);
 
     const out: PlaybackActivity[] = [];
     for (const r of rows) {
         const embyId = r.type === 'TvChannel' ? '0' : ids.get(r.itemId);
-        if (!embyId) continue;
+        if (!embyId || !r.at) continue;
         out.push({
             date: r.at.slice(0, 10),
             time: r.at.slice(11, 19),
+            utc_timestamp: r.utcAt ? r.utcAt.trim().replace(' ', 'T') + 'Z' : undefined,
             user_id: user.Id,
             user_name: user.Name,
             item_id: Number(embyId),
             item_name: r.name,
             item_type: r.type,
-            duration: r.secs
+            duration: String(Math.max(0, parseInt(r.secs || '0', 10) || 0))
         });
     }
     return out;
@@ -156,7 +157,7 @@ async function jellyfinActivity(user: { Id: string; Name: string }, days: number
 
 /** Emby history plus the same person's Jellyfin history. Emby alone if Jellyfin is off or fails. */
 export async function getPlaybackActivity(user: { Id: string; Name: string }, days = 400): Promise<PlaybackActivity[]> {
-    const rows = await emby.getUserPlaybackActivity(user.Id, days);
+    const rows = await emby.getUserPlaybackActivity(user.Id, days, user.Name);
     if (!enabled()) return rows;
     try {
         return [...rows, ...(await jellyfinActivity(user, days))];

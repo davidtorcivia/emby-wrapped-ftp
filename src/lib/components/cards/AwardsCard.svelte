@@ -3,7 +3,7 @@
 	import Scene from "$lib/components/ui/Scene.svelte";
 	import { headlineChars } from "$lib/utils/format";
 	import { proxied } from "$lib/utils/images";
-	import { whenActive } from "$lib/utils/whenActive";
+	import { observeActive } from "$lib/utils/whenActive";
 	import type { UserStats } from "$lib/server/stats";
 
 	export let stats: UserStats;
@@ -39,11 +39,28 @@
 		restart();
 	}
 
-	// The coins start turning once the slide is on screen and the first has landed.
+	// Coins rotate only while this slide is active; pauses automatically when swiped away.
 	onMount(() => {
-		let delay: ReturnType<typeof setTimeout>;
-		const stop = whenActive(root, () => (delay = setTimeout(() => ((started = true), restart()), 1200)));
-		return () => (stop(), clearTimeout(delay), clearInterval(timer));
+		let delay: ReturnType<typeof setTimeout> | undefined;
+		const stop = observeActive(root, (active) => {
+			clearTimeout(delay);
+			clearInterval(timer);
+			if (active) {
+				if (started) {
+					restart();
+				} else {
+					delay = setTimeout(() => {
+						started = true;
+						restart();
+					}, 1200);
+				}
+			}
+		});
+		return () => {
+			stop();
+			clearTimeout(delay);
+			clearInterval(timer);
+		};
 	});
 
 	const hide = (e: Event) => ((e.currentTarget as HTMLElement).style.display = "none");
@@ -62,7 +79,7 @@
 						<button type="button" class="coin" on:click={() => pick(i)} aria-label="{a.category}: {a.title}" tabindex={Math.abs(k) > reach ? -1 : 0}>
 							<span class="face">
 								{#if a.imageUrl}
-									<img src={proxied(a.imageUrl)} alt="" on:error={hide} />
+									<img src={proxied(a.imageUrl)} alt="" decoding="async" on:error={hide} />
 								{:else}
 									<b class="font-headline">{a.value}</b>
 								{/if}
@@ -70,7 +87,7 @@
 						</button>
 						{#if k === 0 && started}
 							{#key current}
-								<span class="fuse" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" pathLength="100" /></svg></span>
+								<span class="fuse" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="glow" cx="50" cy="50" r="48" pathLength="100" /><circle cx="50" cy="50" r="48" pathLength="100" /></svg></span>
 							{/key}
 						{/if}
 					</li>
@@ -140,6 +157,7 @@
 		border-radius: 50%;
 		background: radial-gradient(closest-side, rgba(255, 201, 60, 0.38), rgba(255, 201, 60, 0.08) 55%, transparent);
 		animation: bloom 2.4s ease-in-out infinite alternate;
+		will-change: transform, opacity;
 		pointer-events: none;
 	}
 
@@ -150,6 +168,7 @@
 		background: repeating-conic-gradient(rgba(255, 220, 140, 0.16) 0 4deg, transparent 4deg 13deg);
 		-webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent 92%);
 		mask-image: radial-gradient(closest-side, #000 25%, transparent 92%);
+		will-change: transform;
 		animation: spin 48s linear infinite;
 	}
 
@@ -185,7 +204,8 @@
 		animation: deal 1s cubic-bezier(0.22, 1, 0.36, 1) calc(0.35s + var(--ak) * 0.12s) both;
 	}
 
-	.coins li.far { opacity: 0; pointer-events: none; }
+	.coins li.far { opacity: 0; visibility: hidden; pointer-events: none; }
+	.coins li.far .coin { animation-play-state: paused; }
 
 	@keyframes deal { from { opacity: 0; translate: 0 40%; } }
 
@@ -221,9 +241,19 @@
 			0 24px 36px -14px rgba(0, 0, 0, 0.85);
 	}
 
-	/* Coins away from the front fall into shadow. */
-	.coins li:not(.on) .face { filter: brightness(0.5) saturate(0.75); }
-	.face { transition: filter 0.9s ease; }
+	/* Coins away from the front fall into shadow via GPU-composited opacity overlay (no CSS filter repaint). */
+	.face::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		background: rgba(12, 10, 8, 0.52);
+		opacity: 0;
+		transition: opacity 0.7s ease;
+		z-index: 3;
+		pointer-events: none;
+	}
+	.coins li:not(.on) .face::before { opacity: 1; }
 
 	.face img {
 		position: absolute;
@@ -281,8 +311,12 @@
 		stroke-width: 1.6;
 		stroke-linecap: round;
 		stroke-dasharray: 100;
-		filter: drop-shadow(0 0 4px rgba(255, 201, 60, 0.8));
 		animation: fuse var(--hold) linear both;
+	}
+
+	.fuse circle.glow {
+		stroke-width: 4.5;
+		opacity: 0.28;
 	}
 
 	@keyframes fuse { from { stroke-dashoffset: 100; } }

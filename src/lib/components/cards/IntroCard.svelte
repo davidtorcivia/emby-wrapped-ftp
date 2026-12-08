@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { hoursOrMinutes, plural } from "$lib/utils/format";
 	import { posterUrl } from "$lib/utils/images";
+	import { generatedAvatarUrl } from "$lib/utils/avatar";
 	import { page } from "$app/stores";
 	import type { UserStats } from "$lib/server/stats";
 	import ShareButton from "../ui/ShareButton.svelte";
@@ -10,6 +11,14 @@
 
 	export let stats: UserStats;
 	export let userImageUrl: string | null;
+
+	let useFallbackAvatar = false;
+	$: fallbackAvatar = generatedAvatarUrl({
+		userId: stats.userId,
+		name: stats.username,
+		genre: stats.primaryGenre,
+	});
+	$: avatarSrc = !useFallbackAvatar && userImageUrl ? userImageUrl : fallbackAvatar;
 
 	$: watched = hoursOrMinutes(stats.totalMinutes);
 	// The whole year's distinct posters (older caches lack the pool: fall back to the top lists).
@@ -28,11 +37,15 @@
 
 	<div class="card-content">
 		<div class="starring fx-up" style="--d:450ms">
-			{#if userImageUrl}
-				<img class="avatar" src={userImageUrl} alt="" />
-			{:else}
-				<span class="avatar fallback font-headline">{stats.username.charAt(0)}</span>
-			{/if}
+			<img
+				class="avatar"
+				src={avatarSrc}
+				alt=""
+				decoding="async"
+				on:error={() => {
+					if (!useFallbackAvatar && avatarSrc !== fallbackAvatar) useFallbackAvatar = true;
+				}}
+			/>
 			<span class="label">Starring</span>
 		</div>
 
@@ -81,19 +94,12 @@
 	}
 
 	.avatar {
-		width: 34px;
-		height: 34px;
+		width: 40px;
+		height: 40px;
 		border-radius: 50%;
 		object-fit: cover;
 		border: 1.5px solid var(--accent);
-	}
-
-	.avatar.fallback {
-		display: grid;
-		place-items: center;
-		background: var(--accent);
-		color: var(--carbon);
-		font-size: 1.1rem;
+		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 	}
 
 	.name {

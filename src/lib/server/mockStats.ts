@@ -25,6 +25,7 @@ export function createMockStats(): UserStats {
         userId: 'demo',
         username: 'demo',
         year: 2026,
+        timeZone: 'America/New_York',
         generatedAt: new Date().toISOString(),
         totalMinutes: 12640,
         totalDays: 8.78,
@@ -79,8 +80,8 @@ export function createMockStats(): UserStats {
             showId: 'severance',
             stills: [],
             episodeCount: 7,
-            startTime: '2026-03-14T20:12:00',
-            endTime: '2026-03-15T01:38:00',
+            startTime: '2026-03-15T00:12:00.000Z',
+            endTime: '2026-03-15T05:38:00.000Z',
             totalMinutes: 326
         },
         bingeCount: 12,

@@ -46,7 +46,7 @@
 
 	<p class="fact fx-up" style="--d:1400ms">
 		<strong class="font-headline">{stats.lateNightPercentage}%</strong>
-		<span class="font-sub">of viewing started after 10 PM</span>
+		<span class="font-sub">of viewing was after 10 PM</span>
 	</p>
 </Scene>
 

@@ -69,13 +69,15 @@
 	/* Rays turning slowly behind the seal. */
 	.burst {
 		position: absolute;
-		width: 160cqmax;
+		width: 125cqmax;
 		aspect-ratio: 1;
 		background: repeating-conic-gradient(rgba(255, 255, 255, 0.07) 0 6deg, transparent 6deg 18deg);
 		/* Round and feathered, so no corners show as it turns. */
 		border-radius: 50%;
 		-webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
 		mask-image: radial-gradient(closest-side, #000 35%, transparent 100%);
+		will-change: transform;
+		contain: strict;
 		animation: spin 60s linear infinite;
 	}
 
@@ -101,6 +103,7 @@
 		inset: 0;
 		width: 100%;
 		height: 100%;
+		will-change: transform;
 		animation: spin 22s linear infinite;
 	}
 

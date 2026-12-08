@@ -1,11 +1,12 @@
 import { emby } from '$lib/server/emby';
 import { getPlaybackActivity } from './jellyfin';
 import { tmdb } from '$lib/server/tmdb';
-import { loadVideoActivity, backdropFor, type TopItem } from '$lib/server/stats';
+import { activityStartMs, daysForYear, loadVideoActivity, backdropFor, type TopItem } from '$lib/server/stats';
 import type { EmbyItem } from '$lib/server/emby';
 import { WRAPPED_YEAR, WRAPPED_SERVER_NAME } from '$lib/config';
 import { env } from '$env/dynamic/private';
 import { buildProfiles, viewerInput, type ViewerInput, type ViewerProfile } from '$lib/server/profiles';
+import { getDefaultTimeZone, getLocalDateParts } from '$lib/server/timezone';
 
 export interface ServerStats {
     totalUsers: number;
@@ -28,6 +29,7 @@ let cached: { stats: ServerStats; at: number } | null = null;
 let inFlight: Promise<ServerStats> | null = null;
 // Per-viewer personality and twin; kept out of ServerStats, which the landing page ships to browsers.
 let profiles = new Map<string, ViewerProfile>();
+let cachedViewers: ViewerInput[] = [];
 
 function refresh(): Promise<ServerStats> {
     inFlight ??= buildServerStats()
@@ -39,9 +41,18 @@ function refresh(): Promise<ServerStats> {
     return inFlight;
 }
 
-/** This viewer's personality and twin (built with the server stats). */
-export async function getProfile(userId: string): Promise<ViewerProfile | null> {
+/**
+ * This viewer's personality and twin (built with the server stats).
+ * When `localizedViewer` is supplied (computed in the visiting user's local timezone),
+ * their traits and percentiles are evaluated against the server cohort using their local clock.
+ */
+export async function getProfile(userId: string, localizedViewer?: ViewerInput): Promise<ViewerProfile | null> {
     await getServerStats();
+    if (localizedViewer && cachedViewers.length > 0) {
+        const merged = cachedViewers.map(v => (v.userId === userId ? localizedViewer : v));
+        if (!merged.some(v => v.userId === userId)) merged.push(localizedViewer);
+        return buildProfiles(merged).get(userId) ?? null;
+    }
     return profiles.get(userId) ?? null;
 }
 
@@ -71,12 +82,15 @@ async function buildServerStats(): Promise<ServerStats> {
     const users = await emby.getUsers();
 
     // Aggregate stats from all users in parallel (batch of 10)
-    let totalMinutes = 0;
+    const serverTz = getDefaultTimeZone(env.DEFAULT_TIMEZONE || env.SERVER_TIMEZONE);
+    const lookbackDays = daysForYear(WRAPPED_YEAR);
+    let totalSeconds = 0;
     let totalMovies = 0;
     let totalEpisodes = 0;
-    const monthlyMinutes = new Array(12).fill(0);
+    let activeUsers = 0;
+    const monthlySeconds = new Array(12).fill(0);
     // Keyed by Emby id (series id for episodes) so posters and backdrops come from the library.
-    type Entry = { name: string; minutes: number; count: number; imageId: string; item?: EmbyItem };
+    type Entry = { name: string; seconds: number; count: number; imageId: string; item?: EmbyItem };
     const showMap = new Map<string, Entry>();
     const movieMap = new Map<string, Entry>();
     const viewers: ViewerInput[] = [];
@@ -89,8 +103,8 @@ async function buildServerStats(): Promise<ServerStats> {
         const batchResults = await Promise.allSettled(
             batch.map(async (user) => {
                 try {
-                    const raw = await getPlaybackActivity(user, 400);
-                    const { videoActivity: activity, itemDetails } = await loadVideoActivity(user.Id, raw, WRAPPED_YEAR);
+                    const raw = await getPlaybackActivity(user, lookbackDays);
+                    const { videoActivity: activity, itemDetails } = await loadVideoActivity(user.Id, raw, WRAPPED_YEAR, serverTz);
                     return { user, activity, itemDetails };
                 } catch {
                     return null;
@@ -101,26 +115,21 @@ async function buildServerStats(): Promise<ServerStats> {
         for (const result of batchResults) {
             if (result.status === 'fulfilled' && result.value) {
                 const { user, activity, itemDetails } = result.value;
-                viewers.push(viewerInput(user, activity, itemDetails));
+                viewers.push(viewerInput(user, activity, itemDetails, serverTz));
+                if (activity.length > 0) activeUsers++;
 
                 for (const item of activity) {
-                    if (!item.date?.startsWith(String(WRAPPED_YEAR))) continue;
-                    const durationSeconds = parseInt(item.duration, 10) || 0;
-                    const minutes = Math.round(durationSeconds / 60);
+                    const durationSeconds = Math.max(0, parseInt(item.duration, 10) || 0);
+                    if (durationSeconds <= 0) continue;
 
-                    // Skip music
                     const itemType = item.item_type?.toLowerCase();
-                    if (itemType === 'audio' || itemType === 'musicalbum' || itemType === 'musicvideo') {
-                        continue;
-                    }
+                    if (itemType !== 'movie' && itemType !== 'episode') continue;
 
-                    totalMinutes += minutes;
+                    totalSeconds += durationSeconds;
 
-                    // Parse date for monthly breakdown
-                    const date = new Date(item.date);
-                    const month = date.getMonth();
-                    if (month >= 0 && month < 12) {
-                        monthlyMinutes[month] += minutes;
+                    const local = getLocalDateParts(activityStartMs(item, serverTz), serverTz);
+                    if (local.month >= 0 && local.month < 12) {
+                        monthlySeconds[local.month] += durationSeconds;
                     }
 
                     // Count by type
@@ -128,16 +137,16 @@ async function buildServerStats(): Promise<ServerStats> {
                     if (itemType === 'movie') {
                         totalMovies++;
                         const key = String(item.item_id);
-                        const existing = movieMap.get(key) || { name: details?.Name || item.item_name, minutes: 0, count: 0, imageId: key, item: details };
-                        existing.minutes += minutes;
+                        const existing = movieMap.get(key) || { name: details?.Name || item.item_name, seconds: 0, count: 0, imageId: key, item: details };
+                        existing.seconds += durationSeconds;
                         existing.count += 1;
                         movieMap.set(key, existing);
                     } else if (itemType === 'episode') {
                         totalEpisodes++;
                         const showName = details?.SeriesName || item.item_name.split(' - ')[0] || item.item_name;
                         const key = details?.SeriesId || showName;
-                        const existing = showMap.get(key) || { name: showName, minutes: 0, count: 0, imageId: details?.SeriesId || '', item: details };
-                        existing.minutes += minutes;
+                        const existing = showMap.get(key) || { name: showName, seconds: 0, count: 0, imageId: details?.SeriesId || '', item: details };
+                        existing.seconds += durationSeconds;
                         existing.count += 1;
                         if (!existing.item && details) existing.item = details;
                         showMap.set(key, existing);
@@ -147,12 +156,15 @@ async function buildServerStats(): Promise<ServerStats> {
         }
     }
 
+    const totalMinutes = Math.round(totalSeconds / 60);
+    const monthlyMinutes = monthlySeconds.map(s => Math.round(s / 60));
+
     // Find peak month
-    const peakMonth = monthlyMinutes.indexOf(Math.max(...monthlyMinutes));
+    const peakMonth = monthlySeconds.indexOf(Math.max(...monthlySeconds));
 
     // Top 12 of each: the lists show five, the landing's poster walls use the rest.
     const toTop = (map: Map<string, Entry>, kind: 'tv' | 'movie') => Promise.all(
-        [...map.entries()].sort((a, b) => b[1].minutes - a[1].minutes).slice(0, 12).map(async ([id, data]) => {
+        [...map.entries()].sort((a, b) => b[1].seconds - a[1].seconds).slice(0, 12).map(async ([id, data]) => {
             const tmdbUrl = await tmdb.findPosterUrl(data.name, kind);
             return {
                 id,
@@ -160,7 +172,7 @@ async function buildServerStats(): Promise<ServerStats> {
                 imageUrl: data.imageId ? emby.getImageUrl(data.imageId, 'Primary', 400) : tmdbUrl || '',
                 tmdbImageUrl: tmdbUrl || undefined,
                 backdropUrl: backdropFor(data.item),
-                minutes: Math.round(data.minutes),
+                minutes: Math.round(data.seconds / 60),
                 count: data.count
             } satisfies TopItem;
         })
@@ -170,12 +182,12 @@ async function buildServerStats(): Promise<ServerStats> {
     const posters = [...new Set(
         [...showMap.values(), ...movieMap.values()]
             .filter(e => e.imageId && (e.item?.SeriesPrimaryImageTag || e.item?.ImageTags?.Primary))
-            .sort((a, b) => b.minutes - a.minutes)
-            .map(e => emby.getImageUrl(e.imageId, 'Primary', 300))
+            .sort((a, b) => b.seconds - a.seconds)
+            .map(e => emby.getImageUrl(e.imageId, 'Primary', 220))
     )].slice(0, 60);
 
     const stats: ServerStats = {
-        totalUsers: users.length,
+        totalUsers: activeUsers || users.length,
         totalMinutes,
         totalMovies,
         totalEpisodes,
@@ -186,6 +198,7 @@ async function buildServerStats(): Promise<ServerStats> {
         posters
     };
 
+    cachedViewers = viewers;
     profiles = buildProfiles(viewers);
     console.log(`Server stats generated in ${Date.now() - startTime}ms`);
     return stats;

@@ -2,6 +2,16 @@ import { WRAPPED_YEAR } from '$lib/config';
 import { getPlaybackActivity } from './jellyfin';
 import { hoursMinutes, shortDuration } from '$lib/utils/format';
 import { emby, type PlaybackActivity, type EmbyItem } from './emby';
+import { env } from '$env/dynamic/private';
+import {
+    calendarDayDiff,
+    getDefaultTimeZone,
+    getLocalDateParts,
+    normalizeTimeZone,
+    parseUtcDateTime,
+    sliceIntervalByLocalHour,
+    wallTimeToEpochMs
+} from './timezone';
 
 export interface TopItem {
     id: string;
@@ -92,6 +102,8 @@ export interface UserStats {
     userId: string;
     username: string;
     year: number;
+    /** IANA timezone used to calculate local hours, days, months, streaks and binges. */
+    timeZone: string;
     generatedAt: string;
 
     totalMinutes: number;
@@ -172,32 +184,50 @@ export function parseDateTime(date: string, time: string): Date {
     return new Date(`${date}T${time}`);
 }
 
-/** Inverse of parseDateTime: the same zone-less local "YYYY-MM-DDTHH:MM:SS" the plugin reports. */
-function toLocalDateTime(d: Date): string {
-    const p = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+/** Exact UTC epoch ms for a playback row (uses DB-converted UTC timestamp when available). */
+export function activityStartMs(activity: PlaybackActivity, fallbackTz?: string): number {
+    if (activity.utc_timestamp) {
+        const ms = parseUtcDateTime(activity.utc_timestamp);
+        if (Number.isFinite(ms)) return ms;
+    }
+    const tz = fallbackTz || getDefaultTimeZone(env.SERVER_TIMEZONE);
+    return wallTimeToEpochMs(activity.date, activity.time, tz);
+}
+
+/** How many days back from today covers Dec 30 of `year - 1` (minimum 400). */
+export function daysForYear(year: number): number {
+    const startMs = Date.UTC(year - 1, 11, 30);
+    const diffDays = Math.ceil((Date.now() - startMs) / 86_400_000) + 2;
+    return Math.max(400, diffDays);
 }
 
 /**
  * A stuck/paused session is logged as back-to-back (or overlapping) rows for the same item.
- * Fold those into one play so it counts once; the runtime cap later trims its length.
+ * Fold those into one play so it counts once; overlapping intervals are clamped to their union
+ * so overlapping rows never double-count; the runtime cap later trims its length.
  */
-export function mergeContiguousPlays(activity: PlaybackActivity[]): PlaybackActivity[] {
+export function mergeContiguousPlays(activity: PlaybackActivity[], fallbackTz?: string): PlaybackActivity[] {
     const GAP_MS = 5 * 60 * 1000;
-    const start = (a: PlaybackActivity) => parseDateTime(a.date, a.time).getTime();
+    const start = (a: PlaybackActivity) => activityStartMs(a, fallbackTz);
     const sorted = activity.map(a => ({ ...a })).sort((a, b) => start(a) - start(b));
-    const open = new Map<number, { row: PlaybackActivity; end: number }>();
+    const open = new Map<number, { row: PlaybackActivity; start: number; end: number }>();
     const merged: PlaybackActivity[] = [];
     for (const row of sorted) {
         const s = start(row);
-        const e = s + parseInt(row.duration || '0', 10) * 1000;
+        const durSec = Math.max(0, parseInt(row.duration || '0', 10) || 0);
+        const e = s + durSec * 1000;
         const prev = open.get(row.item_id);
         if (prev && s <= prev.end + GAP_MS) {
-            prev.row.duration = String(parseInt(prev.row.duration || '0', 10) + parseInt(row.duration || '0', 10));
-            prev.end = Math.max(prev.end, e);
+            const prevDur = Math.max(0, parseInt(prev.row.duration || '0', 10) || 0);
+            const newEnd = Math.max(prev.end, e);
+            const maxSpanSec = Math.round((newEnd - prev.start) / 1000);
+            // Non-overlapping gaps keep exact active sum; overlapping rows clamp to spanned wall time.
+            const combined = s < prev.end ? Math.min(prevDur + durSec, maxSpanSec) : prevDur + durSec;
+            prev.row.duration = String(combined);
+            prev.end = newEnd;
             continue;
         }
-        open.set(row.item_id, { row, end: e });
+        open.set(row.item_id, { row, start: s, end: e });
         merged.push(row);
     }
     return merged;
@@ -255,7 +285,7 @@ export function posterPool(plays: PlaybackActivity[], itemDetails: Map<string, E
         const id = item?.SeriesId || String(activity.item_id);
         const hasArt = item?.SeriesId ? !!item.SeriesPrimaryImageTag : !!item?.ImageTags?.Primary;
         if (!hasArt) continue;
-        const entry = byTitle.get(id) || { minutes: 0, url: emby.getImageUrl(id, 'Primary', 300) };
+        const entry = byTitle.get(id) || { minutes: 0, url: emby.getImageUrl(id, 'Primary', 220) };
         entry.minutes += parseInt(activity.duration || '0', 10);
         byTitle.set(id, entry);
     }
@@ -279,26 +309,50 @@ export function backdropPool(plays: PlaybackActivity[], itemDetails: Map<string,
 
 /** Wide art for a movie, or its series' art for an episode; undefined when Emby has none. */
 export function backdropFor(item?: EmbyItem): string | undefined {
-    if (item?.BackdropImageTags?.length) return emby.getImageUrl(item.Id, 'Backdrop', 1280);
+    if (item?.BackdropImageTags?.length) return emby.getImageUrl(item.Id, 'Backdrop', 1000);
     if (item?.ParentBackdropItemId && item.ParentBackdropImageTags?.length) {
-        return emby.getImageUrl(item.ParentBackdropItemId, 'Backdrop', 1280);
+        return emby.getImageUrl(item.ParentBackdropItemId, 'Backdrop', 1000);
     }
 }
 
+const FALLBACK_MAX_SECONDS: Record<string, number> = {
+    movie: 4 * 3600,
+    episode: 2 * 3600
+};
+const LIVE_TV_SESSION_CAP_SECONDS = 8 * 3600;
+
 /**
- * The year's video plays, cleaned: stuck sessions merged and capped at runtime, episodes given
- * their series' genres, and live TV split out (channels have no runtime, title or genre).
+ * The year's video plays, cleaned: converted to user's local timezone for year boundary,
+ * cinema pre-rolls (ItemType="Video") excluded, stuck sessions merged and capped at runtime
+ * (with safe fallbacks for deleted items and stuck live TV), episodes given their series' genres,
+ * and live TV split out.
  */
-export async function loadVideoActivity(userId: string, allActivity: PlaybackActivity[], year: number) {
+export async function loadVideoActivity(
+    userId: string,
+    allActivity: PlaybackActivity[],
+    year: number,
+    timeZone?: string
+) {
+    const tz = normalizeTimeZone(timeZone) || getDefaultTimeZone(env.DEFAULT_TIMEZONE);
+    const serverTz = getDefaultTimeZone(env.SERVER_TIMEZONE);
+
     const inYear = allActivity.filter(a => {
-        if (!a.date.startsWith(String(year))) return false;
-        const itemType = a.item_type.toLowerCase();
-        return itemType !== 'audio' && itemType !== 'musicvideo';
+        const itemType = (a.item_type || '').toLowerCase();
+        if (itemType !== 'movie' && itemType !== 'episode' && itemType !== 'tvchannel') return false;
+        const dur = parseInt(a.duration || '0', 10) || 0;
+        if (dur <= 20) return false;
+        const ms = activityStartMs(a, serverTz);
+        return getLocalDateParts(ms, tz).year === year;
     });
+
     const isLiveTv = (a: PlaybackActivity) => a.item_type.toLowerCase() === 'tvchannel';
-    // ponytail: live TV is uncapped (no runtime); a stuck channel would still inflate this line
-    const liveTvMinutes = Math.round(inYear.filter(isLiveTv).reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60);
-    const videoActivity = mergeContiguousPlays(inYear.filter(a => !isLiveTv(a)));
+    // Cap individual live TV rows at 8h so a channel left on overnight doesn't inflate the year.
+    const liveTvMinutes = Math.round(
+        inYear
+            .filter(isLiveTv)
+            .reduce((sum, a) => sum + Math.min(LIVE_TV_SESSION_CAP_SECONDS, parseInt(a.duration || '0', 10) || 0), 0) / 60
+    );
+    const videoActivity = mergeContiguousPlays(inYear.filter(a => !isLiveTv(a)), serverTz);
 
     const itemDetails = new Map<string, EmbyItem>();
     const itemIdList = [...new Set(videoActivity.map(a => String(a.item_id)))];
@@ -330,14 +384,16 @@ export async function loadVideoActivity(userId: string, allActivity: PlaybackAct
     }
 
     // Playback Reporting logs stuck/paused sessions as ~24h per day; a single play can't outlast the item.
+    // Also apply a safe fallback cap if the item was deleted from Emby and lacks RunTimeTicks.
     for (const activity of videoActivity) {
+        const dur = Math.max(0, parseInt(activity.duration || '0', 10) || 0);
         const ticks = itemDetails.get(String(activity.item_id))?.RunTimeTicks;
-        if (!ticks) continue;
-        const runtimeSeconds = Math.ceil(ticks / 10_000_000);
-        if (parseInt(activity.duration || '0', 10) > runtimeSeconds) activity.duration = String(runtimeSeconds);
+        const type = activity.item_type.toLowerCase();
+        const capSeconds = ticks ? Math.ceil(ticks / 10_000_000) : (FALLBACK_MAX_SECONDS[type] ?? 4 * 3600);
+        if (dur > capSeconds) activity.duration = String(capSeconds);
     }
 
-    return { videoActivity, liveTvMinutes, itemDetails, seriesDetails };
+    return { videoActivity, liveTvMinutes, itemDetails, seriesDetails, timeZone: tz };
 }
 
 /**
@@ -378,15 +434,31 @@ export function normalizeGenres(genres: string[]): string[] {
 }
 
 /**
- * Aggregate playback data into a rich year-in-review story.
+ * Aggregate playback data into a rich year-in-review story in the user's local timezone.
+ * Also returns cleaned `videoActivity` & `itemDetails` so profile traits can be localized
+ * without re-querying Emby.
  */
-export async function aggregateUserStats(userId: string, username: string, year: number = WRAPPED_YEAR): Promise<UserStats> {
-    const allActivity = await getPlaybackActivity({ Id: userId, Name: username }, 400);
-    const { videoActivity, liveTvMinutes, itemDetails, seriesDetails } = await loadVideoActivity(userId, allActivity, year);
+export async function aggregateUserStatsWithActivity(
+    userId: string,
+    username: string,
+    year: number = WRAPPED_YEAR,
+    timeZone?: string
+): Promise<{
+    stats: UserStats;
+    videoActivity: PlaybackActivity[];
+    itemDetails: Map<string, EmbyItem>;
+    timeZone: string;
+}> {
+    const serverTz = getDefaultTimeZone(env.SERVER_TIMEZONE);
+    const tz = normalizeTimeZone(timeZone) || getDefaultTimeZone(env.DEFAULT_TIMEZONE);
+    const allActivity = await getPlaybackActivity({ Id: userId, Name: username }, daysForYear(year));
+    const { videoActivity, liveTvMinutes, itemDetails, seriesDetails } = await loadVideoActivity(userId, allActivity, year, tz);
 
     const audioActivity = allActivity.filter(a => {
-        if (!a.date.startsWith(String(year))) return false;
-        return a.item_type.toLowerCase() === 'audio';
+        if ((a.item_type || '').toLowerCase() !== 'audio') return false;
+        const dur = parseInt(a.duration || '0', 10) || 0;
+        if (dur <= 20) return false;
+        return getLocalDateParts(activityStartMs(a, serverTz), tz).year === year;
     });
 
     const totalPlays = videoActivity.length;
@@ -406,14 +478,14 @@ export async function aggregateUserStats(userId: string, username: string, year:
     // fullPlays: plays covering at least half the runtime, so skipped-through starts aren't "rewatches"
     const itemPlayStats = new Map<string, { minutes: number; count: number; fullPlays: number; activity: PlaybackActivity }>();
 
-    const totalMinutesExact = videoActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60;
+    const totalMinutesExact = videoActivity.reduce((sum, a) => sum + (parseInt(a.duration || '0', 10) || 0), 0) / 60;
     const totalMinutes = Math.round(totalMinutesExact);
-    const totalDays = Math.round(totalMinutes / 1440 * 100) / 100;
+    const totalDays = Math.round((totalMinutes / 1440) * 100) / 100;
 
     for (const activity of videoActivity) {
         const itemId = String(activity.item_id);
         const item = itemDetails.get(itemId);
-        const minutes = parseInt(activity.duration || '0', 10) / 60;
+        const minutes = (parseInt(activity.duration || '0', 10) || 0) / 60;
         const itemType = activity.item_type.toLowerCase();
 
         const play = itemPlayStats.get(itemId) || { minutes: 0, count: 0, fullPlays: 0, activity };
@@ -423,7 +495,8 @@ export async function aggregateUserStats(userId: string, username: string, year:
         if (runtimeMinutes ? minutes >= runtimeMinutes / 2 : minutes >= 20) play.fullPlays += 1;
         itemPlayStats.set(itemId, play);
 
-        const productionYear = getItemYear(item);
+        const seriesForDecade = itemType === 'episode' && item?.SeriesId ? seriesDetails.get(item.SeriesId) : undefined;
+        const productionYear = getItemYear(item) ?? getItemYear(seriesForDecade);
         if (productionYear) {
             const decade = `${Math.floor(productionYear / 10) * 10}s`;
             decadeMinutes.set(decade, (decadeMinutes.get(decade) || 0) + minutes);
@@ -458,7 +531,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             existing.count += 1;
             movieStats.set(itemId, existing);
 
-            if (item?.Genres) {
+            if (item?.Genres?.length) {
                 for (const genre of item.Genres) {
                     genreMinutes.set(genre, (genreMinutes.get(genre) || 0) + minutes / item.Genres.length);
                 }
@@ -481,7 +554,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
             if (item?.SeriesId && !existing.seriesId) existing.seriesId = item.SeriesId;
             showStats.set(showId, existing);
 
-            if (item?.Genres) {
+            if (item?.Genres?.length) {
                 for (const genre of item.Genres) {
                     genreMinutes.set(genre, (genreMinutes.get(genre) || 0) + minutes / item.Genres.length);
                 }
@@ -518,6 +591,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
                 imageId = episodeWithSeriesId?.SeriesId || id;
             }
 
+            const series = seriesDetails.get(imageId);
             const sampleEpisode = [...stats.episodes].map(episodeId => itemDetails.get(episodeId)).find(Boolean);
             return {
                 id,
@@ -527,62 +601,105 @@ export async function aggregateUserStats(userId: string, username: string, year:
                 count: stats.count,
                 episodes: stats.episodes.size,
                 seriesId: imageId,
-                rating: sampleEpisode?.CommunityRating,
-                year: getItemYear(sampleEpisode) || undefined,
-                backdropUrl: backdropFor(sampleEpisode)
+                rating: series?.CommunityRating ?? sampleEpisode?.CommunityRating,
+                year: getItemYear(series) ?? getItemYear(sampleEpisode) ?? undefined,
+                backdropUrl: backdropFor(series) ?? backdropFor(sampleEpisode)
             };
         });
 
     const totalGenresExplored = genreMinutes.size;
-    const totalGenreMinutes = totalMinutesExact || 1;
+    const totalGenreMinutes = [...genreMinutes.values()].reduce((a, b) => a + b, 0) || 1;
     const allGenreStats = [...genreMinutes.entries()]
         .sort((a, b) => b[1] - a[1])
         .map(([name, minutes]) => ({
             name,
             minutes: Math.round(minutes),
+            share: minutes / totalGenreMinutes,
             percentage: Math.round((minutes / totalGenreMinutes) * 100)
         }));
-    const topGenres: GenreStat[] = allGenreStats.slice(0, Math.max(5, Math.min(8, allGenreStats.length))).map(genre => ({
+    const topGenres: GenreStat[] = allGenreStats.slice(0, Math.max(5, Math.min(8, allGenreStats.length))).map(({ share: _share, ...genre }) => ({
         ...genre,
         posters: topTitles(videoActivity.filter(a => itemDetails.get(String(a.item_id))?.Genres?.includes(genre.name)), itemDetails, 4).map(t => t.imageUrl)
     }));
 
+    // Time-of-day, day-of-week, and monthly heatmaps computed in the user's local timezone,
+    // distributing each play's exact duration across the local hours/days actually watched.
     const hours = new Array(24).fill(0);
     const days = new Array(7).fill(0);
     const months = new Array(12).fill(0);
-    const titlesByMonth = Array.from({ length: 12 }, () => new Map<string, { minutes: number; activity: PlaybackActivity; item?: EmbyItem }>());
+    type TitleBucket = Map<string, { minutes: number; activity: PlaybackActivity; item?: EmbyItem }>;
+    const titlesByMonth: TitleBucket[] = Array.from({ length: 12 }, () => new Map());
+    const titlesByHour: TitleBucket[] = Array.from({ length: 24 }, () => new Map());
+    const titlesByDay: TitleBucket[] = Array.from({ length: 7 }, () => new Map());
     const minutesByDate = new Map<string, number>();
 
-    for (const activity of videoActivity) {
-        const date = parseDateTime(activity.date, activity.time);
-        const minutes = parseInt(activity.duration || '0', 10) / 60;
+    const addToBucket = (bucket: TitleBucket, key: string, minutes: number, activity: PlaybackActivity, item?: EmbyItem) => {
+        const entry = bucket.get(key) || { minutes: 0, activity, item };
+        entry.minutes += minutes;
+        bucket.set(key, entry);
+    };
 
-        hours[date.getHours()] += minutes;
-        days[date.getDay()] += minutes;
-        months[date.getMonth()] += minutes;
+    for (const activity of videoActivity) {
+        const startMs = activityStartMs(activity, serverTz);
+        const durSec = Math.max(0, parseInt(activity.duration || '0', 10) || 0);
+        if (durSec <= 0) continue;
+        const startLocal = getLocalDateParts(startMs, tz);
         const item = itemDetails.get(String(activity.item_id));
         const titleKey = item?.SeriesId || String(activity.item_id);
-        const monthMap = titlesByMonth[date.getMonth()];
-        const entry = monthMap.get(titleKey) || { minutes: 0, activity, item };
-        entry.minutes += minutes;
-        monthMap.set(titleKey, entry);
-        minutesByDate.set(activity.date, (minutesByDate.get(activity.date) || 0) + minutes);
+
+        const slices = sliceIntervalByLocalHour(startMs, durSec, tz);
+        for (const s of slices) {
+            hours[s.hour] += s.minutes;
+            days[s.dayOfWeek] += s.minutes;
+            addToBucket(titlesByHour[s.hour], titleKey, s.minutes, activity, item);
+            addToBucket(titlesByDay[s.dayOfWeek], titleKey, s.minutes, activity, item);
+
+            // Keep year-end midnight spillover inside the wrapped year so month/date sums stay exact.
+            const m = s.year === year ? s.month : startLocal.month;
+            const dateKey = s.year === year ? s.dateKey : startLocal.dateKey;
+            months[m] += s.minutes;
+            addToBucket(titlesByMonth[m], titleKey, s.minutes, activity, item);
+            minutesByDate.set(dateKey, (minutesByDate.get(dateKey) || 0) + s.minutes);
+        }
     }
+
+    const bucketToTitleArt = (bucket: TitleBucket, n: number): TitleArt[] =>
+        [...bucket.values()]
+            .sort((a, b) => b.minutes - a.minutes)
+            .slice(0, n)
+            .map(({ activity, item }) => ({
+                name: displayNameForActivity(activity, item),
+                imageUrl: imageForActivity(activity, item),
+                backdropUrl: backdropFor(item)
+            }));
 
     const monthTitles = titlesByMonth.map(map => {
         const top = [...map.values()].sort((a, b) => b.minutes - a.minutes)[0];
         return top ? { name: displayNameForActivity(top.activity, top.item), imageUrl: imageForActivity(top.activity, top.item) } : null;
     });
 
-    const peakHour = hours.indexOf(Math.max(...hours));
+    // Peak 2-hour window (matching WatchingClockCard's highlighted 2h window).
+    let peakHour = 0;
+    let bestWindow = -1;
+    for (let h = 0; h < 24; h++) {
+        const windowMins = hours[h] + hours[(h + 1) % 24];
+        if (windowMins > bestWindow || (windowMins === bestWindow && hours[h] > hours[peakHour])) {
+            bestWindow = windowMins;
+            peakHour = h;
+        }
+    }
     const peakDay = days.indexOf(Math.max(...days));
     const peakMonth = months.indexOf(Math.max(...months));
-    const peakHourMinutes = Math.round(hours[peakHour] || 0);
-    const peakHourTitles = topTitles(videoActivity.filter(a => {
-        const h = parseDateTime(a.date, a.time).getHours();
-        return h === peakHour || h === (peakHour + 1) % 24;
-    }), itemDetails, 8);
-    const peakDayTitles = topTitles(videoActivity.filter(a => parseDateTime(a.date, a.time).getDay() === peakDay), itemDetails, 8);
+    const peakHourMinutes = Math.round(Math.max(0, bestWindow));
+
+    const peakHourBucket: TitleBucket = new Map();
+    for (const h of [peakHour, (peakHour + 1) % 24]) {
+        for (const [k, v] of titlesByHour[h]) {
+            addToBucket(peakHourBucket, k, v.minutes, v.activity, v.item);
+        }
+    }
+    const peakHourTitles = bucketToTitleArt(peakHourBucket, 8);
+    const peakDayTitles = bucketToTitleArt(titlesByDay[peakDay], 8);
     const peakHourTitle = peakHourTitles[0] ?? null;
     const peakDayTitle = peakDayTitles[0] ?? null;
     const artOf = (titles: TitleArt[]) => titles.map(t => t.backdropUrl).filter((u): u is string => !!u);
@@ -593,9 +710,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
     let longestStreak = activeDateKeys.length > 0 ? 1 : 0;
     let currentStreak = activeDateKeys.length > 0 ? 1 : 0;
     for (let i = 1; i < activeDateKeys.length; i++) {
-        const prev = new Date(`${activeDateKeys[i - 1]}T00:00:00`).getTime();
-        const curr = new Date(`${activeDateKeys[i]}T00:00:00`).getTime();
-        if (Math.round((curr - prev) / 86400000) === 1) {
+        if (calendarDayDiff(activeDateKeys[i], activeDateKeys[i - 1]) === 1) {
             currentStreak += 1;
         } else {
             longestStreak = Math.max(longestStreak, currentStreak);
@@ -609,111 +724,153 @@ export async function aggregateUserStats(userId: string, username: string, year:
         ? { date: biggestDayEntry[0], minutes: Math.round(biggestDayEntry[1]) }
         : null;
 
-    const nightMinutes = hours.slice(21, 24).reduce((a, b) => a + b, 0) + hours.slice(0, 3).reduce((a, b) => a + b, 0);
-    const lateNightMinutes = hours.slice(22, 24).reduce((a, b) => a + b, 0) + hours.slice(0, 3).reduce((a, b) => a + b, 0);
-    const morningMinutes = hours.slice(5, 10).reduce((a, b) => a + b, 0);
+    // Unified with profiles.ts: late night is 10 PM – 4 AM; morning is 5 AM – 12 PM.
+    const lateNightMinutes = hours.slice(22, 24).reduce((a, b) => a + b, 0) + hours.slice(0, 4).reduce((a, b) => a + b, 0);
+    const morningMinutes = hours.slice(5, 12).reduce((a, b) => a + b, 0);
     const weekendMinutes = days[0] + days[6];
     const weekdayMinutes = days.slice(1, 6).reduce((a, b) => a + b, 0);
 
-    const isNightOwl = totalMinutes > 0 && nightMinutes > totalMinutes * 0.3;
-    const isEarlyBird = totalMinutes > 0 && morningMinutes > totalMinutes * 0.25;
+    const isNightOwl = totalMinutesExact > 0 && lateNightMinutes > totalMinutesExact * 0.3;
+    const isEarlyBird = totalMinutesExact > 0 && morningMinutes > totalMinutesExact * 0.25;
     const isWeekendWarrior = weekdayMinutes > 0 && weekendMinutes > weekdayMinutes * (2 / 5) * 1.5;
 
-    const seriesIdsByDateAndName = new Map<string, string>();
+    // Binge detection: group episodes by show across the full year so late-night runs that
+    // cross midnight stay intact as one unbroken binge session.
+    const seriesIdsByShowName = new Map<string, string>();
     for (const ep of episodes) {
         const item = itemDetails.get(String(ep.item_id));
         const showName = displayNameForActivity(ep, item);
-        const nameKey = `${ep.date}|${showName.toLowerCase().replace(/\s+/g, '_')}`;
-        if (item?.SeriesId && !seriesIdsByDateAndName.has(nameKey)) seriesIdsByDateAndName.set(nameKey, item.SeriesId);
+        const nameKey = showName.toLowerCase().replace(/\s+/g, '_');
+        if (item?.SeriesId && !seriesIdsByShowName.has(nameKey)) seriesIdsByShowName.set(nameKey, item.SeriesId);
     }
 
-    const episodesByDateAndShow = new Map<string, PlaybackActivity[]>();
+    const episodesByShow = new Map<string, { showName: string; eps: PlaybackActivity[] }>();
+    const episodesByLocalDateAndShow = new Map<string, PlaybackActivity[]>();
     for (const ep of episodes) {
         const item = itemDetails.get(String(ep.item_id));
         const showName = displayNameForActivity(ep, item);
-        const nameKey = `${ep.date}|${showName.toLowerCase().replace(/\s+/g, '_')}`;
-        const showId = item?.SeriesId || seriesIdsByDateAndName.get(nameKey) || showName.toLowerCase().replace(/\s+/g, '_');
-        const dateKey = `${ep.date}|${showId}`;
+        const nameKey = showName.toLowerCase().replace(/\s+/g, '_');
+        const showId = item?.SeriesId || seriesIdsByShowName.get(nameKey) || nameKey;
 
-        if (!episodesByDateAndShow.has(dateKey)) episodesByDateAndShow.set(dateKey, []);
-        episodesByDateAndShow.get(dateKey)!.push(ep);
+        let group = episodesByShow.get(showId);
+        if (!group) {
+            group = { showName, eps: [] };
+            episodesByShow.set(showId, group);
+        }
+        group.eps.push(ep);
+
+        const localDateKey = getLocalDateParts(activityStartMs(ep, serverTz), tz).dateKey;
+        const dateShowKey = `${localDateKey}|${showId}`;
+        if (!episodesByLocalDateAndShow.has(dateShowKey)) episodesByLocalDateAndShow.set(dateShowKey, []);
+        episodesByLocalDateAndShow.get(dateShowKey)!.push(ep);
+    }
+
+    // Count distinct local days with 3+ unique episodes of one show (avg >= 10m)
+    const bingeDays = new Set<string>();
+    for (const [key, eps] of episodesByLocalDateAndShow.entries()) {
+        const uniqueMap = new Map<string, number>();
+        for (const e of eps) {
+            const id = String(e.item_id);
+            uniqueMap.set(id, (uniqueMap.get(id) || 0) + (parseInt(e.duration || '0', 10) || 0));
+        }
+        if (uniqueMap.size < 3) continue;
+        const dayMinutes = [...uniqueMap.values()].reduce((s, d) => s + d, 0) / 60;
+        if (dayMinutes / uniqueMap.size >= 10) bingeDays.add(key.split('|')[0]);
     }
 
     const bingeSessions: BingeSession[] = [];
-    const bingeDays = new Set<string>();
     const SESSION_GAP_MS = 60 * 60 * 1000;
-    const startMs = (e: PlaybackActivity) => parseDateTime(e.date, e.time).getTime();
-    const endMs = (e: PlaybackActivity) => startMs(e) + parseInt(e.duration || '0', 10) * 1000;
-    for (const [key, eps] of episodesByDateAndShow.entries()) {
-        const showId = key.split('|')[1];
-        const firstItem = itemDetails.get(String(eps[0].item_id));
-        const showName = displayNameForActivity(eps[0], firstItem);
-        const uniqueEpisodes = [...new Map(eps.map(e => [String(e.item_id), e])).values()];
+    const epStartMs = (e: PlaybackActivity) => activityStartMs(e, serverTz);
+    const epEndMs = (e: PlaybackActivity) => epStartMs(e) + (parseInt(e.duration || '0', 10) || 0) * 1000;
 
-        if (uniqueEpisodes.length < 3) continue;
-        const dayMinutes = uniqueEpisodes.reduce((sum, e) => sum + parseInt(e.duration || '0', 10), 0) / 60;
-        if (dayMinutes / uniqueEpisodes.length < 10) continue;
-        bingeDays.add(key.split('|')[0]);
-
-        // A day can hold several sittings; only an unbroken run is a "session".
-        uniqueEpisodes.sort((a, b) => startMs(a) - startMs(b));
+    for (const [showId, { showName, eps }] of episodesByShow.entries()) {
+        const sorted = [...eps].sort((a, b) => epStartMs(a) - epStartMs(b));
         const runs: PlaybackActivity[][] = [];
-        for (const ep of uniqueEpisodes) {
+        for (const ep of sorted) {
             const run = runs[runs.length - 1];
-            if (run && startMs(ep) - endMs(run[run.length - 1]) <= SESSION_GAP_MS) run.push(ep);
-            else runs.push([ep]);
+            if (run && epStartMs(ep) - epEndMs(run[run.length - 1]) <= SESSION_GAP_MS) {
+                run.push(ep);
+            } else {
+                runs.push([ep]);
+            }
         }
         for (const run of runs) {
-            if (run.length < 3) continue;
-            const last = run[run.length - 1];
+            // Deduplicate repeated starts of the same episode inside one run (preserving watch order).
+            const seen = new Map<string, { ep: PlaybackActivity; durationSec: number }>();
+            for (const ep of run) {
+                const id = String(ep.item_id);
+                const dur = parseInt(ep.duration || '0', 10) || 0;
+                const existing = seen.get(id);
+                if (existing) existing.durationSec += dur;
+                else seen.set(id, { ep, durationSec: dur });
+            }
+            const uniqueRun = [...seen.values()];
+            if (uniqueRun.length < 3) continue;
+
+            const runMinutes = uniqueRun.reduce((sum, u) => sum + u.durationSec, 0) / 60;
+            if (runMinutes / uniqueRun.length < 10) continue;
+
+            const firstEp = run[0];
+            const lastEp = run[run.length - 1];
+            const runStart = epStartMs(firstEp);
+            const runEnd = Math.max(...run.map(epEndMs));
+            const firstItem = itemDetails.get(String(firstEp.item_id));
+            // Also include cross-midnight binges' start day in bingeDays
+            bingeDays.add(getLocalDateParts(runStart, tz).dateKey);
+
             bingeSessions.push({
                 showName,
                 showId,
-                episodeCount: run.length,
-                startTime: `${run[0].date}T${run[0].time}`,
-                endTime: toLocalDateTime(new Date(endMs(last))),
-                totalMinutes: Math.round(run.reduce((sum, e) => sum + parseInt(e.duration || '0', 10), 0) / 60),
-                stills: run
-                    .filter(e => itemDetails.get(String(e.item_id))?.ImageTags?.Primary)
-                    .map(e => emby.getImageUrl(String(e.item_id), 'Primary', 320)),
-                backdropUrl: backdropFor(firstItem)
+                episodeCount: uniqueRun.length,
+                startTime: new Date(runStart).toISOString(),
+                endTime: new Date(runEnd).toISOString(),
+                totalMinutes: Math.round(runMinutes),
+                // Preserve 1:1 episode-index alignment so a missing still doesn't shift subsequent episodes.
+                stills: uniqueRun.map(({ ep }) =>
+                    itemDetails.get(String(ep.item_id))?.ImageTags?.Primary
+                        ? emby.getImageUrl(String(ep.item_id), 'Primary', 320)
+                        : ''
+                ),
+                backdropUrl: backdropFor(seriesDetails.get(showId)) ?? backdropFor(firstItem)
             });
         }
     }
 
     const longestBinge = bingeSessions.length > 0
-        ? bingeSessions.filter(b => b.episodeCount <= 20).sort((a, b) => b.episodeCount - a.episodeCount)[0] || null
+        ? bingeSessions
+            .filter(b => b.episodeCount <= 20)
+            .sort((a, b) => b.episodeCount - a.episodeCount || b.totalMinutes - a.totalMinutes)[0] || null
         : null;
 
     const watchArt = (a: PlaybackActivity) => {
         const item = itemDetails.get(String(a.item_id));
         return { imageUrl: imageForActivity(a, item), backdropUrl: backdropFor(item) };
     };
-    const sortedActivity = [...videoActivity].sort((a, b) => parseDateTime(a.date, a.time).getTime() - parseDateTime(b.date, b.time).getTime());
+    const sortedActivity = [...videoActivity].sort((a, b) => activityStartMs(a, serverTz) - activityStartMs(b, serverTz));
     const firstWatch = sortedActivity.length > 0 ? {
         id: String(sortedActivity[0].item_id),
         name: sortedActivity[0].item_name,
-        date: sortedActivity[0].date,
+        date: getLocalDateParts(activityStartMs(sortedActivity[0], serverTz), tz).dateKey,
         type: sortedActivity[0].item_type,
         ...watchArt(sortedActivity[0])
     } : null;
     const lastWatch = sortedActivity.length > 0 ? {
         id: String(sortedActivity[sortedActivity.length - 1].item_id),
         name: sortedActivity[sortedActivity.length - 1].item_name,
-        date: sortedActivity[sortedActivity.length - 1].date,
+        date: getLocalDateParts(activityStartMs(sortedActivity[sortedActivity.length - 1], serverTz), tz).dateKey,
         type: sortedActivity[sortedActivity.length - 1].item_type,
         ...watchArt(sortedActivity[sortedActivity.length - 1])
     } : null;
 
     let musicStats: MusicStats | undefined;
     if (audioActivity.length > 0) {
-        const musicMinutes = Math.round(audioActivity.reduce((sum, a) => sum + parseInt(a.duration || '0', 10), 0) / 60);
+        const musicMinutes = Math.round(audioActivity.reduce((sum, a) => sum + (parseInt(a.duration || '0', 10) || 0), 0) / 60);
         const artistMinutes = new Map<string, { minutes: number; count: number }>();
 
         for (const track of audioActivity) {
             const parts = track.item_name.split(' - ');
             const artist = parts.length > 1 ? parts[0] : 'Unknown Artist';
-            const minutes = parseInt(track.duration || '0', 10) / 60;
+            const minutes = (parseInt(track.duration || '0', 10) || 0) / 60;
             const existing = artistMinutes.get(artist) || { minutes: 0, count: 0 };
             existing.minutes += minutes;
             existing.count += 1;
@@ -731,7 +888,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         };
     }
 
-    const totalDecadeMinutes = totalMinutesExact || 1;
+    const totalDecadeMinutes = [...decadeMinutes.values()].reduce((a, b) => a + b, 0) || 1;
     const decades: DecadeStat[] = [...decadeMinutes.entries()]
         .sort((a, b) => b[1] - a[1])
         .slice(0, 5)
@@ -814,16 +971,21 @@ export async function aggregateUserStats(userId: string, username: string, year:
             year: getItemYear(isShow ? series : item) ?? undefined,
             runtime: !isShow && item?.RunTimeTicks ? item.RunTimeTicks / 600_000_000 : undefined
         };
-        const minutes = parseInt(activity.duration || '0', 10) / 60;
-        const at = parseDateTime(activity.date, activity.time);
+        const durSec = Math.max(0, parseInt(activity.duration || '0', 10) || 0);
+        const minutes = durSec / 60;
+        const startMs = activityStartMs(activity, serverTz);
+        const startLocal = getLocalDateParts(startMs, tz);
         t.minutes += minutes;
-        t.days.add(activity.date);
-        if (at.getHours() < 5) t.lateMinutes += minutes;
+        t.days.add(startLocal.dateKey);
+        // Count actual local minutes watched between midnight and 5 AM
+        for (const s of sliceIntervalByLocalHour(startMs, durSec, tz)) {
+            if (s.hour < 5) t.lateMinutes += s.minutes;
+        }
         if (isShow) t.episodes.add(itemId);
-        // How soon after release: an episode's air date, or a film's premiere.
-        const premiere = item?.PremiereDate ? new Date(item.PremiereDate) : null;
-        if (premiere && premiere.getFullYear() === year && minutes >= 10) {
-            const gap = Math.floor((at.getTime() - premiere.getTime()) / 86_400_000);
+        // How soon after release: calendar-day difference in user's local timezone.
+        const premiereDateKey = item?.PremiereDate ? item.PremiereDate.slice(0, 10) : null;
+        if (premiereDateKey && /^\d{4}-\d{2}-\d{2}$/.test(premiereDateKey) && Number(premiereDateKey.slice(0, 4)) === year && minutes >= 10) {
+            const gap = calendarDayDiff(startLocal.dateKey, premiereDateKey);
             if (gap >= 0 && (t.premiereGap === undefined || gap < t.premiereGap)) t.premiereGap = gap;
         }
         titles.set(key, t);
@@ -898,10 +1060,11 @@ export async function aggregateUserStats(userId: string, username: string, year:
     const strongestSingleMinutes = Math.max(topShows[0]?.minutes || 0, topMovies[0]?.minutes || 0);
     const obsessionIndex = totalMinutes > 0 ? Math.round((strongestSingleMinutes / totalMinutes) * 100) : 0;
 
-    return {
+    const stats: UserStats = {
         userId,
         username,
         year,
+        timeZone: tz,
         generatedAt: new Date().toISOString(),
         totalMinutes,
         totalDays,
@@ -937,7 +1100,7 @@ export async function aggregateUserStats(userId: string, username: string, year:
         peakMonthMinutes,
         activeDays: activeDateKeys.length,
         longestStreak,
-        averageMinutesPerActiveDay: activeDateKeys.length > 0 ? Math.round(totalMinutes / activeDateKeys.length) : 0,
+        averageMinutesPerActiveDay: activeDateKeys.length > 0 ? Math.round(totalMinutesExact / activeDateKeys.length) : 0,
         biggestDay,
         weekendPercentage: totalMinutesExact > 0 ? Math.min(100, Math.round((weekendMinutes / totalMinutesExact) * 100)) : 0,
         lateNightPercentage: totalMinutesExact > 0 ? Math.min(100, Math.round((lateNightMinutes / totalMinutesExact) * 100)) : 0,
@@ -953,11 +1116,11 @@ export async function aggregateUserStats(userId: string, username: string, year:
         primaryGenrePercentage: topGenres.length > 0 ? topGenres[0].percentage : 0,
         secondaryGenre: topGenres.length > 1 ? topGenres[1].name : null,
         genreDiversity: allGenreStats.length > 0
-            ? 1 - (allGenreStats.reduce((sum, g) => sum + Math.pow(g.percentage / 100, 2), 0))
+            ? Math.max(0, 1 - allGenreStats.reduce((sum, g) => sum + g.share * g.share, 0))
             : 0,
         movieToTvRatio: episodes.length > 0
-            ? (movies.reduce((sum, m) => sum + parseInt(m.duration || '0', 10), 0) / 60) /
-            Math.max(1, episodes.reduce((sum, e) => sum + parseInt(e.duration || '0', 10), 0) / 60)
+            ? (movies.reduce((sum, m) => sum + (parseInt(m.duration || '0', 10) || 0), 0) / 60) /
+            Math.max(1, episodes.reduce((sum, e) => sum + (parseInt(e.duration || '0', 10) || 0), 0) / 60)
             : uniqueMovieIds.size > 0 ? 10 : 0,
         decades,
         topActors,
@@ -970,4 +1133,19 @@ export async function aggregateUserStats(userId: string, username: string, year:
         awards,
         obsessionIndex
     };
+
+    return { stats, videoActivity, itemDetails, timeZone: tz };
+}
+
+/**
+ * Aggregate playback data into a rich year-in-review story.
+ */
+export async function aggregateUserStats(
+    userId: string,
+    username: string,
+    year: number = WRAPPED_YEAR,
+    timeZone?: string
+): Promise<UserStats> {
+    const { stats } = await aggregateUserStatsWithActivity(userId, username, year, timeZone);
+    return stats;
 }

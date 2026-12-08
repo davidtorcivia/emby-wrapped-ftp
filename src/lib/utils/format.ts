@@ -2,9 +2,10 @@
  * Format minutes into human-readable duration
  */
 export function formatDuration(minutes: number): { days: number; hours: number; minutes: number; formatted: string } {
-    const days = Math.floor(minutes / 1440);
-    const hours = Math.floor((minutes % 1440) / 60);
-    const mins = Math.round(minutes % 60);
+    const total = Math.max(0, Math.round(minutes));
+    const days = Math.floor(total / 1440);
+    const hours = Math.floor((total % 1440) / 60);
+    const mins = total % 60;
 
     let formatted = '';
     if (days > 0) {
@@ -120,7 +121,16 @@ export function formatMonthShort(month: number): string {
  * Format date nicely
  */
 export function formatDate(dateStr: string): string {
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? new Date(`${dateStr}T00:00:00`) : new Date(dateStr);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'UTC'
+        });
+    }
+    const date = new Date(dateStr);
     return date.toLocaleDateString('en-US', {
         month: 'long',
         day: 'numeric',
@@ -167,22 +177,23 @@ export function plural(n: number, word: string): string {
 
 /** Whole hours, or minutes when under an hour, so light viewers don't see "0 hours" or "1 hours". */
 export function hoursOrMinutes(minutes: number): { value: number; unit: string } {
-    if (minutes < 60) {
-        const m = Math.round(minutes);
+    const m = Math.max(0, Math.round(minutes));
+    if (m < 60) {
         return { value: m, unit: plural(m, 'minute') };
     }
-    const h = Math.round(minutes / 60);
+    const h = Math.round(m / 60);
     return { value: h, unit: plural(h, 'hour') };
 }
 
 /** "41m" under an hour, otherwise rounded "3h": for tight labels. */
 export function shortDuration(minutes: number): string {
-    return minutes < 60 ? `${Math.round(minutes)}m` : `${Math.round(minutes / 60)}h`;
+    const m = Math.max(0, Math.round(minutes));
+    return m < 60 ? `${m}m` : `${Math.round(m / 60)}h`;
 }
 
 /** "41m" or "1h 43m": for subtitles. */
 export function hoursMinutes(minutes: number): string {
-    const m = Math.round(minutes);
+    const m = Math.max(0, Math.round(minutes));
     return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
 }
 

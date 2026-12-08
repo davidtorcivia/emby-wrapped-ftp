@@ -29,7 +29,7 @@
 		<article class="ticket fx-up" class:last={i === 1} style="--d:{250 + i * 550}ms">
 			<div class="stub">
 				{#if ticket.watch?.imageUrl && !failed.has(i)}
-					<img src={proxied(ticket.watch.imageUrl)} alt="" on:error={() => (failed = new Set([...failed, i]))} />
+					<img src={proxied(ticket.watch.imageUrl)} alt="" decoding="async" on:error={() => (failed = new Set([...failed, i]))} />
 				{/if}
 			</div>
 			<div class="body">

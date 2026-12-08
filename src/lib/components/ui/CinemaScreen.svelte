@@ -1,26 +1,51 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { proxied } from "$lib/utils/images";
+	import { observeActive } from "$lib/utils/whenActive";
 
 	/** Raw backdrop URLs (proxied here), shown in turn on the screen. */
 	export let images: string[];
 	/** Seconds each slide holds. */
 	export let hold = 4;
 
+	let hall: HTMLDivElement;
 	let screen: HTMLDivElement;
 	let ready = false;
 	let current = 0;
 
 	$: slides = images.slice(0, 8);
 
-	// The curtains wait until the first picture has decoded (3s cap), so they never open on a blank screen.
-	onMount(async () => {
+	// The curtains wait until the first picture has decoded (900ms cap); slide timer only runs while active.
+	onMount(() => {
+		let destroyed = false;
+		let timer: ReturnType<typeof setInterval> | undefined;
+		let active = false;
+
+		const syncTimer = () => {
+			clearInterval(timer);
+			timer = undefined;
+			if (!destroyed && ready && active && slides.length >= 2) {
+				timer = setInterval(() => (current = (current + 1) % slides.length), hold * 1000);
+			}
+		};
+
+		const stopObserve = observeActive(hall, (isActive) => {
+			active = isActive;
+			syncTimer();
+		});
+
 		const first = screen?.querySelector("img");
-		await Promise.race([first?.decode().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
-		ready = true;
-		if (slides.length < 2) return;
-		const timer = setInterval(() => (current = (current + 1) % slides.length), hold * 1000);
-		return () => clearInterval(timer);
+		Promise.race([first?.decode().catch(() => {}), new Promise((r) => setTimeout(r, 900))]).then(() => {
+			if (destroyed) return;
+			ready = true;
+			syncTimer();
+		});
+
+		return () => {
+			destroyed = true;
+			clearInterval(timer);
+			stopObserve();
+		};
 	});
 
 	function hide(e: Event) {
@@ -30,11 +55,11 @@
 
 <!-- An auditorium: curtains part, the screen flickers on and runs through the year's titles,
      with a projector beam overhead and a row of seats in front. -->
-<div class="hall" class:ready aria-hidden="true">
+<div class="hall" class:ready bind:this={hall} aria-hidden="true">
 	<div class="beam"></div>
 	<div class="screen" bind:this={screen} style="--hold:{hold}s">
 		{#each slides as src, i}
-			<img class="slide" class:on={i === current} class:solo={slides.length === 1} src={proxied(src)} alt="" on:error={hide} />
+			<img class="slide" class:on={i === current} class:solo={slides.length === 1} src={proxied(src)} alt="" decoding="async" on:error={hide} />
 		{/each}
 		<div class="glare"></div>
 		<div class="curtain left"></div>
@@ -89,7 +114,7 @@
 		transition: opacity 1.2s ease, transform calc(var(--hold) + 1.2s) linear;
 	}
 
-	.slide.on { opacity: 1; transform: scale(1.12); }
+	.slide.on { opacity: 1; transform: scale(1.12); will-change: transform, opacity; }
 
 	.ready .slide.solo { animation: push 14s ease-in-out infinite alternate; }
 

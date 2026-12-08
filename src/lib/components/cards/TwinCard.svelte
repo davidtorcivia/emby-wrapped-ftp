@@ -3,11 +3,19 @@
 	import Backdrop from "$lib/components/ui/Backdrop.svelte";
 	import AnimatedNumber from "$lib/components/ui/AnimatedNumber.svelte";
 	import { proxied } from "$lib/utils/images";
+	import { generatedAvatarUrl } from "$lib/utils/avatar";
 	import type { Twin } from "$lib/server/profiles";
 
 	export let twin: Twin;
 	export let username: string;
 	export let userImageUrl: string | null;
+
+	let userAvatarFailed = false;
+	let twinAvatarFailed = false;
+	$: userFallback = generatedAvatarUrl({ name: username });
+	$: twinFallback = generatedAvatarUrl({ userId: twin.userId, name: twin.name, trait: twin.trait });
+	$: youSrc = !userAvatarFailed && userImageUrl ? userImageUrl : userFallback;
+	$: themSrc = !twinAvatarFailed && twin.imageUrl ? twin.imageUrl : twinFallback;
 
 	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
 	export let backdrop: string | null | undefined = undefined;
@@ -26,12 +34,24 @@
 		<div class="pair" aria-hidden="true">
 			<div class="orbit">
 				<span class="face you">
-					{#if userImageUrl}<img src={userImageUrl} alt="" on:error={hide} />{/if}
-					<b class="font-headline">{username.charAt(0)}</b>
+					<img
+						src={youSrc}
+						alt=""
+						decoding="async"
+						on:error={() => {
+							if (!userAvatarFailed && youSrc !== userFallback) userAvatarFailed = true;
+						}}
+					/>
 				</span>
 				<span class="face them">
-					{#if twin.imageUrl}<img src={twin.imageUrl} alt="" on:error={hide} />{/if}
-					<b class="font-headline">{twin.name.charAt(0)}</b>
+					<img
+						src={themSrc}
+						alt=""
+						decoding="async"
+						on:error={() => {
+							if (!twinAvatarFailed && themSrc !== twinFallback) twinAvatarFailed = true;
+						}}
+					/>
 				</span>
 			</div>
 		</div>
@@ -50,7 +70,7 @@
 			<ul>
 				{#each posters.slice(0, 5) as s, i}
 					<li class="fx-up" style="--d:{800 + i * 90}ms">
-						<img src={proxied(s.posterUrl)} alt="" on:error={hide} />
+						<img src={proxied(s.posterUrl)} alt="" decoding="async" on:error={hide} />
 						<span class="label">{s.name}</span>
 					</li>
 				{/each}
@@ -75,6 +95,7 @@
 		position: relative;
 		width: min(70cqmin, 14rem);
 		aspect-ratio: 1;
+		will-change: transform;
 		animation: orbit 16s linear infinite;
 	}
 
@@ -93,6 +114,7 @@
 		background: var(--carbon);
 		color: var(--paper);
 		box-shadow: 0 0 0 5px var(--paper), 0 18px 40px -12px rgba(0, 0, 0, 0.6);
+		will-change: transform;
 		/* Counter-rotate so faces stay upright while the pair circles. */
 		animation: orbit 16s linear infinite reverse, meet 0.9s var(--ease-spring) both;
 	}
@@ -111,8 +133,6 @@
 		height: 100%;
 		object-fit: cover;
 	}
-
-	.face b { font-size: 3rem; }
 
 	.kicker { margin: 0; color: var(--muted); }
 

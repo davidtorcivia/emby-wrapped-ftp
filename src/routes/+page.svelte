@@ -99,9 +99,13 @@
 					<div class="shade" aria-hidden="true"></div>
 					<div class="sign-slot"><MarqueeSign text={$page.data.serverName || "Emby"} subline="presents" /></div>
 				</svelte:fragment>
-				<!-- 2026 drops in digit by digit and keeps an echo; WRAPPED flips up letter by letter. -->
+				<!-- 2026 drops in digit by digit with pure GPU echo layers; WRAPPED flips up letter by letter. -->
 				<h1 class="headline font-headline" aria-label="{WRAPPED_YEAR} Wrapped">
-					<span class="year" aria-hidden="true">{#each yearChars as ch, i}<span class="ch drop" style="--i:{i}">{ch}</span>{/each}</span>
+					<span class="year-wrap" aria-hidden="true">
+						<span class="year echo-back">{WRAPPED_YEAR}</span>
+						<span class="year echo-mid">{WRAPPED_YEAR}</span>
+						<span class="year">{#each yearChars as ch, i}<span class="ch drop" style="--i:{i}">{ch}</span>{/each}</span>
+					</span>
 					<span class="wrapped-word" aria-hidden="true">{#each wrappedChars as ch, i}<span class="ch flip" style="--i:{i}">{ch}</span>{/each}</span>
 				</h1>
 				{#if !serverStats}
@@ -191,13 +195,55 @@
 
 	.ch { display: inline-block; }
 
+	.year-wrap {
+		position: relative;
+		display: inline-block;
+		width: fit-content;
+	}
+
 	.year {
+		position: relative;
+		display: block;
 		font-size: min(15rem, calc((min(100vw, 39rem) - 3rem) / 2.05));
 		white-space: nowrap;
 		color: var(--accent);
 		line-height: 0.82;
 		padding-top: 0.06em;
-		animation: echo 2.6s ease-in-out 2.2s infinite alternate;
+	}
+
+	.year.echo-mid,
+	.year.echo-back {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		will-change: transform, opacity;
+	}
+
+	.year.echo-mid {
+		color: var(--paper);
+		z-index: -1;
+		transform: translate3d(0.035em, 0.035em, 0);
+		animation: echo-show 0.4s ease 2.1s both, echo-mid 2.6s ease-in-out 2.2s infinite alternate;
+	}
+
+	.year.echo-back {
+		color: var(--lime);
+		z-index: -2;
+		transform: translate3d(0.07em, 0.07em, 0);
+		animation: echo-show 0.4s ease 2.1s both, echo-back 2.6s ease-in-out 2.2s infinite alternate;
+	}
+
+	@keyframes echo-show { from { opacity: 0; } to { opacity: 1; } }
+
+	/* GPU-composited echo layers (replaces CPU-rasterized animated text-shadow). */
+	@keyframes echo-mid {
+		from { transform: translate3d(0, 0, 0); }
+		to { transform: translate3d(0.035em, 0.035em, 0); }
+	}
+
+	@keyframes echo-back {
+		from { transform: translate3d(0, 0, 0); }
+		to { transform: translate3d(0.07em, 0.07em, 0); }
 	}
 
 	/* Each digit falls in and lands with a bounce. */
@@ -207,12 +253,6 @@
 		0% { opacity: 0; transform: translateY(-120%) rotate(-14deg) scale(1.5); }
 		55% { opacity: 1; transform: translateY(5%) rotate(3deg) scale(0.98); }
 		100% { transform: none; }
-	}
-
-	/* Once landed, the year throws a stacked shadow that breathes. */
-	@keyframes echo {
-		from { text-shadow: 0 0 0 var(--paper), 0 0 0 var(--lime); }
-		to { text-shadow: 0.035em 0.035em 0 var(--paper), 0.07em 0.07em 0 var(--lime); }
 	}
 
 	.wrapped-word {

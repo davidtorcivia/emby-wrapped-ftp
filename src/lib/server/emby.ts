@@ -21,11 +21,13 @@ export interface EmbyUser {
 export interface PlaybackActivity {
     date: string;
     time: string;
+    /** Exact ISO-8601 UTC instant (e.g. "2026-01-02T02:01:32Z"), converted by the media server's DB with historical DST. */
+    utc_timestamp?: string;
     user_id: string;
     item_name: string;
     item_id: number;
     item_type: string;
-    duration: string;  // seconds as string
+    duration: string;  // seconds as string (net play time, excluding pause)
     remote_address?: string;
     user_name: string;
     user_has_image?: boolean;
@@ -117,9 +119,49 @@ class EmbyClient {
     }
 
     /**
-     * Get playback activity for a specific user from the Playback Reporting plugin
+     * Get playback activity for a specific user from the Playback Reporting plugin.
+     * Prefers submit_custom_query so SQLite converts DateCreated from the Emby server's
+     * local timezone to exact UTC (preserving historical DST) while matching UserPlaylist's
+     * net duration (PlayDuration - PauseDuration > 20). Falls back to UserPlaylist if unavailable.
      */
-    async getUserPlaybackActivity(userId: string, days: number = 365): Promise<PlaybackActivity[]> {
+    async getUserPlaybackActivity(userId: string, days: number = 365, username: string = ''): Promise<PlaybackActivity[]> {
+        const cleanId = userId.replace(/-/g, '');
+        if (/^[0-9a-f]+$/i.test(cleanId)) {
+            try {
+                const url = new URL(`${this.baseUrl}/user_usage_stats/submit_custom_query`);
+                url.searchParams.set('api_key', this.apiKey);
+                const sql = `SELECT datetime(DateCreated, 'utc'), DateCreated, ItemId, ItemType, ItemName, (PlayDuration - COALESCE(PauseDuration, 0)) AS NetDuration FROM PlaybackActivity WHERE replace(UserId, '-', '') = '${cleanId}' AND DateCreated >= datetime('now', 'localtime', '-${Math.max(1, Math.floor(days))} days') AND (PlayDuration - COALESCE(PauseDuration, 0)) > 20 ORDER BY DateCreated DESC`;
+                const res = await fetch(url.toString(), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ CustomQueryString: sql, ReplaceUserId: false })
+                });
+                if (res.ok) {
+                    const data = await res.json() as { results?: string[][]; message?: string };
+                    if (Array.isArray(data.results) && !data.message) {
+                        return data.results
+                            .filter(r => r.length >= 6 && r[0] && r[1])
+                            .map(([utcAt, localAt, itemId, itemType, itemName, netSec]) => ({
+                                date: localAt.slice(0, 10),
+                                time: localAt.slice(11, 19),
+                                utc_timestamp: utcAt.trim().replace(' ', 'T') + 'Z',
+                                user_id: userId,
+                                user_name: username,
+                                item_id: Number(itemId),
+                                item_name: itemName,
+                                item_type: itemType,
+                                duration: String(Math.max(0, parseInt(netSec || '0', 10) || 0))
+                            }));
+                    }
+                }
+            } catch (e) {
+                console.warn('Emby custom SQL playback query failed, falling back to UserPlaylist:', e);
+            }
+        }
+
         return this.fetch<PlaybackActivity[]>('/user_usage_stats/UserPlaylist', {
             user_id: userId,
             days: days.toString()
@@ -156,14 +198,14 @@ class EmbyClient {
      * Get image URL for an item
      */
     getImageUrl(itemId: string, imageType: 'Primary' | 'Backdrop' = 'Primary', maxWidth: number = 400): string {
-        return `${this.baseUrl}/Items/${itemId}/Images/${imageType}?maxWidth=${maxWidth}`;
+        return `${this.baseUrl}/Items/${itemId}/Images/${imageType}?maxWidth=${maxWidth}&quality=82`;
     }
 
     /**
      * Get user profile image URL
      */
-    getUserImageUrl(userId: string, maxWidth: number = 200): string {
-        return `${this.baseUrl}/Users/${userId}/Images/Primary?maxWidth=${maxWidth}`;
+    getUserImageUrl(userId: string, maxWidth: number = 256): string {
+        return `${this.baseUrl}/Users/${userId}/Images/Primary?maxWidth=${maxWidth}&quality=85`;
     }
 }
 

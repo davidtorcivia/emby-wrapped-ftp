@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Big+Shoulders+Text:wght@600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -257,19 +255,21 @@ body {
 	align-items: stretch;
 	padding: 6.25rem 1.5rem 6.5rem;
 	isolation: isolate;
+	contain: layout style paint;
 }
 
 /* Always-on motion: nothing ever sits still, even after the entrances finish.
-   ::before is a light leak drifting across the scene; ::after is projector grain. */
+   ::before is a light leak drifting across the scene; ::after is pre-baked projector grain. */
 .card-base.scene::before,
 .card-base.scene::after {
 	content: "";
 	position: absolute;
 	pointer-events: none;
+	will-change: transform;
 }
 
 .card-base.scene::before {
-	inset: -30%;
+	inset: -12%;
 	z-index: 1;
 	background:
 		radial-gradient(closest-side, rgb(255 236 200 / 0.16), transparent) 20% 30% / 60% 60% no-repeat,
@@ -278,28 +278,28 @@ body {
 }
 
 @keyframes leak {
-	0% { transform: translate(-8%, -4%) rotate(0deg); }
-	50% { transform: translate(6%, 5%) rotate(8deg); }
-	100% { transform: translate(-3%, 9%) rotate(-6deg); }
+	0% { transform: translate3d(-5%, -3%, 0) rotate(0deg); }
+	50% { transform: translate3d(4%, 4%, 0) rotate(6deg); }
+	100% { transform: translate3d(-2%, 6%, 0) rotate(-4deg); }
 }
 
-/* Grain is only slightly bigger than the card (it jitters a few percent each way): a layer many
-   screens big, on every mounted slide, runs Android out of GPU tiles and blocks of the page drop out. */
+/* Pre-baked 48x48 bitmap grain (zero SVG feTurbulence filter rasterization), strictly GPU-composited. */
 .card-base.scene::after {
-	inset: -8%;
+	inset: -6%;
 	z-index: 40;
-	opacity: 0.09;
-	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	opacity: 0.065;
+	background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwAgAAAAA42b76AAACe0lEQVR42gFwAo/9ADmcHSol75hvqtQv8wA7xX6XVcJYivJwntoAZEVTMDnXRF7Q8MAUAJ0hX2UCsejtyHtpZgB9dIbEqi5d63B4qWgAzwSvS1MtoRkBPKRBAPoLDzFfJA892e4A3ABunU9mEU2Q/mmhIYwAuY84N5/cI5eqHAVmAHT3XeMoW3/tq7Fr/wBf/T0jrspfsJV02NEA+j1MpnSQuVbJw6r9ABnSFmXQtQDjHr2UOwBtLi9nSerLfWixJ2wADJVUAmzpto6wlNaOAESU7wl032eu44QA8wBlaVX6Rbcvab9ZCQsAVh4aEWVXlYqTDdeWALEQNF2tGZlIxme54QAvhIw5OtR8ZUjv98MA8pKlINXgnPZWdFhYANFGvymY7EFBfabaeQAdEM+LveMcJEvsP9sA4FBK8Um7Ej9tkN2/ANrrSvh2pQHrisolrwCcEAYwJXoq16j8XXwACYh0cTy5oDMmNXq0AIVrSabAhCMj//vmWwA9HqaM1mjc1MsJ9kIAxlUOuF9WoPUMccU5AH0+3we/wriWz3ATGADvCojjgVAnarF/UM4AlSlsI86RmXQnsjcnAGWRlMn06eH6a/eHdwA6GYGkdx6Ri+CWxSIAEqcpJECiUAuTiuXsAJIcuyYs7cucRaq9mwA4DiKjsk809yMlOCkAiy4xiaZ/pxMZSY1EAAnXpSZFoCkJdyrm4QBEeA/JR4lfOzdsouoAtIgroDWeb19pCkMOAKvxJAy1FjDmyfR0TgBOsyULepD7TmdnWm4A3+CGI8PHqcOdfkZqABpzGeqzDOipDYV7tQCB1tT+bu6W4QEzzxgAbY8ZkpYXSUZt9+3OMgIY9rwvHXgAAAAASUVORK5CYII=");
+	background-size: 96px 96px;
 	animation: grain 0.9s steps(6) infinite;
 }
 
 @keyframes grain {
-	0% { transform: translate(0, 0); }
-	17% { transform: translate(-5%, 3%); }
-	33% { transform: translate(4%, -5%); }
-	50% { transform: translate(-2%, 6%); }
-	67% { transform: translate(6%, 2%); }
-	83% { transform: translate(-5%, -4%); }
+	0% { transform: translate3d(0, 0, 0); }
+	17% { transform: translate3d(-3%, 2%, 0); }
+	33% { transform: translate3d(3%, -3%, 0); }
+	50% { transform: translate3d(-2%, 4%, 0); }
+	67% { transform: translate3d(4%, 2%, 0); }
+	83% { transform: translate3d(-3%, -2%, 0); }
 }
 
 /* Only the slide on screen carries them. */

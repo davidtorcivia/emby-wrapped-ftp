@@ -1,7 +1,7 @@
-
 import type { RequestHandler } from './$types';
 import { createHash } from 'crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync } from 'fs';
+import { readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { env } from '$env/dynamic/private';
 import { dev } from '$app/environment';
@@ -9,11 +9,47 @@ import { dev } from '$app/environment';
 // Use /tmp for cache to work with read-only filesystem in Docker
 const CACHE_DIR = process.env.NODE_ENV === 'production' ? '/tmp/image-cache' : '.cache/images';
 
+// Bounded in-memory LRU cache so hot poster walls/strips serve in < 0.2ms with zero disk I/O
+const MEM_CACHE_MAX_ITEMS = 250;
+const MEM_CACHE_MAX_BYTES = 24 * 1024 * 1024;
+interface MemEntry {
+    buffer: Buffer;
+    contentType: string;
+}
+const memCache = new Map<string, MemEntry>();
+let memCacheBytes = 0;
+
+function memGet(key: string): MemEntry | undefined {
+    const hit = memCache.get(key);
+    if (!hit) return undefined;
+    // Refresh LRU order
+    memCache.delete(key);
+    memCache.set(key, hit);
+    return hit;
+}
+
+function memSet(key: string, entry: MemEntry): void {
+    if (entry.buffer.byteLength > 2 * 1024 * 1024) return;
+    const prev = memCache.get(key);
+    if (prev) {
+        memCacheBytes -= prev.buffer.byteLength;
+        memCache.delete(key);
+    }
+    memCache.set(key, entry);
+    memCacheBytes += entry.buffer.byteLength;
+    while (memCache.size > MEM_CACHE_MAX_ITEMS || memCacheBytes > MEM_CACHE_MAX_BYTES) {
+        const oldestKey = memCache.keys().next().value;
+        if (!oldestKey) break;
+        const oldest = memCache.get(oldestKey);
+        if (oldest) memCacheBytes -= oldest.buffer.byteLength;
+        memCache.delete(oldestKey);
+    }
+}
+
 // Allowed domains for image proxying (security)
 const ALLOWED_DOMAINS = [
     'image.tmdb.org',
-    'www.themoviedb.org',
-    // Emby server domain will be added dynamically
+    'www.themoviedb.org'
 ];
 
 function isAllowedUrl(urlString: string): boolean {
@@ -21,17 +57,14 @@ function isAllowedUrl(urlString: string): boolean {
         const url = new URL(urlString);
         const hostname = url.hostname.toLowerCase();
 
-        // Check static whitelist
         if (ALLOWED_DOMAINS.some(d => hostname === d || hostname.endsWith('.' + d))) {
             return true;
         }
 
-        // Demo artwork in local development
         if (dev && hostname === 'picsum.photos') {
             return true;
         }
 
-        // Check if it's the configured Emby server
         const embyUrl = env.EMBY_URL || env.EMBY_SERVER_URL;
         if (embyUrl) {
             const embyHost = new URL(embyUrl).hostname.toLowerCase();
@@ -40,7 +73,6 @@ function isAllowedUrl(urlString: string): boolean {
             }
         }
 
-        // Allow local network addresses (192.168.x.x, 10.x.x.x, localhost)
         if (hostname === 'localhost' ||
             hostname.startsWith('192.168.') ||
             hostname.startsWith('10.') ||
@@ -60,7 +92,6 @@ function isAllowedUrl(urlString: string): boolean {
     }
 }
 
-// Ensure cache directory exists
 try {
     if (!existsSync(CACHE_DIR)) {
         mkdirSync(CACHE_DIR, { recursive: true });
@@ -77,6 +108,21 @@ function getCachePath(key: string): string {
     return join(CACHE_DIR, key);
 }
 
+function imageResponse(buffer: Buffer, contentType: string, cacheStatus: string): Response {
+    return new Response(new Uint8Array(buffer), {
+        status: 200,
+        headers: {
+            'Content-Type': contentType,
+            'Cache-Control': 'public, max-age=31536000, immutable',
+            'Access-Control-Allow-Origin': '*',
+            'X-Cache': cacheStatus
+        }
+    });
+}
+
+// Coalesce concurrent requests for the same uncached image URL
+const inFlight = new Map<string, Promise<MemEntry | null>>();
+
 export const GET: RequestHandler = async ({ url, fetch }) => {
     const imageUrl = url.searchParams.get('url');
 
@@ -84,33 +130,33 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
         return new Response('Missing url parameter', { status: 400 });
     }
 
-    // Security: validate URL is from allowed domain
     if (!isAllowedUrl(imageUrl)) {
         return new Response('Forbidden: URL not in allowed domains', { status: 403 });
     }
 
     const cacheKey = getCacheKey(imageUrl);
+
+    // 1. In-memory LRU hit (sub-millisecond)
+    const memHit = memGet(cacheKey);
+    if (memHit) {
+        return imageResponse(memHit.buffer, memHit.contentType, 'MEM-HIT');
+    }
+
     const cachePath = getCachePath(cacheKey);
     const metaPath = cachePath + '.meta';
 
-    // Check disk cache first
-    if (existsSync(cachePath) && existsSync(metaPath)) {
-        try {
-            const imageBuffer = readFileSync(cachePath);
-            const meta = JSON.parse(readFileSync(metaPath, 'utf-8'));
-
-            return new Response(imageBuffer, {
-                status: 200,
-                headers: {
-                    'Content-Type': meta.contentType || 'image/jpeg',
-                    'Cache-Control': 'public, max-age=31536000, immutable',
-                    'Access-Control-Allow-Origin': '*',
-                    'X-Cache': 'HIT'
-                }
-            });
-        } catch (e) {
-            // Cache read failed, fall through to fetch
-        }
+    // 2. Non-blocking async disk cache hit
+    try {
+        const [imageBuffer, metaRaw] = await Promise.all([
+            readFile(cachePath),
+            readFile(metaPath, 'utf-8')
+        ]);
+        const meta = JSON.parse(metaRaw);
+        const contentType = meta.contentType || 'image/jpeg';
+        memSet(cacheKey, { buffer: imageBuffer, contentType });
+        return imageResponse(imageBuffer, contentType, 'HIT');
+    } catch {
+        // Cache miss
     }
 
     try {
@@ -133,33 +179,35 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
                 }
             }
         }
-        const response = await fetch(fetchUrl);
 
-        if (!response.ok) {
-            return new Response('Failed to fetch image', { status: response.status });
+        let job = inFlight.get(cacheKey);
+        if (!job) {
+            job = (async (): Promise<MemEntry | null> => {
+                const response = await fetch(fetchUrl);
+                if (!response.ok) return null;
+                const contentType = response.headers.get('content-type') || 'image/jpeg';
+                const buffer = Buffer.from(await response.arrayBuffer());
+                const entry = { buffer, contentType };
+                memSet(cacheKey, entry);
+                // Write disk cache asynchronously without blocking the HTTP response
+                Promise.all([
+                    writeFile(cachePath, buffer),
+                    writeFile(metaPath, JSON.stringify({ contentType, url: imageUrl }))
+                ]).catch(() => {});
+                return entry;
+            })().finally(() => {
+                inFlight.delete(cacheKey);
+            });
+            inFlight.set(cacheKey, job);
         }
 
-        const contentType = response.headers.get('content-type') || 'image/jpeg';
-        const buffer = Buffer.from(await response.arrayBuffer());
-
-        // Write to disk cache
-        try {
-            writeFileSync(cachePath, buffer);
-            writeFileSync(metaPath, JSON.stringify({ contentType, url: imageUrl }));
-        } catch (e) {
-            console.error('Failed to write to cache:', e);
+        const entry = await job;
+        if (!entry) {
+            return new Response('Failed to fetch image', { status: 404 });
         }
 
-        return new Response(buffer, {
-            status: 200,
-            headers: {
-                'Content-Type': contentType,
-                'Cache-Control': 'public, max-age=31536000, immutable',
-                'Access-Control-Allow-Origin': '*',
-                'X-Cache': 'MISS'
-            }
-        });
-    } catch (e) {
+        return imageResponse(entry.buffer, entry.contentType, 'MISS');
+    } catch {
         return new Response('Failed to fetch image', { status: 500 });
     }
 };

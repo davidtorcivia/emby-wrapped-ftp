@@ -42,7 +42,7 @@
 					<span class="bar fx-grow" style="--w:{(genre.percentage / maxRest) * 100}%; --d:{950 + i * 110}ms"></span>
 					<span class="stack" aria-hidden="true">
 						{#each (genre.posters ?? []).slice(0, 3) as src, j}
-							<img src={proxied(src)} alt="" style="--j:{j}" />
+							<img src={proxied(src)} alt="" decoding="async" style="--j:{j}" />
 						{/each}
 					</span>
 					<span class="genre font-headline">{genre.name}</span>

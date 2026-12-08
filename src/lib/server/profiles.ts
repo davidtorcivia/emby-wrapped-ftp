@@ -1,5 +1,8 @@
 import { emby, type EmbyItem, type PlaybackActivity } from './emby';
-import { backdropFor, parseDateTime } from './stats';
+import { activityStartMs, backdropFor } from './stats';
+import { env } from '$env/dynamic/private';
+import { getDefaultTimeZone, getLocalDateParts, normalizeTimeZone, sliceIntervalByLocalHour } from './timezone';
+import { generatedAvatarUrl } from '$lib/utils/avatar';
 
 /**
  * Server-wide viewer profiles: a "watching personality" (the trait where each viewer stands out
@@ -36,8 +39,10 @@ export interface Personality {
 }
 
 export interface Twin {
+    userId: string;
     name: string;
     imageUrl: string | null;
+    trait?: Trait;
     /** Cosine similarity of watch time, 0–100. */
     match: number;
     shared: { name: string; posterUrl?: string; backdropUrl?: string; hours: number }[];
@@ -63,32 +68,51 @@ const MIN_MINUTES = 180;
 export function viewerInput(
     user: { Id: string; Name: string; PrimaryImageTag?: string },
     activity: PlaybackActivity[],
-    items: Map<string, EmbyItem>
+    items: Map<string, EmbyItem>,
+    timeZone?: string
 ): ViewerInput {
+    const serverTz = getDefaultTimeZone(env.SERVER_TIMEZONE);
+    const tz = normalizeTimeZone(timeZone) || serverTz;
+
     let minutes = 0, night = 0, early = 0, weekend = 0, film = 0;
     const titles = new Map<string, Title>();
-    const seriesDays = new Map<string, number>();
+    const seriesDays = new Map<string, Set<string>>();
 
     for (const a of activity) {
-        const m = (parseInt(a.duration || '0', 10) || 0) / 60;
+        const durSec = parseInt(a.duration || '0', 10) || 0;
+        const m = durSec / 60;
         if (m <= 0) continue;
         const item = items.get(String(a.item_id));
-        const when = parseDateTime(a.date, a.time);
-        const h = when.getHours();
+        const startMs = activityStartMs(a, serverTz);
+        const startLocal = getLocalDateParts(startMs, tz);
         minutes += m;
-        if (h >= 22 || h < 4) night += m;
-        if (h >= 5 && h < 12) early += m;
-        if (when.getDay() === 0 || when.getDay() === 6) weekend += m;
+
+        // Distribute watched minutes across actual local hours & days (matches stats.ts)
+        for (const s of sliceIntervalByLocalHour(startMs, durSec, tz)) {
+            if (s.hour >= 22 || s.hour < 4) night += s.minutes;
+            if (s.hour >= 5 && s.hour < 12) early += s.minutes;
+            if (s.dayOfWeek === 0 || s.dayOfWeek === 6) weekend += s.minutes;
+        }
+
         const isMovie = a.item_type.toLowerCase() === 'movie';
-        if (isMovie) film += m;
-        else if (item?.SeriesId) seriesDays.set(`${item.SeriesId}|${a.date}`, (seriesDays.get(`${item.SeriesId}|${a.date}`) || 0) + 1);
+        if (isMovie) {
+            film += m;
+        } else if (item?.SeriesId) {
+            const key = `${item.SeriesId}|${startLocal.dateKey}`;
+            let eps = seriesDays.get(key);
+            if (!eps) {
+                eps = new Set<string>();
+                seriesDays.set(key, eps);
+            }
+            eps.add(String(a.item_id));
+        }
 
         const id = item?.SeriesId || String(a.item_id);
         const hasArt = item?.SeriesId ? !!item.SeriesPrimaryImageTag : !!item?.ImageTags?.Primary;
         const title = titles.get(id) || {
             name: item?.SeriesName || item?.Name || a.item_name,
             minutes: 0,
-            posterUrl: hasArt ? emby.getImageUrl(id, 'Primary', 300) : undefined,
+            posterUrl: hasArt ? emby.getImageUrl(id, 'Primary', 220) : undefined,
             backdropUrl: backdropFor(item),
         };
         title.minutes += m;
@@ -96,7 +120,7 @@ export function viewerInput(
     }
 
     const share = (x: number) => (minutes ? x / minutes : 0);
-    const days = [...seriesDays.values()];
+    const days = [...seriesDays.values()].map(s => s.size);
     const top = Math.max(0, ...[...titles.values()].map(t => t.minutes));
     return {
         userId: user.Id,
@@ -174,9 +198,16 @@ export function buildProfiles(inputs: ViewerInput[]): Map<string, ViewerProfile>
             const sim = dot / (norm * o.norm);
             if (!best || sim > best.sim) best = { other: o.v, sim };
         }
+        const twinTrait = best ? picks.get(best.other.userId)?.trait : undefined;
         const twin: Twin | null = best && best.sim >= 0.08 ? {
+            userId: best.other.userId,
             name: best.other.name,
-            imageUrl: best.other.imageUrl,
+            imageUrl: best.other.imageUrl || generatedAvatarUrl({
+                userId: best.other.userId,
+                name: best.other.name,
+                trait: twinTrait
+            }),
+            trait: twinTrait,
             match: Math.round(best.sim * 100),
             shared: [...v.titles].filter(([id]) => best!.other.titles.has(id))
                 .map(([id, t]) => ({ t, both: Math.min(t.minutes, best!.other.titles.get(id)!.minutes) }))

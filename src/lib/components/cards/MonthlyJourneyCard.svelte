@@ -30,7 +30,7 @@
 			<li class="page" class:peak={m === peak} class:empty={!minutes} style="--d:{450 + m * 70}ms" title={title?.name}>
 				<div class="art">
 					{#if title && !failed.has(m)}
-						<img src={proxied(title.imageUrl)} alt="" on:error={() => (failed = new Set([...failed, m]))} />
+						<img src={proxied(title.imageUrl)} alt="" decoding="async" on:error={() => (failed = new Set([...failed, m]))} />
 					{:else}
 						<span class="blank font-headline">{formatMonthShort(m).charAt(0)}</span>
 					{/if}

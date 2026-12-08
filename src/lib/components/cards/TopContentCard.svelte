@@ -15,8 +15,10 @@
 	let tone: Tone | null = null;
 	let primaryFailed = false;
 	let allFailed = false;
-	let tiltX = 0;
-	let tiltY = 0;
+	let tiltEl: HTMLDivElement;
+	let cachedRect: DOMRect | null = null;
+	let pendingPointer: { x: number; y: number } | null = null;
+	let tiltRaf = 0;
 
 	$: label = type === "show" ? "series" : "film";
 	$: cardId = `top-${type}-${rank}-card`;
@@ -40,11 +42,33 @@
 		else allFailed = true;
 	}
 
-	function onPointerMove(event: PointerEvent) {
+	function onPointerEnter(event: PointerEvent) {
 		if (event.pointerType === "touch") return;
-		const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-		tiltY = ((event.clientX - rect.left) / rect.width - 0.5) * 14;
-		tiltX = -((event.clientY - rect.top) / rect.height - 0.5) * 10;
+		cachedRect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+	}
+
+	function onPointerMove(event: PointerEvent) {
+		if (event.pointerType === "touch" || !tiltEl) return;
+		if (!cachedRect) cachedRect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+		pendingPointer = { x: event.clientX, y: event.clientY };
+		if (tiltRaf) return;
+		tiltRaf = requestAnimationFrame(() => {
+			tiltRaf = 0;
+			if (!pendingPointer || !cachedRect || !tiltEl) return;
+			const ty = ((pendingPointer.x - cachedRect.left) / cachedRect.width - 0.5) * 14;
+			const tx = -((pendingPointer.y - cachedRect.top) / cachedRect.height - 0.5) * 10;
+			tiltEl.style.transform = `rotateX(${tx.toFixed(2)}deg) rotateY(${ty.toFixed(2)}deg)`;
+		});
+	}
+
+	function onPointerLeave() {
+		cachedRect = null;
+		pendingPointer = null;
+		if (tiltRaf) {
+			cancelAnimationFrame(tiltRaf);
+			tiltRaf = 0;
+		}
+		if (tiltEl) tiltEl.style.transform = "";
 	}
 
 	/** Set by the story so no backdrop repeats: a URL, or null for none. Omitted: the card's own pick. */
@@ -56,8 +80,9 @@
 	class="card-base scene hero {type}"
 	id={cardId}
 	style={tone ? `--bg:${tone.bg};--ink-rgb:${tone.inkRgb};--accent:${tone.accent}` : ""}
+	on:pointerenter={onPointerEnter}
 	on:pointermove={onPointerMove}
-	on:pointerleave={() => (tiltX = tiltY = 0)}
+	on:pointerleave={onPointerLeave}
 	role="presentation"
 >
 	<div class="share-container">
@@ -70,10 +95,10 @@
 
 	<div class="card-content">
 		<div class="stage">
-			<div class="tilt" style="transform: rotateX({tiltX}deg) rotateY({tiltY}deg)">
+			<div class="tilt" bind:this={tiltEl}>
 				<div class="poster fx-pop" style="--d:250ms">
 					{#if !allFailed && src}
-						<img {src} alt={topItem.name} crossorigin="anonymous" on:load={onLoad} on:error={onError} />
+						<img {src} alt={topItem.name} crossorigin="anonymous" decoding="async" on:load={onLoad} on:error={onError} />
 					{:else}
 						<div class="poster-fallback font-headline">{topItem.name.charAt(0)}</div>
 					{/if}

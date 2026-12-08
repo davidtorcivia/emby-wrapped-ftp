@@ -27,10 +27,6 @@
 
 <div class="app">
 	<AudioPlayer />
-	<!-- Horizontal-only blur for film strips moving at speed. -->
-	<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-		<filter id="film-motion-blur" x="-10%" width="120%"><feGaussianBlur stdDeviation="18 0" /></filter>
-	</svg>
 	<slot />
 </div>
 

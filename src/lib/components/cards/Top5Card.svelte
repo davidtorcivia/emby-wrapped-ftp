@@ -43,7 +43,7 @@
 			{@const o = slot(i) + centre}
 			<div class="card" style="--o:{o}; --abs:{Math.abs(o)}; --d:{300 + i * 110}ms; z-index:{10 - Math.round(Math.abs(o) * 2)}">
 				{#if (attempts[item.id] ?? 0) < 2}
-					<img src={srcFor(item, attempts[item.id] ?? 0)} alt="" on:error={() => onError(item)} />
+					<img src={srcFor(item, attempts[item.id] ?? 0)} alt="" decoding="async" on:error={() => onError(item)} />
 				{:else}
 					<span class="blank font-headline">{item.name}</span>
 				{/if}

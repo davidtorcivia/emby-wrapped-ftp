@@ -1,10 +1,13 @@
 import { error } from '@sveltejs/kit';
 import { emby } from '$lib/server/emby';
 import { tmdb } from '$lib/server/tmdb';
-import { aggregateUserStats, type UserStats, type TopItem } from '$lib/server/stats';
+import { aggregateUserStatsWithActivity, type UserStats, type TopItem } from '$lib/server/stats';
 import { WRAPPED_YEAR } from '$lib/config';
 import { getServerName, getProfile } from '$lib/server/serverStats';
+import { viewerInput, type ViewerProfile } from '$lib/server/profiles';
 import { createMockStats } from '$lib/server/mockStats';
+import { getDefaultTimeZone, normalizeTimeZone } from '$lib/server/timezone';
+import { generatedAvatarUrl } from '$lib/utils/avatar';
 import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import type { PageServerLoad } from './$types';
@@ -14,6 +17,7 @@ import { join } from 'path';
 // Use /tmp for cache in production (Docker read-only filesystem)
 const STATS_CACHE_DIR = process.env.NODE_ENV === 'production' ? '/tmp/stats-cache' : '.cache/stats';
 const STATS_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const STATS_CACHE_VERSION = 2; // Bump when stats schema / timezone calculation changes
 
 // Ensure cache directory exists
 try {
@@ -25,12 +29,20 @@ try {
 }
 
 interface CachedStats {
+    version: number;
     stats: UserStats;
+    profile?: ViewerProfile | null;
     timestamp: number;
 }
 
-function getCachedStats(userId: string): UserStats | null {
-    const cachePath = join(STATS_CACHE_DIR, `${userId}.json`);
+function cacheFilePath(userId: string, timeZone: string): string {
+    const safeUser = userId.replace(/[^a-zA-Z0-9_-]/g, '');
+    const safeTz = timeZone.replace(/[^a-zA-Z0-9_-]/g, '_');
+    return join(STATS_CACHE_DIR, `${safeUser}__${safeTz}.json`);
+}
+
+function getCachedEntry(userId: string, timeZone: string): { stats: UserStats; profile?: ViewerProfile | null } | null {
+    const cachePath = cacheFilePath(userId, timeZone);
     if (!existsSync(cachePath)) return null;
 
     try {
@@ -39,8 +51,17 @@ function getCachedStats(userId: string): UserStats | null {
         const cached: CachedStats = JSON.parse(raw);
         const age = Date.now() - cached.timestamp;
 
-        if (age < STATS_CACHE_TTL_MS && cached.stats.year === WRAPPED_YEAR && Array.isArray(cached.stats.awards) && Array.isArray(cached.stats.posters) && Array.isArray(cached.stats.peakDayArt) && Array.isArray(cached.stats.backdrops)) {
-            return cached.stats;
+        if (
+            cached.version === STATS_CACHE_VERSION &&
+            age < STATS_CACHE_TTL_MS &&
+            cached.stats.year === WRAPPED_YEAR &&
+            cached.stats.timeZone === timeZone &&
+            Array.isArray(cached.stats.awards) &&
+            Array.isArray(cached.stats.posters) &&
+            Array.isArray(cached.stats.peakDayArt) &&
+            Array.isArray(cached.stats.backdrops)
+        ) {
+            return { stats: cached.stats, profile: cached.profile };
         }
     } catch {
         // Cache read failed
@@ -48,10 +69,15 @@ function getCachedStats(userId: string): UserStats | null {
     return null;
 }
 
-function setCachedStats(userId: string, stats: UserStats): void {
-    const cachePath = join(STATS_CACHE_DIR, `${userId}.json`);
+function setCachedEntry(userId: string, timeZone: string, stats: UserStats, profile: ViewerProfile | null): void {
+    const cachePath = cacheFilePath(userId, timeZone);
     try {
-        const cached: CachedStats = { stats, timestamp: Date.now() };
+        const cached: CachedStats = {
+            version: STATS_CACHE_VERSION,
+            stats,
+            profile,
+            timestamp: Date.now()
+        };
         writeFileSync(cachePath, JSON.stringify(cached));
     } catch {
         // Cache write failed, continue without caching
@@ -104,15 +130,28 @@ async function enhanceTopItemImages(items: TopItem[], type: 'show' | 'movie'): P
     return enhanced;
 }
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, cookies, url }) => {
     const { userId } = params;
+    const requestedTz =
+        normalizeTimeZone(url.searchParams.get('tz')) ||
+        normalizeTimeZone(cookies.get('wrapped_tz')) ||
+        getDefaultTimeZone(env.DEFAULT_TIMEZONE || env.SERVER_TIMEZONE);
+    const hasExplicitTzParam = !!normalizeTimeZone(url.searchParams.get('tz'));
 
     try {
         if (dev && userId === 'demo' && !env.EMBY_URL && !env.EMBY_SERVER_URL) {
+            const mock = { ...createMockStats(), timeZone: requestedTz };
             return {
-                stats: createMockStats(),
-                userImageUrl: null,
-                serverName: await getServerName()
+                stats: mock,
+                userImageUrl: generatedAvatarUrl({
+                    userId: 'demo',
+                    name: mock.username,
+                    trait: 'night',
+                    genre: mock.primaryGenre
+                }),
+                serverName: await getServerName(),
+                profile: null,
+                hasExplicitTzParam
             };
         }
 
@@ -123,43 +162,55 @@ export const load: PageServerLoad = async ({ params }) => {
             throw error(404, 'User not found');
         }
 
-        // Check cache first
-        let stats = getCachedStats(userId);
+        // Check timezone-keyed cache first
+        const cached = getCachedEntry(userId, requestedTz);
+        let stats: UserStats;
+        let profile: ViewerProfile | null;
 
-        if (!stats) {
-            // Cache miss - compute stats
-            stats = await aggregateUserStats(userId, user.Name, WRAPPED_YEAR);
-
-            // Enhance images with TMDB fallbacks
+        if (cached) {
+            stats = cached.stats;
+            profile = cached.profile !== undefined ? cached.profile : await getProfile(userId).catch(() => null);
+        } else {
+            // Cache miss - compute stats in the user's local timezone
+            const result = await aggregateUserStatsWithActivity(userId, user.Name, WRAPPED_YEAR, requestedTz);
             const [enhancedShows, enhancedMovies] = await Promise.all([
-                enhanceTopItemImages(stats.topShows, 'show'),
-                enhanceTopItemImages(stats.topMovies, 'movie')
+                enhanceTopItemImages(result.stats.topShows, 'show'),
+                enhanceTopItemImages(result.stats.topMovies, 'movie')
             ]);
 
             stats = {
-                ...stats,
+                ...result.stats,
                 topShows: enhancedShows,
                 topMovies: enhancedMovies
             };
 
-            // Save to cache
-            setCachedStats(userId, stats);
+            const localizedViewer = viewerInput(user, result.videoActivity, result.itemDetails, requestedTz);
+            profile = await getProfile(userId, localizedViewer).catch(() => null);
+
+            // Save to timezone-keyed cache
+            setCachedEntry(userId, requestedTz, stats, profile);
         }
 
         const rawUserImageUrl = user.PrimaryImageTag
             ? emby.getUserImageUrl(userId)
             : null;
 
-        // Proxy the image to avoid Local Network Access browser restrictions
+        // Proxy Emby profile image when present; otherwise dynamically generate a bespoke avatar
         const userImageUrl = rawUserImageUrl
             ? `/api/proxy-image?url=${encodeURIComponent(rawUserImageUrl)}`
-            : null;
+            : generatedAvatarUrl({
+                userId: user.Id,
+                name: user.Name,
+                trait: profile?.personality?.trait,
+                genre: stats.primaryGenre
+            });
 
         return {
             stats,
             userImageUrl,
             serverName: await getServerName(),
-            profile: await getProfile(userId).catch(() => null)
+            profile,
+            hasExplicitTzParam
         };
     } catch (e) {
         if ((e as { status?: number }).status === 404) {

@@ -11,35 +11,45 @@
 	let displayValue = value;
 	let minWidth = "";
 
+	let rafId = 0;
+
 	// Slides are mounted ahead of time; count only once this one is on screen.
 	onMount(() => {
-		// Reserve the final width so the layout holds still while counting.
-		// offsetWidth is layout width: unaffected by the card's fit zoom or entrance transforms.
-		const measure = () => (minWidth = `${el.offsetWidth}px`);
+		const measure = () => {
+			if (el) minWidth = `${el.offsetWidth}px`;
+		};
 		measure();
-		document.fonts?.ready.then(() => {
-			const shown = displayValue;
-			displayValue = value;
-			minWidth = "";
-			requestAnimationFrame(() => {
-				measure();
-				displayValue = shown;
+		if (document.fonts && document.fonts.status !== "loaded") {
+			document.fonts.ready.then(() => {
+				if (!el) return;
+				const shown = displayValue;
+				displayValue = value;
+				minWidth = "";
+				requestAnimationFrame(() => {
+					measure();
+					displayValue = shown;
+				});
 			});
-		});
+		}
 		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-		return whenActive(el, run);
+		const stop = whenActive(el, run);
+		return () => {
+			stop();
+			cancelAnimationFrame(rafId);
+		};
 	});
 
 	function run() {
+		cancelAnimationFrame(rafId);
 		displayValue = 0;
 		const start = performance.now();
 		const end = value;
 		const step = (now: number) => {
 			const t = Math.min((now - start) / duration, 1);
 			displayValue = Math.round(end * (1 - Math.pow(1 - t, 3)));
-			if (t < 1) requestAnimationFrame(step);
+			if (t < 1) rafId = requestAnimationFrame(step);
 		};
-		requestAnimationFrame(step);
+		rafId = requestAnimationFrame(step);
 	}
 </script>
 

@@ -8,14 +8,17 @@
 
 	export let binge: BingeSession;
 	export let totalBinges: number;
+	export let timeZone: string | undefined = undefined;
 
 	let failed = new Set<number>();
 
+	$: tzOpt = timeZone ? { timeZone } : {};
 	$: start = new Date(binge.startTime);
 	$: end = new Date(binge.endTime);
-	$: day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-	$: time = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-	$: sameDay = start.toDateString() === end.toDateString();
+	$: dayKey = (d: Date) => d.toLocaleDateString("en-CA", tzOpt);
+	$: day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...tzOpt });
+	$: time = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", ...tzOpt });
+	$: sameDay = dayKey(start) === dayKey(end);
 	$: range = `${day(start)}, ${time(start)} → ${sameDay ? "" : `${day(end)}, `}${time(end)}`;
 	$: cols = binge.episodeCount <= 4 ? binge.episodeCount : binge.episodeCount <= 12 ? 4 : binge.episodeCount <= 20 ? 5 : 6;
 	// Each episode "plays" in turn: its progress bar runs, then its still comes up.
@@ -45,7 +48,7 @@
 			{@const still = binge.stills[i]}
 			<div class="ep" style="--d:{800 + i * step}ms">
 				{#if still && !failed.has(i)}
-					<img src={proxied(still)} alt="" on:error={() => (failed = new Set([...failed, i]))} />
+					<img src={proxied(still)} alt="" decoding="async" on:error={() => (failed = new Set([...failed, i]))} />
 				{:else}
 					<span class="ep-no font-headline">{i + 1}</span>
 				{/if}

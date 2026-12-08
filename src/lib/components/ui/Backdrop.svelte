@@ -11,7 +11,7 @@
 
 {#if src && !failed}
 	<div class="backdrop" style="height:calc({height} + 18%)" aria-hidden="true">
-		<img src={proxied(src)} alt="" on:error={() => (failed = true)} />
+		<img src={proxied(src)} alt="" decoding="async" on:error={() => (failed = true)} />
 		<!-- Art shows from its top edge; a light shade keeps the rail visible. The lower part stays
 		     partly see-through and feathers out under the content. -->
 		<div class="fade"></div>
@@ -36,9 +36,10 @@
 		object-position: center top;
 		display: block;
 		transform-origin: center top;
+		will-change: transform;
 		animation:
-			bd-in 1.8s var(--ease-out) both,
-			bd-drift 24s ease-in-out 1.8s infinite alternate;
+			bd-in 1.6s var(--ease-out) both,
+			bd-drift 24s ease-in-out 1.6s infinite alternate;
 	}
 
 	.fade {
@@ -55,13 +56,13 @@
 	}
 
 	@keyframes bd-in {
-		from { opacity: 0; transform: scale(1.3); }
+		from { opacity: 0; transform: scale(1.22); }
 		to { opacity: 1; transform: scale(1.06); }
 	}
 
 	@keyframes bd-drift {
-		from { transform: scale(1.06) translate(0, 0); }
-		to { transform: scale(1.16) translate(-2.5%, 1.5%); }
+		from { transform: translate3d(0, 0, 0) scale(1.06); }
+		to { transform: translate3d(-2.5%, 1.5%, 0) scale(1.14); }
 	}
 
 	@media (prefers-reduced-motion: reduce) {
