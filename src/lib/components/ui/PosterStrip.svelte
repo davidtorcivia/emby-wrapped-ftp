@@ -130,6 +130,9 @@
 		display: block;
 	}
 
+	:global(.snapshot-mode) .band { justify-content: center; }
+	:global(.snapshot-mode) .film { transform: none !important; visibility: visible !important; }
+
 	@media (prefers-reduced-motion: reduce) {
 		.ready .film { animation: none !important; }
 	}

@@ -351,7 +351,7 @@
 	:global(.snapshot-mode) .spotlight, :global(.snapshot-mode) .halo, :global(.snapshot-mode) .fuse { display: none; }
 	:global(.snapshot-mode) .coins li:not(.on) { display: none; }
 	:global(.snapshot-mode) .coins li, :global(.snapshot-mode) .coin, :global(.snapshot-mode) .face { animation: none; transform: none; translate: none; }
-	:global(.snapshot-mode) .face::after { display: none; }
+	:global(.snapshot-mode) .face::before, :global(.snapshot-mode) .face::after { display: none; }
 	:global(.snapshot-mode) .face { background-image: none; background-color: var(--accent); box-shadow: none; }
 	/* …and draws big numbers lower than the browser does. */
 	:global(.snapshot-mode) .value { margin-bottom: 1.2rem; }

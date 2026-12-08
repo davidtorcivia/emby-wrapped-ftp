@@ -189,8 +189,9 @@
 	}
 
 	/* html2canvas can't clip the cone or skew the screen. */
-	:global(.snapshot-mode) .beam, :global(.snapshot-mode) .seats { display: none; }
+	:global(.snapshot-mode) .beam, :global(.snapshot-mode) .seats, :global(.snapshot-mode) .curtain, :global(.snapshot-mode) .slide:not(.on) { display: none; }
 	:global(.snapshot-mode) .screen { transform: none; }
+	:global(.snapshot-mode) .slide.on { transform: none; opacity: 1; }
 
 	@media (prefers-reduced-motion: reduce) {
 		.slide, .glare, .beam, .curtain { animation: none !important; transition: none !important; }

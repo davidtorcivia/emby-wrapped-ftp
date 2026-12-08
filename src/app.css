@@ -402,6 +402,6 @@ body {
 
 /* html2canvas sets text a few px off the browser's baseline: un-clip masks and
    loosen the condensed leading in exports so glyphs aren't sliced. */
-.snapshot-mode .mask { overflow: visible; }
+.snapshot-mode .mask { overflow: visible !important; clip-path: none !important; }
 .snapshot-mode .fit-headline { padding-bottom: 0.12em; }
 .snapshot-mode .font-headline, .snapshot-mode .font-headline * { line-height: 1 !important; }

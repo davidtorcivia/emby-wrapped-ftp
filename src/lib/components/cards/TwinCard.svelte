@@ -105,6 +105,7 @@
 		position: absolute;
 		top: 50%;
 		width: 58%;
+		height: 58%;
 		aspect-ratio: 1;
 		margin-top: -29%;
 		border-radius: 50%;
