@@ -84,7 +84,67 @@ function getEmbeddedFontCss(): Promise<string> {
     return embeddedFontCssPromise;
 }
 
-/** Gather all same-origin / inline CSS rules active in the document (Tailwind, app.css, Svelte component styles). */
+const VIEWPORT_UNIT = /(-?\d*\.?\d+)(dvh|svh|lvh|vh|dvw|svw|lvw|vw|vmin|vmax)\b/g;
+
+/**
+ * Viewport units -> px for the 540x960 export frame. Engines disagree about the viewport of an
+ * SVG image (Firefox uses its rasterised size, so 38vw comes out twice as large), so resolve them here.
+ */
+function resolveViewportUnits(css: string): string {
+    return css.replace(VIEWPORT_UNIT, (_m, n: string, unit: string) => {
+        const base = unit === "vmin" ? Math.min(EXPORT_WIDTH, EXPORT_HEIGHT)
+            : unit === "vmax" ? Math.max(EXPORT_WIDTH, EXPORT_HEIGHT)
+            : unit.endsWith("w") ? EXPORT_WIDTH : EXPORT_HEIGHT;
+        return `${+((parseFloat(n) * base) / 100).toFixed(3)}px`;
+    });
+}
+
+/**
+ * Does a media query that only tests width/height match the 540x960 export frame?
+ * null when it tests anything else (prefers-reduced-motion, hover...): the engine decides those.
+ */
+export function sizeQueryMatches(mediaText: string): boolean | null {
+    const feature = /^\(\s*(min|max)-(width|height)\s*:\s*([\d.]+)(px|r?em)\s*\)$/;
+    let matched = false;
+    for (const query of mediaText.split(",")) {
+        let ok = true;
+        for (const raw of query.trim().split(/\s+and\s+/i)) {
+            const part = raw.trim().toLowerCase();
+            if (part === "all" || part === "screen") continue;
+            const m = feature.exec(part);
+            if (!m) return null;
+            const px = parseFloat(m[3]) * (m[4] === "px" ? 1 : 16);
+            const size = m[2] === "width" ? EXPORT_WIDTH : EXPORT_HEIGHT;
+            if (m[1] === "min" ? size < px : size > px) ok = false;
+        }
+        if (ok) matched = true;
+    }
+    return matched;
+}
+
+function serializeRules(rules: CSSRuleList, out: string[]): void {
+    for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSMediaRule) {
+            const match = sizeQueryMatches(rule.media.mediaText);
+            if (match === true) serializeRules(rule.cssRules, out);
+            else if (match === null) {
+                const inner: string[] = [];
+                serializeRules(rule.cssRules, inner);
+                out.push(`@media ${rule.media.mediaText}{${inner.join("\n")}}`);
+            }
+        } else if (rule instanceof CSSStyleRule) {
+            // Units are resolved in declarations only, so selectors like .h-\[100vh\] keep matching.
+            out.push(`${rule.selectorText}{${resolveViewportUnits(rule.style.cssText)}}`);
+        } else {
+            out.push(resolveViewportUnits(rule.cssText));
+        }
+    }
+}
+
+/**
+ * Gather all same-origin / inline CSS rules active in the document (Tailwind, app.css, Svelte component styles),
+ * with size media queries and viewport units already resolved for the export frame.
+ */
 function collectDocumentCss(): string {
     const chunks: string[] = [];
     for (const sheet of Array.from(document.styleSheets)) {
@@ -92,14 +152,48 @@ function collectDocumentCss(): string {
         try {
             const rules = sheet.cssRules;
             if (!rules) continue;
-            for (let i = 0; i < rules.length; i++) {
-                chunks.push(rules[i].cssText);
-            }
+            serializeRules(rules, chunks);
         } catch {
             // Cross-origin stylesheet without CORS
         }
     }
     return chunks.join("\n");
+}
+
+// Safari and every iOS browser (CriOS, FxiOS) render with WebKit.
+const IS_WEBKIT =
+    typeof navigator !== "undefined" &&
+    /AppleWebKit/.test(navigator.userAgent) &&
+    !/Chrome\/|Chromium\/|Edg\//.test(navigator.userAgent);
+
+/**
+ * WebKit only: when it scales an SVG image onto the canvas it loses the rounded corners of box-shadows
+ * (a seal's edge turns into a slab, avatars are cut square). Outlines and drop-shadow filters survive,
+ * so a ring shadow becomes an outline and any other shadow a drop-shadow.
+ */
+function shadowToFilter(cs: CSSStyleDeclaration, copy: HTMLElement): void {
+    const shadows = cs.boxShadow;
+    if (!shadows || shadows === "none" || cs.borderTopLeftRadius === "0px") return;
+    const drops: string[] = [];
+    const insets: string[] = [];
+    let outlined = cs.outlineStyle !== "none";
+    for (const shadow of shadows.split(/,(?![^(]*\))/)) {
+        if (/\binset\b/.test(shadow)) {
+            insets.push(shadow.trim());
+            continue;
+        }
+        const color = shadow.match(/rgba?\([^)]*\)|#[0-9a-f]+/i)?.[0] ?? "rgba(0, 0, 0, 0.5)";
+        const [x = 0, y = 0, blur = 0, spread = 0] = (shadow.replace(color, "").match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+        if (!x && !y && !blur && spread > 0 && !outlined) {
+            copy.style.outline = `${spread}px solid ${color}`;
+            copy.style.outlineOffset = "0px";
+            outlined = true;
+        } else {
+            drops.push(`drop-shadow(${x}px ${y}px ${Math.max(0, blur + Math.min(0, spread))}px ${color})`);
+        }
+    }
+    copy.style.boxShadow = insets.length ? insets.join(", ") : "none";
+    if (drops.length) copy.style.filter = `${cs.filter !== "none" ? `${cs.filter} ` : ""}${drops.join(" ")}`;
 }
 
 /** Selectors whose live running animation transform/opacity should be frozen into the exported frame. */
@@ -134,7 +228,20 @@ export async function captureCardNative(element: HTMLElement): Promise<string> {
         // Clear any short-screen fit zoom applied by CardStack on small viewports
         if (copy.style.zoom) copy.style.zoom = "";
 
-        if (orig.matches(FREEZE_LIVE_SELECTOR)) {
+        // A count-up caught mid-way would export the wrong number: always export the final value.
+        if (orig.classList.contains("animated-number") && orig.dataset.final) {
+            copy.textContent = orig.dataset.final;
+        }
+
+        // Freeze looping ambient motion where it is; a transform entrance still playing (marquee letters swinging in)
+        // is left to `animation: none`, which shows its end state.
+        const entering = orig.getAnimations?.().some(
+            (a) =>
+                a.playState === "running" &&
+                a.effect?.getComputedTiming().iterations !== Infinity &&
+                (a.effect as KeyframeEffect).getKeyframes?.().some((k) => "transform" in k)
+        );
+        if (!entering && orig.matches(FREEZE_LIVE_SELECTOR)) {
             const cs = getComputedStyle(orig);
             if (cs.transform && cs.transform !== "none") {
                 copy.style.transform = cs.transform;
@@ -143,6 +250,8 @@ export async function captureCardNative(element: HTMLElement): Promise<string> {
                 copy.style.opacity = cs.opacity;
             }
         }
+
+        if (IS_WEBKIT) shadowToFilter(getComputedStyle(orig), copy);
 
         if (orig.tagName === "IMG") {
             const origImg = orig as HTMLImageElement;
@@ -218,11 +327,8 @@ export async function captureCardNative(element: HTMLElement): Promise<string> {
     const xhtml = new XMLSerializer().serializeToString(htmlRoot);
 
     // Export CSS freezes animations/transitions while preserving live frozen transforms & all native CSS effects.
-    // Convert dvh -> vh and alias :root -> :root, html so all CSS custom properties & viewport units
-    // resolve identically inside SVG <foreignObject> across Chrome, Firefox, and Safari.
-    const normalizedDocCss = docCss
-        .replace(/(\d+(?:\.\d+)?)dvh/g, "$1vh")
-        .replace(/:root\b/g, ":root, html");
+    // Alias :root -> :root, html so CSS custom properties resolve inside SVG <foreignObject> in every engine.
+    const normalizedDocCss = docCss.replace(/:root\b/g, ":root, html");
     const exportOverrides = `
         html, body { margin: 0; padding: 0; width: ${EXPORT_WIDTH}px; height: ${EXPORT_HEIGHT}px; overflow: hidden; }
         .export-mode, .export-mode *, .export-mode *::before, .export-mode *::after {
@@ -261,8 +367,7 @@ export async function captureCardNative(element: HTMLElement): Promise<string> {
     paint();
 
     // WebKit/Safari sometimes needs a warm-up tick to finish decoding nested data-URI images inside <foreignObject>.
-    const isWebKit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent);
-    if (isWebKit) {
+    if (IS_WEBKIT) {
         await new Promise((r) => setTimeout(r, 80));
         paint();
     }

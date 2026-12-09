@@ -84,6 +84,9 @@
                     for (const el of clonedElement.querySelectorAll<HTMLElement>("*")) {
                         if (el.style.zoom) el.style.zoom = "";
                     }
+                    for (const el of clonedElement.querySelectorAll<HTMLElement>(".animated-number[data-final]")) {
+                        el.textContent = el.dataset.final ?? el.textContent;
+                    }
 
                     // 2. Re-fit .card-content if it somehow overflows the 540x960 export frame.
                     const inner = clonedElement.querySelector<HTMLElement>(":scope > .card-content, :scope > .content");
