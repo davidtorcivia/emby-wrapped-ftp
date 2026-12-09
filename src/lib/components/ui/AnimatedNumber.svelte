@@ -54,7 +54,7 @@
 </script>
 
 <!-- One text node: html2canvas misplaces nested or overlapping spans. -->
-<span class="animated-number" bind:this={el} style:min-width={minWidth}>{format(displayValue)}</span>
+<span class="animated-number" data-final={format(value)} bind:this={el} style:min-width={minWidth}>{format(displayValue)}</span>
 
 <style>
 	.animated-number {
